@@ -1,0 +1,423 @@
+// LEP · Liga Empresarial de Pádel de Venezuela
+// Esquema base (Fase 1). Una sola tabla por entidad; el estado/parada es una
+// columna (FK), NO una tabla por estado.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Neon: endpoint con -pooler
+  directUrl = env("DIRECT_URL")   // Neon: endpoint sin pooler (migraciones)
+}
+
+// ───────────────────────── Enums ─────────────────────────
+
+enum Formato {
+  INTERIOR
+  CARACAS
+}
+
+enum SituacionEdicion {
+  PROXIMAMENTE
+  INSCRIPCIONES_ABIERTAS
+  EN_JUEGO
+  FINALIZADA
+}
+
+enum SituacionEquipo {
+  PREINSCRITO
+  APROBADO
+  DEVUELTO
+  RETIRADO
+}
+
+enum SituacionPartido {
+  PROGRAMADO
+  JUGADO
+  WO
+  ANULADO
+}
+
+enum Posicion {
+  DRIVE
+  REVES
+  INDISTINTO
+}
+
+enum Rol {
+  ADMIN        // señor Tony
+  MESA_TECNICA
+  EQUIPO       // un usuario por equipo
+  PATROCINANTE
+}
+
+enum NivelPatrocinio {
+  CIRCUITO
+  REGIONAL
+  ALIADO
+}
+
+enum TipoBolsa {
+  BUSCO_EQUIPO
+  BUSCO_JUGADOR
+}
+
+enum SituacionPreinscripcion {
+  NUEVA
+  APROBADA
+  DEVUELTA
+}
+
+// ───────────────────── Geografía y calendario ─────────────────────
+
+model Estado {
+  id              Int      @id @default(autoincrement())
+  nombre          String   @unique // "Anzoátegui"
+  slug            String   @unique // "anzoategui" → lepve.com/anzoategui
+  codigo          String   @unique // "ANZ"
+  tieneParada2027 Boolean  @default(false)
+  fotoUrl         String?
+
+  sedes           Sede[]
+  ediciones       Edicion[]
+  bolsa           PublicacionBolsa[]
+  avisos          SolicitudAviso[]
+}
+
+model Sede {
+  id         Int      @id @default(autoincrement())
+  estadoId   Int
+  nombre     String   // "La Marina"
+  slug       String   // lepve.com/anzoategui/la-marina
+  ciudad     String
+  direccion  String?
+  lat        Decimal? @db.Decimal(9, 6)
+  lng        Decimal? @db.Decimal(9, 6)
+  canchas    Int?
+  fotos      String[]
+  contacto   String?
+  estacionamiento String?
+
+  estado     Estado    @relation(fields: [estadoId], references: [id])
+  ediciones  Edicion[]
+
+  @@unique([estadoId, slug])
+}
+
+model Categoria {
+  id           Int     @id @default(autoincrement())
+  nombre       String  @unique // "7.ª", "6.ª", "Suma 11", "Master 45"
+  codigo       String  @unique // "7A", "6A", "S11", "M45"
+  descripcion  String?
+  esIniciacion Boolean @default(false)
+  orden        Int     @default(0)
+
+  ediciones    EdicionCategoria[]
+  equipos      Equipo[]
+  partidos     Partido[]
+  jugadores    Jugador[]
+  bolsa        PublicacionBolsa[]
+}
+
+// Una "parada". Caracas tiene dos (4.ª y 5.ª) en la misma página de estado.
+model Edicion {
+  id                   Int              @id @default(autoincrement())
+  estadoId             Int
+  sedeId               Int?             // null → "Sede por confirmar"
+  ciudad               String
+  numero               Int              // n.º de edición (4, 5…) o correlativo de la temporada
+  temporada            Int              // 2027
+  fechaInicio          DateTime         @db.Date
+  fechaFin             DateTime         @db.Date
+  cierreInscripciones  DateTime?        @db.Date
+  // Abrir/cerrar inscripciones = cambiar la situación (una sola fuente de verdad)
+  situacion            SituacionEdicion @default(PROXIMAMENTE)
+
+  // El formato decide todo lo de abajo. Se copian los valores por defecto del
+  // formato al crear la edición (ver lib/formatos.ts), y la mesa técnica puede
+  // ajustarlos. La plantilla NUNCA escribe precios a mano.
+  formato              Formato
+  precioJugador        Decimal          @db.Decimal(10, 2)
+  minimoEquipo         Decimal          @db.Decimal(10, 2)
+  minimoJugadores      Int
+  partidosGarantizados Int
+  partidosFinal        Int
+  cupoEquipos          Int?             // null → no se muestra cupo
+
+  estado               Estado             @relation(fields: [estadoId], references: [id])
+  sede                 Sede?              @relation(fields: [sedeId], references: [id])
+  categorias           EdicionCategoria[]
+  equipos              Equipo[]
+  partidos             Partido[]
+  patrocinios          PatrocinioEdicion[]
+  preinscripciones     Preinscripcion[]
+  avisos               SolicitudAviso[]
+
+  @@unique([estadoId, temporada, numero])
+  @@index([situacion])
+  @@index([fechaInicio])
+}
+
+model EdicionCategoria {
+  edicionId   Int
+  categoriaId Int
+  edicion     Edicion   @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  categoria   Categoria @relation(fields: [categoriaId], references: [id])
+
+  @@id([edicionId, categoriaId])
+}
+
+// ───────────────────── Empresas, equipos, jugadores ─────────────────────
+
+// Global: una empresa existe una sola vez aunque juegue en varios estados.
+model Empresa {
+  id        Int      @id @default(autoincrement())
+  nombre    String   // nombre corporativo
+  marca     String?  // submarca con la que juega; vacío → se usa nombre
+  sector    String
+  logoUrl   String?
+  contacto  String?  // privado: solo mesa técnica
+  whatsapp  String?  // privado: solo mesa técnica
+  correo    String?  // privado: solo mesa técnica
+  mostrarEnCarrusel Boolean @default(false) // "Empresas que ya jugaron" (las 40 de 2025-2026)
+  ordenCarrusel     Int     @default(0)
+  creadaEn  DateTime @default(now())
+
+  equipos       Equipo[]
+  patrocinante  Patrocinante?
+
+  @@index([nombre])
+}
+
+model Equipo {
+  id          Int             @id @default(autoincrement())
+  empresaId   Int
+  edicionId   Int
+  categoriaId Int
+  sufijo      String          @default("") // "", "A", "B", "C"
+  capitan     String?
+  situacion   SituacionEquipo @default(PREINSCRITO)
+  posicionFinal Int?          // cuadro de honor: 1 campeón, 2 segundo, 3 tercero
+  usuarioId   Int?            @unique
+
+  empresa     Empresa   @relation(fields: [empresaId], references: [id])
+  edicion     Edicion   @relation(fields: [edicionId], references: [id])
+  categoria   Categoria @relation(fields: [categoriaId], references: [id])
+  usuario     Usuario?  @relation(fields: [usuarioId], references: [id])
+  jugadores   Jugador[]
+  partidosLocal     Partido[] @relation("local")
+  partidosVisitante Partido[] @relation("visitante")
+  partidosGanados   Partido[] @relation("ganador")
+
+  @@unique([edicionId, categoriaId, empresaId, sufijo])
+  @@index([edicionId, categoriaId])
+}
+
+model Jugador {
+  id                   Int        @id @default(autoincrement())
+  equipoId             Int
+  nombre               String
+  cedula               String     // PRIVADA: solo mesa técnica. Nunca en vistas públicas.
+  categoriaDeclaradaId Int?
+  posicion             Posicion?
+
+  equipo               Equipo     @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+  categoriaDeclarada   Categoria? @relation(fields: [categoriaDeclaradaId], references: [id])
+
+  @@index([cedula])
+}
+
+// ───────────────────── Partidos ─────────────────────
+
+model Partido {
+  id          Int              @id @default(autoincrement())
+  edicionId   Int
+  categoriaId Int
+  jornada     Int
+  localId     Int
+  visitanteId Int
+  fecha       DateTime?        @db.Date
+  hora        String?          // "17:30"
+  cancha      String?
+  esFinal     Boolean          @default(false)
+  situacion   SituacionPartido @default(PROGRAMADO)
+  ganadorId   Int?             // se rellena al guardar marcador o W.O.
+  actualizadoEn DateTime       @updatedAt
+
+  edicion     Edicion   @relation(fields: [edicionId], references: [id])
+  categoria   Categoria @relation(fields: [categoriaId], references: [id])
+  local       Equipo    @relation("local", fields: [localId], references: [id])
+  visitante   Equipo    @relation("visitante", fields: [visitanteId], references: [id])
+  ganador     Equipo?   @relation("ganador", fields: [ganadorId], references: [id])
+  sets        PartidoSet[]
+
+  @@index([edicionId, categoriaId])
+  @@index([fecha])
+}
+
+// Marcador por sets (2 sets + super tie-break a 10), no plano.
+model PartidoSet {
+  partidoId       Int
+  numero          Int     // 1, 2, 3 (3 = super tie-break)
+  juegosLocal     Int
+  juegosVisitante Int
+  superTiebreak   Boolean @default(false)
+
+  partido Partido @relation(fields: [partidoId], references: [id], onDelete: Cascade)
+
+  @@id([partidoId, numero])
+}
+
+// La tabla de posiciones NO se guarda: se calcula con computeStandings()
+// a partir de partidos JUGADO/WO y se cachea con revalidateTag.
+
+// ───────────────────── Patrocinio ─────────────────────
+
+// Sin campo de precio: el patrocinio no se publica con cifras.
+model Patrocinante {
+  id        Int             @id @default(autoincrement())
+  empresaId Int             @unique
+  nivel     NivelPatrocinio
+  logoUrl   String?
+  orden     Int             @default(0)
+  usuarioId Int?            @unique
+
+  empresa     Empresa             @relation(fields: [empresaId], references: [id])
+  usuario     Usuario?            @relation(fields: [usuarioId], references: [id])
+  ediciones   PatrocinioEdicion[]
+  impresiones ImpresionMarca[]
+}
+
+model PatrocinioEdicion {
+  patrocinanteId Int
+  edicionId      Int
+  patrocinante   Patrocinante @relation(fields: [patrocinanteId], references: [id], onDelete: Cascade)
+  edicion        Edicion      @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+
+  @@id([patrocinanteId, edicionId])
+}
+
+model SolicitudPatrocinio {
+  id        Int      @id @default(autoincrement())
+  empresa   String
+  sector    String
+  nombre    String
+  cargo     String?
+  whatsapp  String
+  correo    String
+  nivel     NivelPatrocinio
+  ciudades  String[]
+  objetivo  String?
+  creadaEn  DateTime @default(now())
+  atendida  Boolean  @default(false)
+}
+
+// ───────────────────── Formularios públicos ─────────────────────
+
+model Preinscripcion {
+  id          Int                     @id @default(autoincrement())
+  edicionId   Int
+  empresa     String
+  marca       String?
+  sector      String
+  categorias  String[]                // códigos de categoría
+  contacto    String
+  cargo       String?
+  whatsapp    String
+  correo      String
+  jugadores   Json?                   // [{nombre, cedula, categoria, posicion}]
+  comoSupo    String?
+  aceptaContacto Boolean
+  origen      String?                 // utm / referrer
+  situacion   SituacionPreinscripcion @default(NUEVA)
+  creadaEn    DateTime                @default(now())
+
+  edicion     Edicion @relation(fields: [edicionId], references: [id])
+
+  @@index([edicionId, situacion])
+}
+
+// "Notifícame cuando abran"
+model SolicitudAviso {
+  id        Int      @id @default(autoincrement())
+  correo    String
+  empresa   String?
+  estadoId  Int
+  edicionId Int?
+  avisado   Boolean  @default(false)
+  creadaEn  DateTime @default(now())
+
+  estado    Estado   @relation(fields: [estadoId], references: [id])
+  edicion   Edicion? @relation(fields: [edicionId], references: [id])
+}
+
+model PublicacionBolsa {
+  id             Int       @id @default(autoincrement())
+  tipo           TipoBolsa
+  estadoId       Int
+  ciudad         String
+  categoriaId    Int
+  posicion       Posicion?
+  nombre         String    // persona (busco equipo) o empresa (busco jugador)
+  nota           String?
+  contacto       String    // se publica: el usuario lo acepta explícitamente
+  aceptaPublicar Boolean
+  aprobada       Boolean   @default(false)
+  caducaEn       DateTime  // min(30 días, cierre de inscripciones de la parada)
+  creadaEn       DateTime  @default(now())
+
+  estado         Estado    @relation(fields: [estadoId], references: [id])
+  categoria      Categoria @relation(fields: [categoriaId], references: [id])
+
+  @@index([estadoId, aprobada, caducaEn])
+}
+
+// Franja de cifras de la portada ("3 ediciones jugadas", "40+ empresas"…).
+// Editable desde el panel: el 8 de enero no hay datos de 2025-2026 cargados para contarlas.
+model Cifra {
+  id       Int    @id @default(autoincrement())
+  valor    String // "40+"
+  etiqueta String // "empresas participantes"
+  orden    Int    @default(0)
+}
+
+// ───────────────────── Usuarios y métricas ─────────────────────
+
+model Usuario {
+  id           Int      @id @default(autoincrement())
+  usuario      String   @unique
+  passwordHash String   // bcryptjs (no argon2 en Vercel)
+  rol          Rol
+  correo       String?  // para recuperación de clave
+  tokenVersion Int      @default(0) // revocar sesiones
+  activo       Boolean  @default(true)
+  creadoEn     DateTime @default(now())
+
+  equipo       Equipo?
+  patrocinante Patrocinante?
+}
+
+model Visita {
+  id          BigInt   @id @default(autoincrement())
+  fecha       DateTime @default(now())
+  pagina      String
+  origen      String?
+  ciudadAprox String?
+
+  @@index([fecha])
+}
+
+model ImpresionMarca {
+  id             BigInt   @id @default(autoincrement())
+  patrocinanteId Int
+  pagina         String
+  seccion        String
+  fecha          DateTime @default(now())
+  clics          Int      @default(0)
+
+  patrocinante   Patrocinante @relation(fields: [patrocinanteId], references: [id])
+
+  @@index([patrocinanteId, fecha])
+}
