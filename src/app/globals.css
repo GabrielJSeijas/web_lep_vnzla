@@ -1,26 +1,163 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-marino: #16296e;
+  --color-real: #1e45ae;
+  --color-lima: #c3e72e;
+  --color-lima-oscuro: #a8cc12;
+  --color-blanco: #ffffff;
+  --color-gris: #f2f4f9;
+  /* Tonos del mockup: pie de página y texto de apoyo */
+  --color-pie: #101c4e;
+  --color-texto: #3d4c75;
+  --color-error: #c62828;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-montserrat), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 74px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-blanco);
+  color: var(--color-marino);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-lima);
+  outline-offset: 3px;
+}
+
+.sobre-claro :focus-visible,
+form :focus-visible {
+  outline-color: var(--color-real);
+}
+
+/* ── Tipografía (guía, sección 26) ───────────────────────── */
+@utility t-titular {
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.5px;
+  text-transform: uppercase;
+  @variant md {
+    font-size: 64px;
+  }
+}
+
+@utility t-seccion {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-wrap: balance;
+  @variant md {
+    font-size: 40px;
+  }
+}
+
+@utility t-antetitulo {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+}
+
+@utility t-subtitulo {
+  font-size: 18px;
+  line-height: 1.5;
+  @variant md {
+    font-size: 20px;
+  }
+}
+
+@utility t-texto {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.7;
+  max-width: 70ch;
+  @variant md {
+    font-size: 17px;
+  }
+}
+
+@utility t-cifra {
+  font-size: 48px;
+  font-weight: 900;
+  line-height: 1;
+  @variant md {
+    font-size: 72px;
+  }
+}
+
+@utility t-boton {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* ── Anchos de página (según los mockups a 1440 px) ──────── */
+@utility contenedor {
+  width: 100%;
+  max-width: 1244px;
+  margin-inline: auto;
+  padding-inline: 32px;
+}
+
+@utility contenedor-estado {
+  width: 100%;
+  max-width: 1164px;
+  margin-inline: auto;
+  padding-inline: 32px;
+}
+
+/* ── Fotos: fondo provisional y velo en degradado ────────── */
+@utility fondo-foto {
+  background: linear-gradient(160deg, #4a5f9e 0%, #2b4187 45%, #16296e 100%);
+}
+
+@utility velo {
+  background: linear-gradient(
+    180deg,
+    rgb(22 41 110 / 0) 0%,
+    rgb(22 41 110 / 0.55) 40%,
+    rgb(22 41 110 / 0.9) 100%
+  );
+}
+
+/* ── Carrusel de logos ───────────────────────────────────── */
+@keyframes desfile {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.desfile {
+  animation: desfile var(--duracion, 60s) linear infinite;
+}
+
+.carrusel:hover .desfile,
+.carrusel:focus-within .desfile {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desfile {
+    animation: none;
+  }
+  .carrusel {
+    overflow-x: auto;
+  }
 }
