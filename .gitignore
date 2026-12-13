@@ -48,3 +48,7 @@ next-env.d.ts
 !.vscode/extensions.json
 .idea
 *.Zone.Identifier
+
+# material de referencia y assets originales (no se versionan)
+/referencia/
+/lep-interfaz-assets/
