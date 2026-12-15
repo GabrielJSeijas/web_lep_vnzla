@@ -23,6 +23,7 @@ async function limpiar() {
   const bolsa = await prisma.publicacionBolsa.findMany({ where: { nombre: { startsWith: "DEMO" } }, select: { id: true } });
   const usuarios = await prisma.usuario.findMany({ where: { usuario: { startsWith: "demo_" } }, select: { id: true, usuario: true } });
 
+  const edicionesDemo = await prisma.edicion.findMany({ where: { ciudad: { startsWith: "DEMO" } }, select: { id: true } });
   const auditoria = (entidad: string, ids: number[]) =>
     prisma.auditoria.deleteMany({ where: { entidad, entidadId: { in: ids } } });
 
@@ -31,6 +32,7 @@ async function limpiar() {
     prisma.equipo.deleteMany({ where: { id: { in: equipoIds } } }), // jugadores en cascada
     prisma.preinscripcion.deleteMany({ where: { id: { in: preins.map((p) => p.id) } } }),
     prisma.empresa.deleteMany({ where: { id: { in: empresaIds } } }),
+    prisma.edicion.deleteMany({ where: { id: { in: edicionesDemo.map((e) => e.id) } } }), // categorías en cascada
     prisma.publicacionBolsa.deleteMany({ where: { id: { in: bolsa.map((b) => b.id) } } }),
     prisma.solicitudAviso.deleteMany({ where: { correo: { endsWith: "@demo.lep" } } }),
     prisma.solicitudPatrocinio.deleteMany({ where: { empresa: { startsWith: "DEMO" } } }),
@@ -45,7 +47,7 @@ async function limpiar() {
   ]);
   console.log(
     `Demo borrada: ${empresaIds.length} empresas, ${equipoIds.length} equipos, ${partidos.length} partidos, ` +
-      `${preins.length} preinscripciones, ${bolsa.length} publicaciones de bolsa, ${usuarios.length} usuarios.`,
+      `${edicionesDemo.length} ediciones, ${preins.length} preinscripciones, ${bolsa.length} publicaciones de bolsa, ${usuarios.length} usuarios.`,
   );
 }
 
@@ -55,26 +57,41 @@ async function sembrar() {
     select: { id: true, estadoId: true },
   });
   const cat = await prisma.categoria.findUniqueOrThrow({ where: { codigo: "6A" }, select: { id: true } });
+  const credenciales: string[] = [];
 
-  const nombres = ["DEMO Alfa", "DEMO Beta", "DEMO Gamma", "DEMO Delta"];
-  const equipos: number[] = [];
-  for (const [i, nombre] of nombres.entries()) {
+  /** Empresa demo con un equipo por sufijo; cada equipo recibe su usuario con clave aleatoria. */
+  async function empresaConEquipos(nombre: string, i: number, edicionId: number, sufijos: string[], conUsuario: boolean) {
     const empresa = await prisma.empresa.create({
       data: { nombre, sector: "Tecnología", contacto: "Contacto Demo", whatsapp: "+584140000000", correo: `${i}@demo.lep` },
     });
-    // La primera empresa lleva dos equipos (A y B) para probar el sufijo.
-    for (const sufijo of i === 0 ? ["A", "B"] : [""]) {
+    const ids: number[] = [];
+    for (const sufijo of sufijos) {
+      let usuarioId: number | undefined;
+      if (conUsuario) {
+        const usuario = `demo_equipo_${edicionId}_${i}${sufijo.toLowerCase()}`;
+        const clave = randomBytes(9).toString("base64url");
+        usuarioId = (await prisma.usuario.create({ data: { usuario, passwordHash: await bcrypt.hash(clave, 12), rol: "EQUIPO" } })).id;
+        credenciales.push(`${nombre}${sufijo ? " " + sufijo : ""}: ${usuario} / ${clave}`);
+      }
       const e = await prisma.equipo.create({
-        data: { empresaId: empresa.id, edicionId: edicion.id, categoriaId: cat.id, sufijo, situacion: "APROBADO" },
+        data: { empresaId: empresa.id, edicionId, categoriaId: cat.id, sufijo, situacion: "APROBADO", usuarioId },
       });
-      equipos.push(e.id);
+      ids.push(e.id);
       await prisma.jugador.create({
         data: { equipoId: e.id, nombre: `Jugador Demo ${e.id}`, cedula: `V9${String(e.id).padStart(7, "0")}`, categoriaDeclaradaId: cat.id, posicion: "DRIVE" },
       });
     }
+    return ids;
   }
 
-  const partido = (localId: number, visitanteId: number, sets: [number, number][], extra: object = {}) =>
+  // 4 empresas, 5 equipos (la primera lleva A y B), todos con credencial.
+  const equipos: number[] = [];
+  for (const [i, nombre] of ["DEMO Alfa", "DEMO Beta", "DEMO Gamma", "DEMO Delta"].entries()) {
+    equipos.push(...(await empresaConEquipos(nombre, i, edicion.id, i === 0 ? ["A", "B"] : [""], true)));
+  }
+
+  const manana = new Date(hoy().getTime() + 86_400_000);
+  const partido = (localId: number, visitanteId: number, sets: [number, number][], extra: Record<string, unknown> = {}) =>
     prisma.partido.create({
       data: {
         edicionId: edicion.id, categoriaId: cat.id, jornada: 1, localId, visitanteId,
@@ -85,9 +102,42 @@ async function sembrar() {
         ...extra,
       },
     });
-  await partido(equipos[0], equipos[1], [[6, 3], [6, 4]]);
-  await partido(equipos[2], equipos[3], [[6, 4], [3, 6], [10, 7]], { hora: "18:00", cancha: "Cancha 2" });
-  await partido(equipos[0], equipos[2], [], { hora: "19:00" });
+  // Jornada 1: dos jugados (uno con super tie-break), un W.O. y un anulado.
+  await partido(equipos[0], equipos[2], [[6, 3], [6, 4]]);
+  await partido(equipos[3], equipos[4], [[6, 4], [3, 6], [10, 7]], { hora: "18:00", cancha: "Cancha 2" });
+  await partido(equipos[1], equipos[3], [], { hora: "19:00", situacion: "WO", ganadorId: equipos[1] });
+  await partido(equipos[2], equipos[4], [], { hora: "20:00", cancha: "Cancha 2", situacion: "ANULADO" });
+  // Jornada 2: programados.
+  await partido(equipos[0], equipos[3], [], { jornada: 2, fecha: manana, hora: "17:00" });
+  await partido(equipos[1], equipos[4], [], { jornada: 2, fecha: manana, hora: "18:00", cancha: "Cancha 2" });
+
+  // Edición demo FINALIZADA con final y tercer puesto: es lo que alimenta el Cuadro de Honor
+  // (etapa Post-LEP). Se borra por completo con `db:limpiar-demo`.
+  const finalizada = await prisma.edicion.create({
+    data: {
+      estadoId: edicion.estadoId, ciudad: "DEMO Parada final", numero: 99, temporada: 2027,
+      fechaInicio: new Date("2027-01-05T00:00:00.000Z"), fechaFin: new Date("2027-01-09T00:00:00.000Z"),
+      situacion: "FINALIZADA", formato: "INTERIOR", precioJugador: 60, minimoEquipo: 240, minimoJugadores: 4,
+      partidosGarantizados: 6, partidosFinal: 2,
+      categorias: { create: [{ categoriaId: cat.id }] },
+    },
+  });
+  const finalistas: number[] = [];
+  for (const [i, nombre] of ["DEMO Campeón", "DEMO Subcampeón", "DEMO Tercero"].entries()) {
+    finalistas.push(...(await empresaConEquipos(nombre, 10 + i, finalizada.id, [""], false)));
+  }
+  await prisma.equipo.update({ where: { id: finalistas[2] }, data: { posicionFinal: 3 } });
+  const jugado = (l: number, v: number, sets: [number, number][], esFinal: boolean) =>
+    prisma.partido.create({
+      data: {
+        edicionId: finalizada.id, categoriaId: cat.id, jornada: esFinal ? 3 : 1, localId: l, visitanteId: v, esFinal,
+        situacion: "JUGADO", ganadorId: l,
+        sets: { create: sets.map(([a, b], i) => ({ numero: i + 1, juegosLocal: a, juegosVisitante: b })) },
+      },
+    });
+  await jugado(finalistas[0], finalistas[2], [[6, 2], [6, 3]], false);
+  await jugado(finalistas[1], finalistas[2], [[6, 4], [6, 4]], false);
+  await jugado(finalistas[0], finalistas[1], [[6, 4], [7, 5]], true);
 
   await prisma.preinscripcion.create({
     data: {
@@ -108,9 +158,8 @@ async function sembrar() {
   await prisma.publicacionBolsa.create({ data: { ...base, tipo: "BUSCO_JUGADOR", nombre: "DEMO Pendiente", posicion: "REVES", contacto: "0414-0000002", aprobada: false } });
   await prisma.solicitudAviso.create({ data: { correo: "aviso@demo.lep", empresa: "DEMO Aviso", estadoId: edicion.estadoId, edicionId: edicion.id } });
 
-  const clave = randomBytes(9).toString("base64url");
-  await prisma.usuario.create({ data: { usuario: "demo_equipo", passwordHash: await bcrypt.hash(clave, 12), rol: "EQUIPO" } });
-  console.log("Demo creada. Usuario de prueba con rol EQUIPO (no entra al panel): demo_equipo /", clave);
+  console.log("Demo creada. Usuarios con rol EQUIPO (no entran al panel):");
+  for (const c of credenciales) console.log("  " + c);
 }
 
 (process.argv[2] === "limpiar" ? limpiar() : sembrar()).finally(() => prisma.$disconnect());
