@@ -1,4 +1,4 @@
-// Primera barrera de /admin: sin cookie de sesión válida (firma y vencimiento)
+// Primera barrera de /admin y /equipo: sin cookie de sesión válida (firma y vencimiento)
 // se redirige al acceso. La comprobación completa (usuario activo, tokenVersion
 // y rol) la hace requireRol() dentro de cada página y cada Server Action.
 import { jwtVerify } from "jose";
@@ -8,7 +8,8 @@ const COOKIE_SESION = "lep_sesion";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/admin/login") return NextResponse.next();
+  if (pathname === "/admin/login" || pathname === "/equipo/login") return NextResponse.next();
+  const aEquipo = pathname === "/equipo" || pathname.startsWith("/equipo/");
 
   const token = request.cookies.get(COOKIE_SESION)?.value;
   let valido = false;
@@ -25,9 +26,9 @@ export async function proxy(request: NextRequest) {
   if (valido) return NextResponse.next();
 
   const url = request.nextUrl.clone();
-  url.pathname = "/admin/login";
+  url.pathname = aEquipo ? "/equipo/login" : "/admin/login";
   url.search = "";
   return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/admin", "/admin/:path*"] };
+export const config = { matcher: ["/admin", "/admin/:path*", "/equipo", "/equipo/:path*"] };

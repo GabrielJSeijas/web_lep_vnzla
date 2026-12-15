@@ -46,6 +46,7 @@ export const NAVEGACION = [
   { href: "/#temporada", texto: "Temporada 2027" },
   { href: "/inscripcion", texto: "Inscríbete" },
   { href: "/patrocinio", texto: "Patrocina" },
+  { href: "/bases", texto: "Bases" },
   { href: "/resultados", texto: "Resultados" },
   { href: "/bolsa", texto: "Bolsa de jugadores" },
 ] as const;

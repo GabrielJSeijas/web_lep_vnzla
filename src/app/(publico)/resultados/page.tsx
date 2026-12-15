@@ -6,6 +6,11 @@ import { TarjetaEstado } from "@/components/TarjetaEstado";
 import { TarjetaPartido } from "@/components/TarjetaPartido";
 import { fechaLarga, rangoFechas } from "@/lib/formato";
 import { getEstadosConEdiciones } from "@/server/queries/ediciones";
+import { obtenerConfigWeb } from "@/server/queries/config";
+import { getEmpresasInscritas } from "@/server/queries/empresas";
+import { AccesoEquipos } from "@/components/AccesoEquipos";
+import { CarruselLogos } from "@/components/CarruselLogos";
+import { Agradecimiento, CuadroDeHonorPublico } from "../_secciones/etapas";
 import { getProximosPartidos, getUltimosResultados } from "@/server/queries/partidos";
 import { hoyVE } from "@/lib/fechas";
 
@@ -15,11 +20,14 @@ export const metadata: Metadata = {
 };
 
 async function Contenido() {
-  await connection(); // «hoy» cambia cada día
-  const [estados, partidos, proximos] = await Promise.all([
+  const { resultadosPublicos, etapa } = await obtenerConfigWeb();
+  if (resultadosPublicos) await connection(); // «hoy» cambia cada día
+  // Modo privado: ni se consultan ni se renderizan partidos, tablas ni canchas.
+  const [estados, partidos, proximos, inscritas] = await Promise.all([
     getEstadosConEdiciones(),
-    getUltimosResultados(9),
-    getProximosPartidos(hoyVE()),
+    resultadosPublicos ? getUltimosResultados(9) : [],
+    resultadosPublicos ? getProximosPartidos(hoyVE()) : [],
+    resultadosPublicos ? [] : getEmpresasInscritas(),
   ]);
   const paradas = estados
     .flatMap((estado) => estado.ediciones.map((parada) => ({ estado, parada })))
@@ -46,6 +54,23 @@ async function Contenido() {
           )}
         </div>
       </section>
+
+      {!resultadosPublicos && (
+        <section className="sobre-claro bg-gris py-16">
+          <div className="contenedor">
+            {/* TODO(copy): confirmar con Andrea/Tony */}
+            <h2 className="t-seccion text-center">Empresas inscritas</h2>
+            {inscritas.length > 0 ? (
+              <div className="mt-8"><CarruselLogos logos={inscritas} version="participantes" /></div>
+            ) : (
+              <p className="t-texto mt-4 text-center">Muy pronto verás aquí a las empresas que ya están dentro.</p>
+            )}
+            <div className="mx-auto mt-12 max-w-xl"><AccesoEquipos /></div>
+          </div>
+        </section>
+      )}
+      {etapa === "POST_LEP" && <CuadroDeHonorPublico />}
+      {etapa === "POST_LEP" && <Agradecimiento />}
 
       {proximos.length > 0 && (
         <section className="sobre-claro py-16">

@@ -4,6 +4,7 @@ import { Fragment, Suspense } from "react";
 import { BolsaEstado, ComoLlegar } from "@/app/(publico)/_secciones/estado/BolsaYLlegada";
 import { cupoLleno, DatosParada, EncabezadoParada } from "@/app/(publico)/_secciones/estado/DatosParada";
 import { EmpresasInscritas, PatrocinantesParada, TablaParada } from "@/app/(publico)/_secciones/estado/EquiposYTabla";
+import { BasesCompeticion } from "@/app/(publico)/_secciones/Bases";
 import { BloqueInscripcion } from "@/app/(publico)/_secciones/BloqueInscripcion";
 import { CIUDADES, SLUGS_ESTADOS } from "@/data/ciudades";
 import { getEstadoBySlug } from "@/server/queries/ediciones";
@@ -45,6 +46,9 @@ async function Contenido({ slug }: { slug: string }) {
         </Fragment>
       ))}
       {abierta && <BloqueInscripcion estadoInicial={slug} titulo="h2" />}
+      <Suspense>
+        <BasesCompeticion />
+      </Suspense>
       <BolsaEstado estado={estado} />
       <ComoLlegar estado={estado} />
     </>

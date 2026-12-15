@@ -17,3 +17,16 @@ export async function getEmpresasCarrusel() {
   });
   return empresas.map((e) => logo(e.id, e, e.logoUrl));
 }
+
+/** Empresas con equipo inscrito en la temporada: solo nombre y logo. Es lo único que el público ve de los equipos. */
+export async function getEmpresasInscritas() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TAGS.empresas, TAGS.ediciones);
+  const empresas = await db.empresa.findMany({
+    where: { equipos: { some: { situacion: "APROBADO", edicion: { temporada: 2027 } } } },
+    orderBy: { nombre: "asc" },
+    select: { id: true, nombre: true, marca: true, logoUrl: true },
+  });
+  return empresas.map((e) => logo(e.id, e, e.logoUrl));
+}

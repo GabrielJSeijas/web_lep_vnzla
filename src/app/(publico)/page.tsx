@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { FranjaCifras } from "@/components/FranjaCifras";
 import { FranjaBolsa } from "@/components/portada/Bolsa";
 import { ComoFunciona } from "@/components/portada/ComoFunciona";
+import { BloqueEtapa } from "./_secciones/etapas";
 import { Empresas, UltimosResultados } from "./_secciones/portada/EmpresasYResultados";
 import { Heroe } from "./_secciones/portada/Heroe";
 import { Intercambio } from "@/components/portada/Intercambio";
@@ -36,6 +37,9 @@ export default function Portada() {
       </Suspense>
       <Suspense>
         <Cifras /> {/* 5 */}
+      </Suspense>
+      <Suspense>
+        <BloqueEtapa /> {/* según la etapa: acceso de equipos o Cuadro de Honor */}
       </Suspense>
       <QuienesSomos /> {/* 6 */}
       <ComoFunciona /> {/* 7 */}

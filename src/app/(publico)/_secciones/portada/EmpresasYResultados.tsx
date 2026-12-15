@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getEmpresasCarrusel } from "@/server/queries/empresas";
 import { getUltimosResultados, hayPartidosJugados } from "@/server/queries/partidos";
+import { obtenerConfigWeb } from "@/server/queries/config";
 import { CarruselLogos } from "@/components/CarruselLogos";
 import { TarjetaPartido } from "@/components/TarjetaPartido";
 
@@ -18,6 +19,8 @@ export async function Empresas() {
 }
 
 export async function UltimosResultados() {
+  // Modo privado: ni se consulta ni se renderiza nada de partidos.
+  if (!(await obtenerConfigWeb()).resultadosPublicos) return null;
   if (!(await hayPartidosJugados())) return null;
   const partidos = await getUltimosResultados();
   return (

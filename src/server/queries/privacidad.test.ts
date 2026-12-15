@@ -21,7 +21,7 @@ function palabra(codigo: string, p: string) {
 describe("consultas públicas", () => {
   it("encuentra los archivos de consultas", () => {
     expect(archivos).toEqual(
-      expect.arrayContaining(["bolsa.ts", "ediciones.ts", "partidos.ts", "empresas.ts", "tablas.ts"]),
+      expect.arrayContaining(["bolsa.ts", "ediciones.ts", "partidos.ts", "empresas.ts", "tablas.ts", "equipo.ts", "config.ts"]),
     );
   });
 

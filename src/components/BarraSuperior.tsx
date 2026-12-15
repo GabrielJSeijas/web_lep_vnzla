@@ -7,7 +7,9 @@ import { WHATSAPP_URL } from "@/lib/contacto";
 import { Boton } from "./Boton";
 import { Logo } from "./Logo";
 
-export function BarraSuperior() {
+export function BarraSuperior({ accesoEquipos = false }: { accesoEquipos?: boolean }) {
+  // En In-Season el acceso de equipos se destaca en la barra.
+  const enlaces = accesoEquipos ? [...NAVEGACION, { href: "/equipo/login", texto: "Acceso equipos" }] : NAVEGACION;
   const [abierto, setAbierto] = useState(false);
   const cerrar = () => setAbierto(false);
 
@@ -20,7 +22,7 @@ export function BarraSuperior() {
 
         <div className="flex items-center gap-3 lg:gap-8">
           <nav aria-label="Principal" className="hidden items-center gap-6 lg:flex xl:gap-8">
-            {NAVEGACION.map((e) => (
+            {enlaces.map((e) => (
               <Link key={e.href} href={e.href} className="text-[15px] font-semibold hover:text-lima">
                 {e.texto}
               </Link>
@@ -49,7 +51,7 @@ export function BarraSuperior() {
       {abierto && (
         <nav id="menu-movil" aria-label="Principal" className="border-t border-blanco/15 bg-marino lg:hidden">
           <ul className="contenedor py-2">
-            {NAVEGACION.map((e) => (
+            {enlaces.map((e) => (
               <li key={e.href}>
                 <Link href={e.href} onClick={cerrar} className="block py-3 font-semibold">
                   {e.texto}

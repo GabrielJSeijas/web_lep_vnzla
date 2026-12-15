@@ -1,4 +1,6 @@
 import { connection } from "next/server";
+import { AccesoEquipos } from "@/components/AccesoEquipos";
+import { obtenerConfigWeb } from "@/server/queries/config";
 import { hoyVE } from "@/lib/fechas";
 import { fechaLarga } from "@/lib/formato";
 import { getCartelera, getPartidosDeEdicion } from "@/server/queries/partidos";
@@ -58,6 +60,15 @@ function CuadroDeHonor({ honor }: { honor: { campeon: string | null; segundo: st
 export async function TablaParada({ parada }: { parada: Parada }) {
   const sinEmpezar =
     parada.situacion === "PROXIMAMENTE" || parada.situacion === "INSCRIPCIONES_ABIERTAS";
+  // Modo privado: no se consulta nada de tablas ni partidos. Quien juega entra con su clave.
+  if (!(await obtenerConfigWeb()).resultadosPublicos) {
+    if (sinEmpezar) return null;
+    return (
+      <section className="sobre-claro bg-gris py-16">
+        <div className="contenedor-estado"><AccesoEquipos /></div>
+      </section>
+    );
+  }
   if (!sinEmpezar) await connection(); // la cartelera depende de la fecha de hoy
   const [tablas, partidos, cartelera] = await Promise.all([
     getTablasEdicion(parada.id),

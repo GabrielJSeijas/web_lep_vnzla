@@ -44,3 +44,21 @@ export async function requirePanel(roles: readonly Rol[] = ROLES_PANEL) {
     throw e;
   }
 }
+
+/**
+ * Área de equipos: solo rol EQUIPO. El equipo sale SIEMPRE de la sesión
+ * (Equipo.usuarioId), nunca de un parámetro de la URL.
+ * Sin sesión → /equipo/login. Mesa técnica o ADMIN → /admin.
+ */
+export async function requireEquipo() {
+  let sesion: Sesion;
+  try {
+    sesion = await requireRol(["EQUIPO"]);
+  } catch (e) {
+    if (e instanceof AccesoDenegado) {
+      redirect(e.message.startsWith("Inicia") ? "/equipo/login" : "/admin");
+    }
+    throw e;
+  }
+  return sesion;
+}
