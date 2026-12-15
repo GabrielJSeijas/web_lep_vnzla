@@ -1,5 +1,5 @@
 import { fechaLarga, nombreEquipo } from "@/lib/formato";
-import type { PartidoPublico } from "@/lib/queries";
+import type { PartidoPublico } from "@/server/queries/compartido";
 
 export function TarjetaPartido({ partido }: { partido: PartidoPublico }) {
   const anulado = partido.situacion === "ANULADO";

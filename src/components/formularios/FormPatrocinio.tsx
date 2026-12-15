@@ -2,6 +2,7 @@
 
 import { NIVELES_PATROCINIO, SECTORES } from "@/lib/constantes";
 import { esquemaPatrocinio } from "@/lib/schemas";
+import { solicitarPatrocinio } from "@/server/actions/patrocinio";
 import { Boton } from "../Boton";
 import {
   AreaTexto, Casillas, ErrorServidor, Exito, Honeypot, Lista, tarjetaFormulario, Texto,
@@ -19,9 +20,7 @@ export function FormPatrocinio({ ciudades }: { ciudades: string[] }) {
       ),
       ciudades: f.getAll("ciudades"),
     }),
-    async () => {
-      // TODO Server Action: guardar la SolicitudPatrocinio y avisar a la liga.
-    },
+    solicitarPatrocinio,
   );
 
   if (estado === "listo") {

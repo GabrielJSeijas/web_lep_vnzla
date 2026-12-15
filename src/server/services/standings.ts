@@ -1,0 +1,138 @@
+import "server-only";
+
+// ───────────────────────── Reglas de puntuación ─────────────────────────
+// TODO CLIENTE: el sistema de puntos y los desempates NO están definidos.
+// Valores por defecto razonables; cámbialos aquí y la tabla se recalcula sola.
+export const PUNTOS_VICTORIA = 2;
+export const PUNTOS_DERROTA = 1;
+/** Puntos de quien NO se presenta en un W.O. (el que se presenta suma PUNTOS_VICTORIA). */
+export const PUNTOS_WO = 0;
+/** Marcador técnico que se anota por un W.O.: sets para el presente y para el ausente. */
+export const MARCADOR_WO = { setsGanador: 2, setsPerdedor: 0 } as const;
+/** Orden de desempate, después de los puntos (el enfrentamiento directo va siempre al final). */
+export const DESEMPATE = ["diferenciaSets", "setsFavor", "enfrentamientoDirecto"] as const;
+
+export type EquipoTabla = {
+  id: number;
+  nombre: string;
+  retirado?: boolean;
+};
+
+export type PartidoTabla = {
+  localId: number;
+  visitanteId: number;
+  situacion: "PROGRAMADO" | "JUGADO" | "WO" | "ANULADO";
+  ganadorId: number | null;
+  sets: { juegosLocal: number; juegosVisitante: number }[];
+};
+
+export type FilaTabla = {
+  equipoId: number;
+  equipo: string;
+  retirado: boolean;
+  jugados: number;
+  ganados: number;
+  perdidos: number;
+  setsFavor: number;
+  setsContra: number;
+  puntos: number;
+};
+
+type Resultado = { ganador: number; perdedor: number; setsGanador: number; setsPerdedor: number; wo: boolean };
+
+/** Quién ganó y con cuántos sets. Devuelve null si el partido no cuenta. */
+function resolver(p: PartidoTabla): Resultado | null {
+  if (p.situacion === "WO") {
+    if (p.ganadorId === null) return null;
+    const perdedor = p.ganadorId === p.localId ? p.visitanteId : p.localId;
+    return { ganador: p.ganadorId, perdedor, wo: true, ...MARCADOR_WO };
+  }
+  if (p.situacion !== "JUGADO") return null; // PROGRAMADO y ANULADO no cuentan
+
+  const local = p.sets.filter((s) => s.juegosLocal > s.juegosVisitante).length;
+  const visitante = p.sets.filter((s) => s.juegosVisitante > s.juegosLocal).length;
+  const ganador =
+    p.ganadorId ?? (local > visitante ? p.localId : visitante > local ? p.visitanteId : null);
+  if (ganador === null) return null;
+  const gana = ganador === p.localId;
+  return {
+    ganador,
+    perdedor: gana ? p.visitanteId : p.localId,
+    setsGanador: gana ? local : visitante,
+    setsPerdedor: gana ? visitante : local,
+    wo: false,
+  };
+}
+
+/** Recalcula la tabla completa desde cero. Todos los equipos aparecen, aunque no hayan jugado. */
+export function computeStandings(equipos: EquipoTabla[], partidos: PartidoTabla[]): FilaTabla[] {
+  const filas = new Map<number, FilaTabla>(
+    equipos.map((e) => [
+      e.id,
+      { equipoId: e.id, equipo: e.nombre, retirado: e.retirado ?? false, jugados: 0, ganados: 0, perdidos: 0, setsFavor: 0, setsContra: 0, puntos: 0 },
+    ]),
+  );
+  // victorias[a][b] = veces que a le ganó a b (enfrentamiento directo)
+  const victorias = new Map<number, Map<number, number>>();
+
+  for (const p of partidos) {
+    const r = resolver(p);
+    if (!r) continue;
+    const g = filas.get(r.ganador);
+    const l = filas.get(r.perdedor);
+    if (!g || !l) continue; // equipo que no es de esta tabla
+
+    g.jugados++; g.ganados++; g.puntos += PUNTOS_VICTORIA;
+    g.setsFavor += r.setsGanador; g.setsContra += r.setsPerdedor;
+    l.jugados++; l.perdidos++; l.puntos += r.wo ? PUNTOS_WO : PUNTOS_DERROTA;
+    l.setsFavor += r.setsPerdedor; l.setsContra += r.setsGanador;
+
+    const m = victorias.get(r.ganador) ?? new Map<number, number>();
+    m.set(r.perdedor, (m.get(r.perdedor) ?? 0) + 1);
+    victorias.set(r.ganador, m);
+  }
+
+  const dif = (f: FilaTabla) => f.setsFavor - f.setsContra;
+  const base = [...filas.values()].sort(
+    (a, b) => b.puntos - a.puntos || dif(b) - dif(a) || b.setsFavor - a.setsFavor,
+  );
+
+  // Dentro de cada grupo empatado en puntos, diferencia y sets a favor:
+  // enfrentamiento directo (victorias entre los empatados) y, al final, nombre.
+  const igual = (a: FilaTabla, b: FilaTabla) =>
+    a.puntos === b.puntos && dif(a) === dif(b) && a.setsFavor === b.setsFavor;
+  const orden: FilaTabla[] = [];
+  for (let i = 0; i < base.length; ) {
+    let j = i + 1;
+    while (j < base.length && igual(base[i], base[j])) j++;
+    const grupo = base.slice(i, j);
+    const ids = new Set(grupo.map((f) => f.equipoId));
+    const directas = (f: FilaTabla) =>
+      [...(victorias.get(f.equipoId) ?? [])].filter(([rival]) => ids.has(rival)).reduce((s, [, n]) => s + n, 0);
+    grupo.sort((a, b) => directas(b) - directas(a) || a.equipo.localeCompare(b.equipo, "es"));
+    orden.push(...grupo);
+    i = j;
+  }
+  return orden;
+}
+
+// ───────────────────────── Cuadro de honor ─────────────────────────
+export type PartidoFinal = PartidoTabla & { esFinal: boolean };
+
+/**
+ * Campeón y segundo salen de la final; el tercero se carga a mano (posicionFinal = 3).
+ * Si la mesa técnica fijó posicionFinal 1 o 2, manda sobre la final.
+ */
+export function cuadroDeHonor(
+  equipos: (EquipoTabla & { posicionFinal: number | null })[],
+  partidos: PartidoFinal[],
+) {
+  const final = partidos.map((p) => ({ p, r: resolver(p) })).find((x) => x.p.esFinal && x.r);
+  const manual = (n: number) => equipos.find((e) => e.posicionFinal === n)?.nombre ?? null;
+  const nombre = (id: number | undefined) => equipos.find((e) => e.id === id)?.nombre ?? null;
+  return {
+    campeon: manual(1) ?? nombre(final?.r?.ganador),
+    segundo: manual(2) ?? nombre(final?.r?.perdedor),
+    tercero: manual(3),
+  };
+}

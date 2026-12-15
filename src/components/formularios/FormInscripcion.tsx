@@ -5,7 +5,9 @@ import { COMO_SUPO, SECTORES } from "@/lib/constantes";
 import { WHATSAPP_URL } from "@/lib/contacto";
 import { CALENDARIO_FORMATO, microcopyInscripcion, rangoFechas, type DatosFormato } from "@/lib/formato";
 import { esquemaPreinscripcion, POSICIONES } from "@/lib/schemas";
+import { preinscribir } from "@/server/actions/inscripcion";
 import { Boton } from "../Boton";
+import { AvisoApertura } from "./AvisoApertura";
 import {
   Aceptacion, Casillas, ErrorServidor, Exito, Honeypot, Lista, MensajeError, tarjetaFormulario, Texto,
 } from "./campos";
@@ -38,7 +40,7 @@ export function FormInscripcion({
   const [siguiente, setSiguiente] = useState(0);
   const parada = paradas.find((p) => String(p.id) === edicionId);
 
-  const { errores, estado, onSubmit } = useEnvio(
+  const { errores, estado, respuesta, onSubmit } = useEnvio(
     () => esquemaPreinscripcion(parada),
     (f) => ({
       empresa: campo(f, "empresa"),
@@ -62,9 +64,7 @@ export function FormInscripcion({
         }))
         .filter((j) => j.nombre.trim() || j.cedula.trim()),
     }),
-    async () => {
-      // TODO Server Action: guardar la Preinscripcion y enviar los avisos.
-    },
+    preinscribir,
   );
 
   if (estado === "listo") {
@@ -82,6 +82,7 @@ export function FormInscripcion({
   const opcionesCategoria = categorias.map((c) => ({ valor: c.codigo, etiqueta: c.nombre }));
 
   return (
+    <div className="flex flex-col gap-6">
     <form noValidate onSubmit={onSubmit} className={tarjetaFormulario}>
       <Honeypot />
       <div className="grid gap-5 sm:grid-cols-2">
@@ -172,5 +173,18 @@ export function FormInscripcion({
         Usamos tus datos para inscribir a tu equipo y contactarte. No los compartimos con nadie más.
       </p>
     </form>
+    {respuesta?.codigo && respuesta.mensaje && (
+      <div role="alert" className="flex flex-col gap-4 rounded-lg bg-gris p-4">
+        <p className="text-sm font-semibold text-texto">{respuesta.mensaje}</p>
+        {parada && respuesta.codigo !== "LIMITE" && (
+          <AvisoApertura
+            estado={parada.estado.slug}
+            ciudad={parada.ciudad}
+            cerrada={false}
+          />
+        )}
+      </div>
+    )}
+    </div>
   );
 }

@@ -2,19 +2,33 @@
 
 import { useState, type FormEvent } from "react";
 import type * as z from "zod";
+import type { Resultado } from "@/lib/resultado";
+import { ERROR_SERVIDOR } from "@/lib/resultado";
 import { erroresPorCampo } from "@/lib/schemas";
 
+/** De dónde llegó la persona: utm_* y referrer, para saber qué campaña funciona. */
+function leerOrigen() {
+  const q = new URLSearchParams(window.location.search);
+  const utm = ["utm_source", "utm_medium", "utm_campaign"]
+    .map((k) => (q.get(k) ? `${k}=${q.get(k)}` : ""))
+    .filter(Boolean);
+  const ref = document.referrer && !document.referrer.startsWith(window.location.origin) ? `ref=${document.referrer}` : "";
+  return [...utm, ref].filter(Boolean).join("&").slice(0, 200);
+}
+
 /**
- * Valida en el navegador y simula el envío.
- * `leer` convierte el FormData en el objeto que espera el esquema.
+ * Valida en el navegador y luego manda los datos a la Server Action, que vuelve
+ * a validar con el mismo esquema. `leer` convierte el FormData en el objeto
+ * que espera el esquema.
  */
 export function useEnvio<S extends z.ZodType>(
   esquema: (datos: Record<string, unknown>) => S,
   leer: (form: FormData) => Record<string, unknown>,
-  enviar: (datos: z.output<S>) => Promise<void>,
+  enviar: (datos: Record<string, unknown>) => Promise<Resultado>,
 ) {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [estado, setEstado] = useState<"editando" | "enviando" | "listo" | "fallo">("editando");
+  const [respuesta, setRespuesta] = useState<Extract<Resultado, { ok: false }> | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,16 +46,27 @@ export function useEnvio<S extends z.ZodType>(
       return;
     }
     setErrores({});
+    setRespuesta(null);
     setEstado("enviando");
     try {
-      await enviar(r.data);
-      setEstado("listo");
+      const res = await enviar({ ...datos, origen: leerOrigen() });
+      if (res.ok) return setEstado("listo");
+      setRespuesta(res);
+      if (res.errores) {
+        setErrores(res.errores);
+        setEstado("editando");
+      } else if (res.codigo) {
+        setEstado("editando"); // cerrada, cupo o límite: el formulario muestra el mensaje
+      } else {
+        setEstado("fallo");
+      }
     } catch {
+      setRespuesta({ ok: false, mensaje: ERROR_SERVIDOR });
       setEstado("fallo");
     }
   }
 
-  return { errores, estado, onSubmit };
+  return { errores, estado, respuesta, onSubmit };
 }
 
 export const campo = (form: FormData, nombre: string) => String(form.get(nombre) ?? "");

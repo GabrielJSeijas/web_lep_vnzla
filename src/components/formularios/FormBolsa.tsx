@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { esquemaBolsa, POSICIONES } from "@/lib/schemas";
+import { publicarEnBolsa } from "@/server/actions/bolsa";
 import { Boton } from "../Boton";
 import {
   Aceptacion, ErrorServidor, Exito, Honeypot, Lista, tarjetaFormulario, Texto,
@@ -40,9 +41,7 @@ function Formulario({ tipo, estados, categorias }: { tipo: Tipo; estados: Opcion
       ),
       aceptaPublicar: f.get("aceptaPublicar") === "on",
     }),
-    async () => {
-      // TODO Server Action: guardar la PublicacionBolsa (queda pendiente de aprobar).
-    },
+    publicarEnBolsa,
   );
 
   if (estado === "listo") {

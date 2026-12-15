@@ -13,7 +13,10 @@
     "db:studio": "prisma studio",
     "test": "vitest",
     "postinstall": "prisma generate",
-    "db:seed-logos": "tsx --env-file=.env prisma/seed-logos.ts"
+    "db:seed-logos": "tsx --env-file=.env prisma/seed-logos.ts",
+    "db:seed-usuarios": "tsx --env-file=.env prisma/seed-usuarios.ts",
+    "db:seed-demo": "tsx --env-file=.env prisma/seed-demo.ts",
+    "db:limpiar-demo": "tsx --env-file=.env prisma/seed-demo.ts limpiar"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -22,6 +25,8 @@
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "resend": "^6.45.0",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

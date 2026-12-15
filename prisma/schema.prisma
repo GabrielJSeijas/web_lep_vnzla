@@ -187,6 +187,7 @@ model Empresa {
 
   equipos       Equipo[]
   patrocinante  Patrocinante?
+  preinscripciones Preinscripcion[]
 
   @@index([nombre])
 }
@@ -332,9 +333,13 @@ model Preinscripcion {
   aceptaContacto Boolean
   origen      String?                 // utm / referrer
   situacion   SituacionPreinscripcion @default(NUEVA)
+  nota        String?                 // motivo cuando la mesa técnica la devuelve
+  revisadaEn  DateTime?
+  empresaId   Int?                    // empresa creada o reutilizada al aprobar
   creadaEn    DateTime                @default(now())
 
-  edicion     Edicion @relation(fields: [edicionId], references: [id])
+  edicion     Edicion  @relation(fields: [edicionId], references: [id])
+  empresaRef  Empresa? @relation(fields: [empresaId], references: [id])
 
   @@index([edicionId, situacion])
 }
@@ -420,4 +425,29 @@ model ImpresionMarca {
   patrocinante   Patrocinante @relation(fields: [patrocinanteId], references: [id])
 
   @@index([patrocinanteId, fecha])
+}
+
+// Quién hizo qué y cuándo en el panel de mesa técnica.
+model Auditoria {
+  id        Int      @id @default(autoincrement())
+  usuarioId Int?
+  usuario   String   // nombre de usuario en el momento de la acción
+  accion    String   // "edicion.crear", "partido.resultado"…
+  entidad   String
+  entidadId Int?
+  detalle   Json?
+  creadaEn  DateTime @default(now())
+
+  @@index([creadaEn])
+  @@index([entidad, entidadId])
+}
+
+// Intentos de inicio de sesión, para limitar los fallidos (5 cada 15 minutos).
+model IntentoLogin {
+  id       Int      @id @default(autoincrement())
+  usuario  String
+  exitoso  Boolean
+  creadoEn DateTime @default(now())
+
+  @@index([usuario, creadoEn])
 }
