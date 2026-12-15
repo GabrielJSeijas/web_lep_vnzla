@@ -19,6 +19,14 @@ enum Formato {
   CARACAS
 }
 
+// Momento de la web que se muestra (global). No es lo mismo que Edicion.situacion,
+// que solo decide la inscripción de cada parada.
+enum EtapaWeb {
+  PRE_LEP
+  IN_SEASON
+  POST_LEP
+}
+
 enum SituacionEdicion {
   PROXIMAMENTE
   INSCRIPCIONES_ABIERTAS
@@ -450,4 +458,14 @@ model IntentoLogin {
   creadoEn DateTime @default(now())
 
   @@index([usuario, creadoEn])
+}
+
+// Configuración global de la web: una sola fila (id = 1).
+model ConfiguracionWeb {
+  id                 Int       @id @default(1)
+  etapa              EtapaWeb  @default(PRE_LEP)
+  // false: tablas, calendarios, canchas y resultados solo para equipos con sesión.
+  resultadosPublicos Boolean   @default(false)
+  actualizadoEn      DateTime  @updatedAt
+  actualizadoPor     String?
 }

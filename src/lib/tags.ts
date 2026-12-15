@@ -11,4 +11,5 @@ export const TAGS = {
   empresas: "empresas",
   cifras: "cifras",
   sedes: "sedes",
+  config: "config-web",
 } as const;

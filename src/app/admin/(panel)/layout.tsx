@@ -14,6 +14,7 @@ const ENLACES = [
   ["/admin/bolsa", "Bolsa"],
   ["/admin/patrocinio", "Patrocinantes"],
   ["/admin/cifras", "Cifras"],
+  ["/admin/configuracion", "Configuración"],
   ["/admin/avisos", "Avisos y solicitudes"],
 ] as const;
 

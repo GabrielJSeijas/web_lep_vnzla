@@ -48,6 +48,9 @@ const cifras = [
 ];
 
 async function main() {
+  // Configuración global: una sola fila. No pisa lo que ya se haya cambiado desde el panel.
+  await prisma.configuracionWeb.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
+
   if ((await prisma.cifra.count()) === 0) {
     await prisma.cifra.createMany({ data: cifras });
   }
