@@ -85,7 +85,7 @@ export const listarEquipos = (edicionId: number, categoriaId?: number) =>
     include: {
       empresa: { select: { nombre: true, marca: true } },
       categoria: { select: { nombre: true, codigo: true } },
-      usuario: { select: { usuario: true } },
+      usuario: { select: { id: true, usuario: true, activo: true } },
       _count: { select: { jugadores: true } },
     },
   });

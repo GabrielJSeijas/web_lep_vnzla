@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { BotonAccion, FormAdmin } from "@/components/admin/FormAdmin";
 import { Etiqueta, fechaCorta, Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { nombreEquipo } from "@/lib/formato";
-import { anularPartido, cargarResultado, registrarWO, restaurarPartido } from "@/server/actions/admin/partidos";
+import { Texto } from "@/components/formularios/campos";
+import { aISO } from "@/lib/fechas";
+import { anularPartido, cargarResultado, guardarPartido, registrarWO, restaurarPartido } from "@/server/actions/admin/partidos";
 import { requirePanel } from "@/server/auth/guardas";
 import { getPartido } from "@/server/queries/admin/panel";
 
@@ -36,6 +38,24 @@ export default async function CargarResultado({ params }: PageProps<"/admin/part
         </Tarjeta>
       ) : (
         <>
+          {p.situacion === "PROGRAMADO" && (
+            <Tarjeta className="mt-4">
+              <Subtitulo>Jornada, fecha, hora y cancha</Subtitulo>
+              <FormAdmin accion={guardarPartido.bind(null, p.id)} enviar="Guardar programación">
+                <input type="hidden" name="edicionId" value={p.edicionId} />
+                <input type="hidden" name="categoriaId" value={p.categoriaId} />
+                <input type="hidden" name="localId" value={p.localId} />
+                <input type="hidden" name="visitanteId" value={p.visitanteId} />
+                {p.esFinal && <input type="hidden" name="esFinal" value="on" />}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Texto etiqueta="Jornada" nombre="jornada" type="number" inputMode="numeric" defaultValue={p.jornada} />
+                  <Texto etiqueta="Fecha" nombre="fecha" type="date" defaultValue={p.fecha ? aISO(p.fecha) : ""} />
+                  <Texto etiqueta="Hora" nombre="hora" type="time" defaultValue={p.hora ?? ""} />
+                  <Texto etiqueta="Cancha" nombre="cancha" defaultValue={p.cancha ?? ""} placeholder="Cancha 1" />
+                </div>
+              </FormAdmin>
+            </Tarjeta>
+          )}
           <Tarjeta className="mt-4">
             <Subtitulo>{p.situacion === "PROGRAMADO" ? "Marcador" : "Corregir marcador"}</Subtitulo>
             <FormAdmin accion={cargarResultado.bind(null, p.id)} enviar="Guardar resultado">

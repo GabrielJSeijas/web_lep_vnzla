@@ -1,10 +1,11 @@
 import { BotonAccion, FormAdmin } from "@/components/admin/FormAdmin";
 import { Etiqueta, estiloFiltro, Tarjeta, Titulo, Vacio } from "@/components/admin/ui";
-import { Texto } from "@/components/formularios/campos";
+import { Lista, Texto } from "@/components/formularios/campos";
 import { nombreEquipo } from "@/lib/formato";
-import { crearUsuarioEquipo, editarEquipo, retirarEquipo } from "@/server/actions/admin/equipos";
+import { asignarEquipoManual, crearUsuarioEquipo, editarEquipo, retirarEquipo } from "@/server/actions/admin/equipos";
+import { alternarUsuarioActivo, cambiarClave } from "@/server/actions/admin/usuarios";
 import { requirePanel } from "@/server/auth/guardas";
-import { listarCategorias, listarEdiciones, listarEquipos } from "@/server/queries/admin/panel";
+import { listarCategorias, listarEdiciones, listarEmpresas, listarEquipos } from "@/server/queries/admin/panel";
 
 export const metadata = { title: "Equipos" };
 
@@ -16,6 +17,7 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
   const categorias = await listarCategorias();
   const categoriaId = Number(q.categoria) || undefined;
   const equipos = edicionId ? await listarEquipos(edicionId, categoriaId) : [];
+  const empresas = await listarEmpresas();
 
   return (
     <>
@@ -30,6 +32,26 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
         </select>
         <button className="t-boton min-h-11 rounded-lg border-2 border-marino px-4 text-[13px] text-marino">Ver</button>
       </form>
+      {edicionId && (
+        <Tarjeta className="mb-6">
+          <details>
+            <summary className="cursor-pointer text-lg font-extrabold text-marino">Asignar un equipo sin preinscripción</summary>
+            <div className="mt-4">
+              <FormAdmin accion={asignarEquipoManual} enviar="Asignar equipo" limpiar>
+                <input type="hidden" name="edicionId" value={edicionId} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Lista etiqueta="Empresa existente" nombre="empresaId" vacio="Empresa nueva (escribe el nombre)" opciones={empresas.map((e) => ({ valor: String(e.id), etiqueta: e.marca || e.nombre }))} />
+                  <Texto etiqueta="Nombre de la empresa nueva" nombre="empresaNueva" />
+                  <Lista etiqueta="Categoría" nombre="categoriaId" opciones={categorias.map((c) => ({ valor: String(c.id), etiqueta: c.nombre }))} />
+                  <span />
+                  <Texto etiqueta="Usuario del equipo (opcional)" nombre="usuario" autoCapitalize="none" />
+                  <Texto etiqueta="Clave inicial" nombre="clave" type="password" ayuda="Mínimo 10 caracteres." />
+                </div>
+              </FormAdmin>
+            </div>
+          </details>
+        </Tarjeta>
+      )}
       {equipos.length === 0 ? (
         <Vacio>No hay equipos en esta edición. Aprueba preinscripciones para crearlos.</Vacio>
       ) : (
@@ -50,7 +72,21 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
                   </FormAdmin>
                   <div className="flex flex-col gap-4">
                     {e.usuario ? (
-                      <p className="text-sm">Usuario del equipo: <b>{e.usuario.usuario}</b></p>
+                      <div className="grid gap-3">
+                        <p className="text-sm">
+                          Usuario del equipo: <b>{e.usuario.usuario}</b> {!e.usuario.activo && <Etiqueta tono="error">Acceso revocado</Etiqueta>}
+                        </p>
+                        <FormAdmin accion={cambiarClave.bind(null, e.usuario.id)} enviar="Restablecer clave" confirmar="Se cerrarán las sesiones de este equipo. ¿Continuar?">
+                          <Texto etiqueta="Clave nueva" nombre="clave" type="password" ayuda="Mínimo 10 caracteres." />
+                        </FormAdmin>
+                        <BotonAccion
+                          accion={alternarUsuarioActivo.bind(null, e.usuario.id)}
+                          variante={e.usuario.activo ? "peligro" : undefined}
+                          confirmar={e.usuario.activo ? "¿Revocar el acceso de este equipo? Se cierran sus sesiones." : "¿Devolver el acceso a este equipo?"}
+                        >
+                          {e.usuario.activo ? "Revocar acceso" : "Devolver acceso"}
+                        </BotonAccion>
+                      </div>
                     ) : (
                       <FormAdmin accion={crearUsuarioEquipo.bind(null, e.id)} enviar="Crear usuario del equipo">
                         <Texto etiqueta="Usuario" nombre="usuario" autoCapitalize="none" />

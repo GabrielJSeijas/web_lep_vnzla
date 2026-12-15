@@ -57,6 +57,13 @@ export default async function Partidos({ searchParams }: PageProps<"/admin/parti
           </FormAdmin>
         </Tarjeta>
       )}
+      {edicionId && categoriaId && (
+        <p className="mb-6 text-sm">
+          <Link href={`/admin/partidos/cruces?edicion=${edicionId}&categoria=${categoriaId}`} className="font-bold text-real underline underline-offset-2">
+            Generar los cruces de esta categoría
+          </Link>
+        </p>
+      )}
       {edicionId && !categoriaId && <Vacio>Elige una categoría para programar partidos.</Vacio>}
 
       <div className="mt-6 grid gap-3">

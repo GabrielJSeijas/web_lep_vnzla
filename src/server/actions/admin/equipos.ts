@@ -6,6 +6,8 @@ import type { Resultado } from "@/lib/resultado";
 import { esquemaUsuario } from "@/lib/schemas";
 import { db } from "../../db";
 import { hashearClave } from "../../auth/login";
+import { cupoLleno } from "../../services/cupo";
+import { necesitaPromoverPrimero, siguienteSufijo } from "../../services/empresas";
 import { registrar } from "../../services/auditoria";
 import { accion, formAObjeto, invalidar, MENSAJE_GUARDADO, validar } from "./base";
 
@@ -86,5 +88,74 @@ export async function crearUsuarioEquipo(equipoId: number, _prev: Resultado | nu
     });
     invalidar();
     return { ok: true, mensaje: `Usuario ${usuario.usuario} creado.` };
+  });
+}
+
+/**
+ * Asignación manual (sin preinscripción): empresa existente o nueva, un equipo
+ * en una categoría de la edición, y opcionalmente su credencial. Respeta el
+ * cupo y las categorías de la edición, y calcula la letra A/B/C igual que al
+ * aprobar una preinscripción.
+ */
+export async function asignarEquipoManual(_prev: Resultado | null, fd: FormData) {
+  return accion(PANEL, async (sesion) => {
+    const edicionId = Number(fd.get("edicionId"));
+    const categoriaId = Number(fd.get("categoriaId"));
+    const eleccion = String(fd.get("empresaId") ?? "");
+    const nombreNuevo = String(fd.get("empresaNueva") ?? "").trim();
+    if (!edicionId || !categoriaId) return { ok: false, mensaje: "Elige la edición y la categoría." };
+    if (!eleccion && !nombreNuevo) return { ok: false, mensaje: "Elige una empresa o escribe el nombre de una nueva." };
+
+    const [edicion, aprobados, enEdicion] = await Promise.all([
+      db.edicion.findUnique({ where: { id: edicionId }, select: { cupoEquipos: true } }),
+      db.equipo.count({ where: { edicionId, situacion: "APROBADO" } }),
+      db.edicionCategoria.findUnique({ where: { edicionId_categoriaId: { edicionId, categoriaId } }, select: { categoriaId: true } }),
+    ]);
+    if (!edicion) return { ok: false, mensaje: "No encontramos esa edición." };
+    if (!enEdicion) return { ok: false, mensaje: "Esa categoría no está en la edición." };
+    if (cupoLleno(edicion.cupoEquipos, aprobados)) {
+      return { ok: false, mensaje: "El cupo de esta edición está completo." };
+    }
+
+    const usuario = String(fd.get("usuario") ?? "").trim().toLowerCase();
+    const clave = String(fd.get("clave") ?? "");
+    let credencial: { usuario: string; clave: string; correo?: string } | null = null;
+    if (usuario || clave) {
+      const v = validar(esquemaUsuario, { usuario, clave, rol: "EQUIPO" });
+      if (!v.ok) return v.resultado;
+      if (await db.usuario.findUnique({ where: { usuario: v.datos.usuario }, select: { id: true } })) {
+        return { ok: false, errores: { usuario: "Ese usuario ya existe" } };
+      }
+      credencial = { usuario: v.datos.usuario, clave: v.datos.clave };
+    }
+    const passwordHash = credencial ? await hashearClave(credencial.clave) : null;
+
+    const resultado = await db.$transaction(async (tx) => {
+      let empresaId: number;
+      if (eleccion && eleccion !== "nueva") {
+        empresaId = Number(eleccion);
+        if (!(await tx.empresa.findUnique({ where: { id: empresaId }, select: { id: true } }))) return "La empresa elegida no existe.";
+      } else {
+        empresaId = (await tx.empresa.create({ data: { nombre: nombreNuevo, marca: String(fd.get("marca") ?? "").trim() || null, sector: "Otro" } })).id;
+      }
+      const previos = await tx.equipo.findMany({
+        where: { edicionId, categoriaId, empresaId, situacion: { not: "RETIRADO" } },
+        select: { id: true, sufijo: true },
+      });
+      const sufijos = previos.map((p) => p.sufijo);
+      if (necesitaPromoverPrimero(sufijos)) await tx.equipo.update({ where: { id: previos[0].id }, data: { sufijo: "A" } });
+      const equipo = await tx.equipo.create({
+        data: { empresaId, edicionId, categoriaId, sufijo: siguienteSufijo(sufijos), situacion: "APROBADO" },
+      });
+      if (credencial && passwordHash) {
+        const u = await tx.usuario.create({ data: { usuario: credencial.usuario, passwordHash, rol: "EQUIPO" } });
+        await tx.equipo.update({ where: { id: equipo.id }, data: { usuarioId: u.id } });
+      }
+      await registrar(sesion, "equipo.asignarManual", "Equipo", equipo.id, { empresaId, edicionId, categoriaId, conUsuario: Boolean(credencial) }, tx);
+      return null;
+    });
+    if (resultado) return { ok: false, mensaje: resultado };
+    invalidar(...tagsDeEquipo(edicionId));
+    return { ok: true, mensaje: credencial ? "Equipo asignado con su usuario." : "Equipo asignado." };
   });
 }
