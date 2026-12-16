@@ -107,6 +107,7 @@ model Sede {
   fotos      String[]
   contacto   String?
   estacionamiento String?
+  url        String?  // sitio web o Instagram de la sede
 
   estado     Estado    @relation(fields: [estadoId], references: [id])
   ediciones  Edicion[]
