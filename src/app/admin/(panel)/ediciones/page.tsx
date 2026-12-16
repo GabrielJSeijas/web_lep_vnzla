@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Etiqueta, Tarjeta, Titulo } from "@/components/admin/ui";
 import { SelectorSituacion } from "@/components/admin/SelectorSituacion";
-import { rangoFechas } from "@/lib/formato";
+import { enlaceCorto, rangoFechas } from "@/lib/formato";
 import { cambiarSituacion } from "@/server/actions/admin/ediciones";
 import { requirePanel } from "@/server/auth/guardas";
 import { listarEdiciones } from "@/server/queries/admin/panel";
@@ -23,13 +23,18 @@ export default async function Ediciones() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="text-lg font-extrabold text-marino">{e.ciudad}, {e.estado.nombre} · {e.numero}.ª</h2>
+                {e.sede?.url && (
+                  <a href={e.sede.url} target="_blank" rel="noopener noreferrer" className="block py-1 text-sm font-semibold break-all text-real underline underline-offset-2">
+                    {enlaceCorto(e.sede.url)} ↗
+                  </a>
+                )}
                 <p className="text-sm">{rangoFechas(e.fechaInicio, e.fechaFin)} · {e.sede?.nombre ?? "Sede por confirmar"}</p>
               </div>
-              <Link href={`/admin/ediciones/${e.id}`} className="font-bold text-real underline">Editar</Link>
+              <Link href={`/admin/ediciones/${e.id}`} className="inline-block py-3 font-bold text-real underline">Editar</Link>
             </div>
             <div className="flex flex-wrap gap-2">
               <Etiqueta tono="lima">{e._count.equipos} equipos{e.cupoEquipos ? ` de ${e.cupoEquipos}` : ""}</Etiqueta>
-              {e._count.preinscripciones > 0 && <Etiqueta tono="real">{e._count.preinscripciones} preinscripciones nuevas</Etiqueta>}
+              {e._count.preinscripciones > 0 && <Etiqueta tono="real">{e._count.preinscripciones} inscripciones nuevas</Etiqueta>}
             </div>
             <SelectorSituacion edicionId={e.id} actual={e.situacion} ciudad={e.ciudad} cambiar={cambiarSituacion} />
           </Tarjeta>

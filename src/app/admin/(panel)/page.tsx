@@ -7,7 +7,7 @@ export default async function Resumen() {
   await requirePanel();
   const r = await resumenPanel();
   const items = [
-    ["/admin/preinscripciones?situacion=NUEVA", r.preNuevas, "preinscripciones nuevas"],
+    ["/admin/preinscripciones?situacion=NUEVA", r.preNuevas, "inscripciones nuevas"],
     ["/admin/resultados", r.partidosHoy, "partidos de hoy"],
     ["/admin/bolsa", r.bolsa, "publicaciones por revisar"],
     ["/admin/avisos", r.patro, "solicitudes de patrocinio"],

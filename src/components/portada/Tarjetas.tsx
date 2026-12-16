@@ -28,7 +28,7 @@ export function Tarjetas() {
               85 $ por jugador, mínimo 850 $ por equipo. Se factura a la empresa en
               bolívares a la tasa del BCV.
             </p>
-            <Boton href="/inscripcion" className="mt-auto">Preinscribir mi equipo</Boton>
+            <Boton href="/inscripcion" className="mt-auto">Inscribir mi equipo</Boton>
           </div>
         </article>
         <article className={`${tarjeta} bg-real text-blanco`}>

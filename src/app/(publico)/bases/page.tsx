@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { BasesCompeticion } from "@/app/(publico)/_secciones/Bases";
 
 export const metadata: Metadata = {
-  title: "Bases de la competición",
+  title: "Fórmula LEP",
   description: "Formatos, horarios, categorías y costos de la temporada 2027 de la LEP.",
 };
 

@@ -27,7 +27,7 @@ export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
     <div className="pt-7 pr-2 pb-3 pl-9 sm:pl-14">
       <div className="relative">
         <svg viewBox={`0 0 ${VENEZUELA.ancho} ${VENEZUELA.alto}`} className="block w-full overflow-visible" aria-hidden>
-          <path d={VENEZUELA.d} className="fill-real/70 stroke-lima" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <path d={VENEZUELA.d} className="fill-pie/70 stroke-lima" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
         <ul>
           {puntos.map((p) => {

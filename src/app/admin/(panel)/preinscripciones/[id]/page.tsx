@@ -11,7 +11,7 @@ import { getPreinscripcion } from "@/server/queries/admin/panel";
 import { encontrarParecidas } from "@/server/services/empresas";
 import { alertasDeCategoria } from "@/server/services/categorias";
 
-export const metadata = { title: "Preinscripción" };
+export const metadata = { title: "Inscripción" };
 
 export default async function Detalle({ params }: PageProps<"/admin/preinscripciones/[id]">) {
   await requirePanel();
@@ -31,7 +31,7 @@ export default async function Detalle({ params }: PageProps<"/admin/preinscripci
   const alertas = alertasDeCategoria(pre.categorias, jugadores, otrasCedulas);
 
   const fechas = rangoFechas(pre.edicion.fechaInicio, pre.edicion.fechaFin);
-  const mensajeWa = `Hola ${pre.contacto}, te escribimos de la Liga Empresarial de Pádel. Recibimos la preinscripción de ${pre.empresa} para la LEP ${pre.edicion.ciudad}, del ${fechas}. ¿Confirmamos la categoría y coordinamos el pago?`;
+  const mensajeWa = `Hola ${pre.contacto}, te escribimos de la Liga Empresarial de Pádel. Recibimos la inscripción de ${pre.empresa} para la LEP ${pre.edicion.ciudad}, del ${fechas}. ¿Confirmamos la categoría y coordinamos el pago?`;
   const wa = `https://wa.me/${pre.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(mensajeWa)}`;
   const aviso = avisoInterno({ empresa: pre.empresa, ciudad: pre.edicion.ciudad, categorias: pre.categorias, contacto: `${pre.contacto} ${pre.whatsapp}` });
 
@@ -97,7 +97,7 @@ export default async function Detalle({ params }: PageProps<"/admin/preinscripci
           <p className="text-sm">Aprobada. Mira los equipos creados en <Link href="/admin/equipos" className="font-bold text-real underline">Equipos</Link>.</p>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
-            <FormAdmin accion={aprobarPreinscripcion.bind(null, pre.id)} enviar="Aprobar" confirmar={`¿Aprobar la preinscripción de ${pre.empresa}? Se crearán los equipos y jugadores.`}>
+            <FormAdmin accion={aprobarPreinscripcion.bind(null, pre.id)} enviar="Aprobar" confirmar={`¿Aprobar la inscripción de ${pre.empresa}? Se crearán los equipos y jugadores.`}>
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-sm font-bold">Empresa</legend>
                 {parecidas.length > 0 && <p className="text-sm text-texto">Encontramos empresas parecidas. Elige una para no duplicar, o crea una nueva.</p>}
@@ -112,7 +112,7 @@ export default async function Detalle({ params }: PageProps<"/admin/preinscripci
               </fieldset>
             </FormAdmin>
             <FormAdmin accion={devolverPreinscripcion.bind(null, pre.id)} enviar="Devolver con nota">
-              <AreaTexto etiqueta="¿Qué hay que corregir?" nombre="nota" ayuda="La nota queda guardada con la preinscripción. Avísale por WhatsApp." />
+              <AreaTexto etiqueta="¿Qué hay que corregir?" nombre="nota" ayuda="La nota queda guardada con la inscripción. Avísale por WhatsApp." />
             </FormAdmin>
           </div>
         )}

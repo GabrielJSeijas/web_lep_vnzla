@@ -4,7 +4,7 @@ import { requirePanel } from "@/server/auth/guardas";
 import { listarEdiciones, listarCategorias, listarPreinscripciones } from "@/server/queries/admin/panel";
 import type { SituacionPreinscripcion } from "@prisma/client";
 
-export const metadata = { title: "Preinscripciones" };
+export const metadata = { title: "Inscripciones" };
 
 const SITUACIONES = { NUEVA: "Nuevas", APROBADA: "Aprobadas", DEVUELTA: "Devueltas" } as const;
 
@@ -23,7 +23,7 @@ export default async function Bandeja({ searchParams }: PageProps<"/admin/preins
 
   return (
     <>
-      <Titulo sub="Revisa cada preinscripción, apruébala o devuélvela con una nota.">Preinscripciones</Titulo>
+      <Titulo sub="Revisa cada inscripción, apruébala o devuélvela con una nota.">Inscripciones</Titulo>
       <form method="get" className="mb-5 flex flex-wrap gap-2">
         <select name="situacion" defaultValue={un("situacion") ?? ""} className={estiloFiltro} aria-label="Situación">
           <option value="">Todas</option>
@@ -40,7 +40,7 @@ export default async function Bandeja({ searchParams }: PageProps<"/admin/preins
         <button className="t-boton min-h-11 rounded-lg border-2 border-marino px-4 text-[13px] text-marino">Filtrar</button>
       </form>
       {filas.length === 0 ? (
-        <Vacio>No hay preinscripciones con estos filtros.</Vacio>
+        <Vacio>No hay inscripciones con estos filtros.</Vacio>
       ) : (
         <div className="grid gap-3">
           {filas.map((p) => (

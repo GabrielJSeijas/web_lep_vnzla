@@ -65,10 +65,10 @@ export const esquemaBolsa = z.object({
   nombre: texto("Escribe el nombre", 2),
   categoria: lista(CODIGOS_CATEGORIA, "Elige la categoría"),
   posicion: lista(["DRIVE", "REVES", "INDISTINTO"], "Elige la posición"),
-  estado: texto("Elige el estado"),
-  ciudad: texto("Escribe la ciudad", 2),
+  edicionId: z.coerce.number({ error: "Elige la edición" }).int().positive({ error: "Elige la edición" }),
   nota: opcional(140),
-  contacto: texto("Deja un teléfono o correo para que te escriban", 5),
+  correo,
+  telefono: telefonoVE,
   aceptaPublicar: casilla("Sin esta casilla no podemos publicarte"),
   sitio_web: honeypot,
 });

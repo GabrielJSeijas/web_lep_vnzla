@@ -34,7 +34,7 @@ export function elegirProveedor(): ProveedorCorreo {
 
 /**
  * Envía un correo sin tumbar a quien llama: si falla, se anota en el log y
- * devuelve false. Una preinscripción nunca se pierde por un correo caído.
+ * devuelve false. Una inscripción nunca se pierde por un correo caído.
  */
 export async function enviarCorreo(correo: Correo) {
   try {

@@ -101,7 +101,7 @@ export default async function CargarResultado({ params }: PageProps<"/admin/part
           </div>
         </>
       )}
-      <p className="mt-6"><Link href={`/admin/partidos?edicion=${p.edicionId}`} className="font-bold text-real underline">Volver a los partidos</Link></p>
+      <p className="mt-6"><Link href={`/admin/partidos?edicion=${p.edicionId}`} className="inline-block py-3 font-bold text-real underline">Volver a los partidos</Link></p>
     </>
   );
 }

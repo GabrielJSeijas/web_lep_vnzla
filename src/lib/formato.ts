@@ -130,3 +130,18 @@ export function nombreEquipo(e: {
   const base = e.empresa.marca || e.empresa.nombre;
   return e.sufijo ? `${base} ${e.sufijo}` : base;
 }
+
+/** «Anzoátegui · La Marina Sport Club · 23 al 27 de febrero» */
+export function etiquetaEdicion(e: {
+  estado: { nombre: string };
+  sede?: { nombre: string } | null;
+  fechaInicio: Date;
+  fechaFin: Date;
+}) {
+  return [e.estado.nombre, e.sede?.nombre ?? "Sede por confirmar", rangoFechas(e.fechaInicio, e.fechaFin)].join(" · ");
+}
+
+/** «https://www.instagram.com/club/» → «instagram.com/club» */
+export function enlaceCorto(url: string) {
+  return url.replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/$/, "");
+}

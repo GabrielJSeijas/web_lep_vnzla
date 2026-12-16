@@ -29,7 +29,7 @@ export async function notificarPreinscripcion(p: DatosPreinscripcion) {
       categorias: p.categorias,
       contacto: `${p.contacto} ${p.whatsapp}`,
     });
-    await enviarCorreo({ para: liga, asunto: "Nueva preinscripción", texto });
+    await enviarCorreo({ para: liga, asunto: "Nueva inscripción", texto });
   }
 }
 

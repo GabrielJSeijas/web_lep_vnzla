@@ -10,7 +10,7 @@ export async function BolsaEstado({ estado }: { estado: Estado }) {
   return (
     <section className="sobre-claro py-16">
       <div className="contenedor-estado text-center">
-        <h2 className="t-antetitulo text-lima-oscuro">Bolsa de jugadores</h2>
+        <h2 className="t-antetitulo text-lima-oscuro">Refuerzos</h2>
         {publicaciones.length === 0 ? (
           <p className="mt-4 text-[17px] text-texto">Todavía no hay publicaciones. Sé el primero.</p>
         ) : (
@@ -18,7 +18,7 @@ export async function BolsaEstado({ estado }: { estado: Estado }) {
             {publicaciones.map((p) => (
               <li key={p.id} className="rounded-xl bg-gris p-5 text-sm">
                 <p className="text-xs font-bold tracking-[2px] text-real uppercase">
-                  {p.tipo === "BUSCO_EQUIPO" ? "Busco equipo" : "Busco jugador"}
+                  {p.tipo === "BUSCO_EQUIPO" ? "Jugador disponible" : "Equipo busca refuerzo"}
                 </p>
                 <p className="mt-1 text-base font-extrabold">{p.nombre}</p>
                 <p className="text-texto">
@@ -33,8 +33,8 @@ export async function BolsaEstado({ estado }: { estado: Estado }) {
           </ul>
         )}
         <div className="mt-7 flex flex-wrap justify-center gap-4">
-          <Boton href="/bolsa?tipo=equipo">Busco equipo</Boton>
-          <Boton href="/bolsa?tipo=jugador" variante="contorno">Busco jugador</Boton>
+          <Boton href="/bolsa?tipo=equipo">Soy jugador</Boton>
+          <Boton href="/bolsa?tipo=jugador" variante="contorno">Soy un equipo</Boton>
         </div>
       </div>
     </section>

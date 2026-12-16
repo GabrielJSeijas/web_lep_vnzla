@@ -92,10 +92,10 @@ export async function crearUsuarioEquipo(equipoId: number, _prev: Resultado | nu
 }
 
 /**
- * Asignación manual (sin preinscripción): empresa existente o nueva, un equipo
+ * Asignación manual (sin inscripción): empresa existente o nueva, un equipo
  * en una categoría de la edición, y opcionalmente su credencial. Respeta el
  * cupo y las categorías de la edición, y calcula la letra A/B/C igual que al
- * aprobar una preinscripción.
+ * aprobar una inscripción.
  */
 export async function asignarEquipoManual(_prev: Resultado | null, fd: FormData) {
   return accion(PANEL, async (sesion) => {

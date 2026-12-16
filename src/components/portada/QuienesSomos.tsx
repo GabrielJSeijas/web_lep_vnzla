@@ -3,7 +3,7 @@ import { FOTOS } from "@/data/fotos";
 
 export function QuienesSomos() {
   return (
-    <section className="sobre-claro bg-gris">
+    <section id="quienes-somos" className="sobre-claro scroll-mt-20 bg-gris">
       <div className="contenedor grid items-center gap-10 py-16 lg:grid-cols-[624fr_610fr] lg:gap-14 lg:py-[84px]">
         <div className="fondo-foto relative aspect-[4/3] overflow-hidden rounded-2xl">
           {FOTOS.quienesSomos && (

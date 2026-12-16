@@ -6,7 +6,7 @@ import { requirePanel } from "@/server/auth/guardas";
 const ENLACES = [
   ["/admin", "Resumen"],
   ["/admin/resultados", "Resultados de hoy"],
-  ["/admin/preinscripciones", "Preinscripciones"],
+  ["/admin/preinscripciones", "Inscripciones"],
   ["/admin/equipos", "Equipos"],
   ["/admin/partidos", "Partidos"],
   ["/admin/ediciones", "Ediciones"],
@@ -24,7 +24,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     <div className="min-h-dvh bg-gris text-texto">
       <header className="bg-marino text-blanco">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/admin" className="text-lg font-extrabold">LEP · Panel</Link>
+          <Link href="/admin" className="inline-block py-2 text-lg font-extrabold">LEP · Panel</Link>
           <form action={cerrarSesion} className="flex items-center gap-3 text-sm">
             <span className="hidden sm:inline">{sesion.usuario}</span>
             <button className="rounded-lg border border-blanco/40 px-3 py-2 font-bold hover:bg-blanco/10">Salir</button>

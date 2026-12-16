@@ -2,6 +2,8 @@
 
 import "server-only";
 import type { Resultado } from "@/lib/resultado";
+import { TEMPORADA } from "@/lib/constantes";
+import { etiquetaEdicion } from "@/lib/formato";
 import { erroresPorCampo, esquemaBolsa } from "@/lib/schemas";
 import { db } from "../db";
 import { calcularCaducidad } from "../services/bolsa";
@@ -21,36 +23,37 @@ export async function publicarEnBolsa(datos: unknown): Promise<Resultado> {
     if (!r.success) return { ok: false, errores: erroresPorCampo(r.error) };
     const d = r.data;
 
-    const [estado, categoria] = await Promise.all([
-      db.estado.findUnique({ where: { slug: d.estado }, select: { id: true } }),
+    const [edicion, categoria] = await Promise.all([
+      db.edicion.findFirst({
+        where: { id: d.edicionId, temporada: TEMPORADA, situacion: { in: ["PROXIMAMENTE", "INSCRIPCIONES_ABIERTAS"] } },
+        select: {
+          estadoId: true,
+          ciudad: true,
+          fechaInicio: true,
+          fechaFin: true,
+          cierreInscripciones: true,
+          sede: { select: { nombre: true } },
+        },
+      }),
       db.categoria.findUnique({ where: { codigo: d.categoria }, select: { id: true } }),
     ]);
-    if (!estado) return { ok: false, errores: { estado: "Elige el estado" } };
+    if (!edicion) return { ok: false, errores: { edicionId: "Elige la edición" } };
     if (!categoria) return { ok: false, errores: { categoria: "Elige la categoría" } };
-
-    const proxima = await db.edicion.findFirst({
-      where: {
-        estadoId: estado.id,
-        situacion: { in: ["PROXIMAMENTE", "INSCRIPCIONES_ABIERTAS"] },
-        cierreInscripciones: { not: null },
-      },
-      orderBy: { fechaInicio: "asc" },
-      select: { cierreInscripciones: true },
-    });
 
     await db.publicacionBolsa.create({
       data: {
         tipo: d.tipo,
-        estadoId: estado.id,
-        ciudad: d.ciudad,
+        estadoId: edicion.estadoId,
+        // La columna solo se muestra: guarda la edición elegida (ciudad, sede y fechas).
+        ciudad: etiquetaEdicion({ ...edicion, estado: { nombre: edicion.ciudad } }),
         categoriaId: categoria.id,
         posicion: d.posicion,
         nombre: d.nombre,
         nota: d.nota || null,
-        contacto: d.contacto,
+        contacto: `${d.telefono} · ${d.correo}`,
         aceptaPublicar: d.aceptaPublicar,
         aprobada: false,
-        caducaEn: calcularCaducidad(new Date(), proxima?.cierreInscripciones ?? null),
+        caducaEn: calcularCaducidad(new Date(), edicion.cierreInscripciones),
       },
     });
     return CONFIRMACION;

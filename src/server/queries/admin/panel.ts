@@ -37,7 +37,7 @@ export const listarEdiciones = () =>
     orderBy: { fechaInicio: "asc" },
     include: {
       estado: { select: { nombre: true } },
-      sede: { select: { nombre: true } },
+      sede: { select: { nombre: true, url: true } },
       _count: { select: { equipos: { where: { situacion: "APROBADO" } }, preinscripciones: { where: { situacion: "NUEVA" } } } },
     },
   });

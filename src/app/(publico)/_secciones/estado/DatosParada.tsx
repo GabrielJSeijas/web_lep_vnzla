@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TEMPORADA } from "@/lib/constantes";
 import {
   CALENDARIO_FORMATO, fechaLarga, microcopyInscripcion, rangoFechas, textoJuego, textoPrecio,
@@ -46,12 +47,22 @@ export async function DatosParada({ estado, parada }: { estado: Estado; parada: 
   const calendario = CALENDARIO_FORMATO[parada.formato];
   const lleno = cupoLleno(parada);
   const abierta = parada.situacion === "INSCRIPCIONES_ABIERTAS";
-  const filas = [
+  const enlace = parada.sede?.url;
+  const filas: [string, ReactNode][] = [
+    [
+      "Sede",
+      enlace ? (
+        <a href={enlace} target="_blank" rel="noopener noreferrer" className="text-real underline underline-offset-2">
+          {parada.sede!.nombre} ↗
+        </a>
+      ) : (
+        (parada.sede?.nombre ?? "Sede por confirmar")
+      ),
+    ],
     ["Fechas", rangoFechas(parada.fechaInicio, parada.fechaFin)],
-    ["Sede", parada.sede?.nombre ?? "Sede por confirmar"],
     ["Horario", calendario.horario],
     ["Categorías", parada.categorias.map((c) => c.nombre).join(" · ")],
-    ...(parada.cierreInscripciones ? [["Cierre", fechaLarga(parada.cierreInscripciones)]] : []),
+    ...(parada.cierreInscripciones ? [["Cierre", fechaLarga(parada.cierreInscripciones)] as [string, ReactNode]] : []),
   ];
 
   return (

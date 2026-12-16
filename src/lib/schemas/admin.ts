@@ -55,6 +55,8 @@ export const esquemaSede = z.object({
   canchas: z.string().optional().transform((v) => (v ? Number(v) : null)),
   contacto: opcional(),
   estacionamiento: opcional(250),
+  // Solo https: el valor termina en un enlace público.
+  url: z.union([z.literal(""), z.url({ protocol: /^https$/, error: "Escribe la dirección completa, con https://" }).max(250)]).optional(),
 });
 
 export const esquemaPartido = z

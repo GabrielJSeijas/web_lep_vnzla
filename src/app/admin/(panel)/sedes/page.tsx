@@ -23,6 +23,7 @@ export default async function Sedes() {
       <Texto etiqueta="Latitud" nombre="lat" defaultValue={s?.lat?.toString() ?? ""} />
       <Texto etiqueta="Longitud" nombre="lng" defaultValue={s?.lng?.toString() ?? ""} />
       <Texto etiqueta="Contacto" nombre="contacto" defaultValue={s?.contacto ?? ""} />
+      <Texto etiqueta="Sitio web o Instagram" nombre="url" type="url" defaultValue={s?.url ?? ""} ayuda="Dirección completa, con https://" />
       <Texto etiqueta="Estacionamiento" nombre="estacionamiento" defaultValue={s?.estacionamiento ?? ""} />
     </div>
   );

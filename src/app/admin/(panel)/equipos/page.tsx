@@ -35,7 +35,7 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
       {edicionId && (
         <Tarjeta className="mb-6">
           <details>
-            <summary className="cursor-pointer text-lg font-extrabold text-marino">Asignar un equipo sin preinscripción</summary>
+            <summary className="cursor-pointer text-lg font-extrabold text-marino">Asignar un equipo sin inscripción</summary>
             <div className="mt-4">
               <FormAdmin accion={asignarEquipoManual} enviar="Asignar equipo" limpiar>
                 <input type="hidden" name="edicionId" value={edicionId} />
@@ -53,7 +53,7 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
         </Tarjeta>
       )}
       {equipos.length === 0 ? (
-        <Vacio>No hay equipos en esta edición. Aprueba preinscripciones para crearlos.</Vacio>
+        <Vacio>No hay equipos en esta edición. Aprueba inscripciones para crearlos.</Vacio>
       ) : (
         <div className="grid gap-4">
           {equipos.map((e) => (

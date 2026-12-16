@@ -13,7 +13,7 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
   return (
     <section className="sobre-claro bg-gris py-16" id="bases">
       <div className="contenedor-estado">
-        <Titulo className="t-seccion">Bases de la competición</Titulo>
+        <Titulo className="t-seccion">Fórmula LEP</Titulo>
         <p className="t-texto mt-3 max-w-2xl">Así se juega la LEP en la temporada 2027.</p>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2">

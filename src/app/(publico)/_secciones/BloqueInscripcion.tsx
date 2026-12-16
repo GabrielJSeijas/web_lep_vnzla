@@ -13,7 +13,7 @@ export async function BloqueInscripcion({
   return (
     <section id="preinscripcion" className="sobre-claro px-6 py-16 md:py-[84px]">
       <div className="mx-auto max-w-[760px]">
-        <Titulo className="t-seccion text-center md:text-4xl!">Preinscribe a tu equipo</Titulo>
+        <Titulo className="t-seccion text-center md:text-4xl!">Inscribe a tu equipo</Titulo>
         <p className="t-texto mx-auto mt-4 mb-10 text-center text-texto">
           Son dos minutos. Te escribimos por WhatsApp para confirmar la categoría y
           coordinar el pago.

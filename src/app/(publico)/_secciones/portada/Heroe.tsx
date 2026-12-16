@@ -48,7 +48,7 @@ export function Heroe() {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-pie/55 px-3 pt-6 pb-4 sm:px-6 lg:min-h-[455px]">
+        <div className="lg:min-h-[455px]">
           <h2 className="text-center text-xs font-bold tracking-[5px] text-lima uppercase">Elige tu estado</h2>
           <Suspense fallback={<div className="aspect-[6/5]" />}>
             <Mapa />

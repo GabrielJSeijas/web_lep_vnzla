@@ -27,6 +27,7 @@ export async function guardarSede(id: number, _prev: Resultado | null, fd: FormD
       direccion: d.direccion || null,
       contacto: d.contacto || null,
       estacionamiento: d.estacionamiento || null,
+      url: d.url || null,
     };
     const sede = id
       ? await db.sede.update({ where: { id }, data: datos })

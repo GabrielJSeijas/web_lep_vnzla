@@ -12,7 +12,7 @@ import { conRespaldo, esBot, origenDe } from "./comun";
 
 const CONFIRMACION = {
   ok: true,
-  mensaje: "Listo. Tu equipo quedó preinscrito.",
+  mensaje: "Listo. Tu equipo quedó inscrito.",
 } as const satisfies Resultado;
 
 export async function preinscribir(datos: unknown): Promise<Resultado> {
@@ -64,7 +64,7 @@ export async function preinscribir(datos: unknown): Promise<Resultado> {
       return {
         ok: false,
         codigo: "LIMITE",
-        mensaje: "Ya recibimos tu preinscripción hace un momento. Si necesitas cambiar algo, escríbenos por WhatsApp.",
+        mensaje: "Ya recibimos tu inscripción hace un momento. Si necesitas cambiar algo, escríbenos por WhatsApp.",
       };
     }
 
@@ -86,7 +86,7 @@ export async function preinscribir(datos: unknown): Promise<Resultado> {
       },
     });
 
-    // Si el correo falla, la preinscripción ya quedó guardada.
+    // Si el correo falla, la inscripción ya quedó guardada.
     await notificarPreinscripcion({
       empresa: d.empresa,
       correo: d.correo,

@@ -72,7 +72,7 @@ async function main() {
   const laMarina = await prisma.sede.upsert({
     where: { estadoId_slug: { estadoId: anz.id, slug: "la-marina" } },
     update: {},
-    create: { estadoId: anz.id, nombre: "La Marina", slug: "la-marina", ciudad: "Lechería" },
+    create: { estadoId: anz.id, nombre: "La Marina Sport Club", url: "https://www.instagram.com/lamarinasportclub/", slug: "la-marina", ciudad: "Lechería" },
   });
 
   for (const p of paradas) {
