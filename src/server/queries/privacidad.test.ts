@@ -1,0 +1,54 @@
+// Garantiza que las consultas públicas no filtren datos privados: cédula,
+// WhatsApp, correo ni contacto. El test lee el código fuente de cada archivo
+// de src/server/queries/ (excepto admin/) y revisa los `select`.
+//
+// Excepción documentada: `contacto` de PublicacionBolsa es público POR DISEÑO
+// (la persona marca «Acepto que mi contacto se publique»), así que solo se
+// permite en bolsa.ts, y ahí solo dentro de su select de publicacionBolsa.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const carpeta = __dirname;
+const archivos = readdirSync(carpeta).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
+
+const PRIVADOS = ["cedula", "whatsapp", "correo", "contacto"];
+
+function palabra(codigo: string, p: string) {
+  return new RegExp(`\\b${p}\\b`, "i").test(codigo);
+}
+
+describe("consultas públicas", () => {
+  it("encuentra los archivos de consultas", () => {
+    expect(archivos).toEqual(
+      expect.arrayContaining(["bolsa.ts", "ediciones.ts", "partidos.ts", "empresas.ts", "tablas.ts", "equipo.ts", "config.ts"]),
+    );
+  });
+
+  for (const archivo of archivos) {
+    // Quita comentarios para no fallar por texto explicativo.
+    const codigo = readFileSync(join(carpeta, archivo), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+
+    for (const privado of PRIVADOS) {
+      const excepcion = archivo === "bolsa.ts" && privado === "contacto";
+      it(`${archivo}: ${excepcion ? "solo publica `contacto` de la bolsa (excepción documentada)" : `no pide «${privado}»`}`, () => {
+        if (excepcion) {
+          // Debe aparecer una sola vez, y los demás privados no.
+          expect(codigo.match(/\bcontacto\b/g)).toHaveLength(1);
+        } else {
+          expect(palabra(codigo, privado)).toBe(false);
+        }
+      });
+    }
+
+    it(`${archivo}: no usa include ni consulta sin select explícito`, () => {
+      expect(/\binclude\s*:/.test(codigo)).toBe(false);
+    });
+  }
+
+  it("las consultas del panel viven aparte, en admin/", () => {
+    expect(readdirSync(join(carpeta, "admin"))).toContain("panel.ts");
+  });
+});

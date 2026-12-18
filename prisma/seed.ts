@@ -1,27 +1,11 @@
 // Datos base de la temporada 2027 (guía de construcción, secciones 4 y 5).
 // Ejecutar: npx prisma db seed
 import { PrismaClient, Formato, SituacionEdicion } from "@prisma/client";
+import { FORMATOS } from "../src/lib/formatos";
 
 const prisma = new PrismaClient();
 
-// Única fuente de verdad de los dos formatos. La UI lee estos valores
-// desde la edición en la BD; aquí solo sirven para crearla.
-export const FORMATOS = {
-  INTERIOR: {
-    precioJugador: 60,
-    minimoEquipo: 240,
-    minimoJugadores: 4,
-    partidosGarantizados: 6,
-    partidosFinal: 2,
-  },
-  CARACAS: {
-    precioJugador: 85,
-    minimoEquipo: 850,
-    minimoJugadores: 10,
-    partidosGarantizados: 18,
-    partidosFinal: 6,
-  },
-} as const;
+// Los formatos viven en src/lib/formatos.ts (única fuente de verdad).
 
 const estados = [
   { nombre: "Anzoátegui", slug: "anzoategui", codigo: "ANZ" },
@@ -64,6 +48,9 @@ const cifras = [
 ];
 
 async function main() {
+  // Configuración global: una sola fila. No pisa lo que ya se haya cambiado desde el panel.
+  await prisma.configuracionWeb.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
+
   if ((await prisma.cifra.count()) === 0) {
     await prisma.cifra.createMany({ data: cifras });
   }
@@ -85,7 +72,7 @@ async function main() {
   const laMarina = await prisma.sede.upsert({
     where: { estadoId_slug: { estadoId: anz.id, slug: "la-marina" } },
     update: {},
-    create: { estadoId: anz.id, nombre: "La Marina", slug: "la-marina", ciudad: "Lechería" },
+    create: { estadoId: anz.id, nombre: "La Marina Sport Club", url: "https://www.instagram.com/lamarinasportclub/", slug: "la-marina", ciudad: "Lechería" },
   });
 
   for (const p of paradas) {

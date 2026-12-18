@@ -46,6 +46,16 @@ export const NAVEGACION = [
   { href: "/#temporada", texto: "Temporada 2027" },
   { href: "/inscripcion", texto: "Inscríbete" },
   { href: "/patrocinio", texto: "Patrocina" },
-  { href: "/resultados", texto: "Resultados" },
-  { href: "/bolsa", texto: "Bolsa de jugadores" },
+  { href: "/bases", texto: "Fórmula LEP" },
+  { href: "/#quienes-somos", texto: "Quiénes somos" },
+  { href: "/bolsa", texto: "Refuerzos" },
+] as const;
+
+export const PREGUNTA_REFUERZOS =
+  "¿Eres un equipo buscando un refuerzo de jugador o eres un jugador tratando de reforzar un equipo empresarial?";
+
+/** Ediciones ya jugadas. TODO(confirmar): orden, fechas, sede y campeones con la liga. */
+export const EDICIONES_ANTERIORES = [
+  { ciudad: "Caracas", titulo: "Primera edición en Caracas" },
+  { ciudad: "Caracas", titulo: "Segunda edición en Caracas" },
 ] as const;

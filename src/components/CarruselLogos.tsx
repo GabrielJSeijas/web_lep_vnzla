@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { Logo } from "@/lib/queries";
+import type { Logo } from "@/server/queries/compartido";
 
 const versiones = {
   patrocinantes: {

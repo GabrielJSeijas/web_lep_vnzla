@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { esquemaBolsa, POSICIONES } from "@/lib/schemas";
+import { publicarEnBolsa } from "@/server/actions/bolsa";
 import { Boton } from "../Boton";
 import {
   Aceptacion, ErrorServidor, Exito, Honeypot, Lista, tarjetaFormulario, Texto,
@@ -13,36 +14,34 @@ type Tipo = "BUSCO_EQUIPO" | "BUSCO_JUGADOR";
 
 const PESTANAS = {
   BUSCO_EQUIPO: {
-    titulo: "Busco equipo",
-    bajada: "Publica tu categoría y tu ciudad. Los capitanes que necesiten jugador te escriben.",
+    titulo: "Soy jugador",
+    bajada: "Elige tu categoría y la edición. Los equipos que buscan refuerzo te escriben.",
     nombre: "Nombre",
     posicion: "Posición",
   },
   BUSCO_JUGADOR: {
-    titulo: "Busco jugador",
-    bajada: "Di qué posición te falta y en cuál ciudad juegas.",
+    titulo: "Soy un equipo",
+    bajada: "Di qué posición te falta y en cuál edición juegas.",
     nombre: "Empresa",
     posicion: "Posición que falta",
   },
 } as const;
 
-function Formulario({ tipo, estados, categorias }: { tipo: Tipo; estados: Opcion[]; categorias: Opcion[] }) {
+function Formulario({ tipo, ediciones, categorias }: { tipo: Tipo; ediciones: Opcion[]; categorias: Opcion[] }) {
   const t = PESTANAS[tipo];
   const { errores, estado, onSubmit } = useEnvio(
     () => esquemaBolsa,
     (f) => ({
       tipo,
       ...Object.fromEntries(
-        ["nombre", "categoria", "posicion", "estado", "ciudad", "nota", "contacto"].map((n) => [
+        ["nombre", "categoria", "posicion", "edicionId", "nota", "correo", "telefono"].map((n) => [
           n,
           campo(f, n),
         ]),
       ),
       aceptaPublicar: f.get("aceptaPublicar") === "on",
     }),
-    async () => {
-      // TODO Server Action: guardar la PublicacionBolsa (queda pendiente de aprobar).
-    },
+    publicarEnBolsa,
   );
 
   if (estado === "listo") {
@@ -57,9 +56,9 @@ function Formulario({ tipo, estados, categorias }: { tipo: Tipo; estados: Opcion
         <Texto etiqueta={t.nombre} nombre="nombre" error={errores.nombre} />
         <Lista etiqueta="Categoría" nombre="categoria" opciones={categorias} error={errores.categoria} />
         <Lista etiqueta={t.posicion} nombre="posicion" opciones={[...POSICIONES]} error={errores.posicion} />
-        <Lista etiqueta="Estado" nombre="estado" opciones={estados} error={errores.estado} />
-        <Texto etiqueta="Ciudad" nombre="ciudad" error={errores.ciudad} />
-        <Texto etiqueta="Contacto" nombre="contacto" error={errores.contacto} />
+        <Lista etiqueta="Edición a participar" nombre="edicionId" opciones={ediciones} error={errores.edicionId} />
+        <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" error={errores.correo} />
+        <Texto etiqueta="Número de teléfono" nombre="telefono" type="tel" autoComplete="tel" error={errores.telefono} />
       </div>
       <Texto
         etiqueta="Nota"
@@ -68,7 +67,7 @@ function Formulario({ tipo, estados, categorias }: { tipo: Tipo; estados: Opcion
         placeholder="Cuéntalo en una línea — Ejemplo: revés, sexta categoría, juego martes y jueves"
         error={errores.nota}
       />
-      <Aceptacion etiqueta="Acepto que mi contacto se publique para que me escriban" nombre="aceptaPublicar" error={errores.aceptaPublicar} />
+      <Aceptacion etiqueta="Acepto que mi teléfono y mi correo se publiquen para que me escriban" nombre="aceptaPublicar" error={errores.aceptaPublicar} />
       {estado === "fallo" && <ErrorServidor />}
       <Boton type="submit" disabled={estado === "enviando"} className="w-full">
         Publicar
@@ -79,11 +78,11 @@ function Formulario({ tipo, estados, categorias }: { tipo: Tipo; estados: Opcion
 
 export function FormBolsa({
   tipoInicial,
-  estados,
+  ediciones,
   categorias,
 }: {
   tipoInicial: Tipo;
-  estados: Opcion[];
+  ediciones: Opcion[];
   categorias: Opcion[];
 }) {
   const [tipo, setTipo] = useState(tipoInicial);
@@ -103,7 +102,7 @@ export function FormBolsa({
         ))}
       </div>
       {/* `key` reinicia el formulario al cambiar de pestaña. */}
-      <Formulario key={tipo} tipo={tipo} estados={estados} categorias={categorias} />
+      <Formulario key={tipo} tipo={tipo} ediciones={ediciones} categorias={categorias} />
     </>
   );
 }

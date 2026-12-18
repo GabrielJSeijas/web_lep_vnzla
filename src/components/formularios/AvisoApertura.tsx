@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { esquemaAviso } from "@/lib/schemas";
+import { pedirAviso } from "@/server/actions/inscripcion";
 import { Boton } from "../Boton";
 import { ErrorServidor, Exito, Honeypot, Texto } from "./campos";
 import { campo, useEnvio } from "./useEnvio";
@@ -20,9 +21,7 @@ export function AvisoApertura({
   const { errores, estado, onSubmit } = useEnvio(
     () => esquemaAviso,
     (f) => ({ correo: campo(f, "correo"), empresa: campo(f, "empresa"), estado: slug }),
-    async () => {
-      // TODO Server Action: guardar la SolicitudAviso.
-    },
+    pedirAviso,
   );
 
   if (estado === "listo") {
