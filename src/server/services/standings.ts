@@ -7,6 +7,21 @@ export const PUNTOS_VICTORIA = 2;
 export const PUNTOS_DERROTA = 1;
 /** Puntos de quien NO se presenta en un W.O. (el que se presenta suma PUNTOS_VICTORIA). */
 export const PUNTOS_WO = 0;
+/**
+ * Modos soportados para W.O. (DEC-02 / D-05):
+ * - "GAMES_6_0": suma 6-0 / 6-0 (12 juegos y 2 sets a favor para el ganador).
+ * - "SETS_2_0": suma solo 2-0 en sets sin alterar los juegos de la tabla.
+ */
+export type ModoWO = "GAMES_6_0" | "SETS_2_0";
+export const MODO_WO_POR_DEFECTO: ModoWO = "GAMES_6_0";
+
+export function calcularMarcadorWO(modo: ModoWO = MODO_WO_POR_DEFECTO) {
+  if (modo === "GAMES_6_0") {
+    return { setsGanador: 2, setsPerdedor: 0, juegosGanador: 12, juegosPerdedor: 0 };
+  }
+  return { setsGanador: 2, setsPerdedor: 0, juegosGanador: 0, juegosPerdedor: 0 };
+}
+
 /** Marcador técnico que se anota por un W.O.: sets para el presente y para el ausente. */
 export const MARCADOR_WO = { setsGanador: 2, setsPerdedor: 0 } as const;
 /** Orden de desempate, después de los puntos (el enfrentamiento directo va siempre al final). */
@@ -35,22 +50,34 @@ export type FilaTabla = {
   perdidos: number;
   setsFavor: number;
   setsContra: number;
+  juegosFavor: number;
+  juegosContra: number;
   puntos: number;
 };
 
-type Resultado = { ganador: number; perdedor: number; setsGanador: number; setsPerdedor: number; wo: boolean };
+type Resultado = {
+  ganador: number;
+  perdedor: number;
+  setsGanador: number;
+  setsPerdedor: number;
+  juegosGanador: number;
+  juegosPerdedor: number;
+  wo: boolean;
+};
 
-/** Quién ganó y con cuántos sets. Devuelve null si el partido no cuenta. */
-function resolver(p: PartidoTabla): Resultado | null {
+/** Quién ganó y con cuántos sets/juegos. Devuelve null si el partido no cuenta. */
+function resolver(p: PartidoTabla, modoWO: ModoWO = MODO_WO_POR_DEFECTO): Resultado | null {
   if (p.situacion === "WO") {
     if (p.ganadorId === null) return null;
     const perdedor = p.ganadorId === p.localId ? p.visitanteId : p.localId;
-    return { ganador: p.ganadorId, perdedor, wo: true, ...MARCADOR_WO };
+    return { ganador: p.ganadorId, perdedor, wo: true, ...calcularMarcadorWO(modoWO) };
   }
   if (p.situacion !== "JUGADO") return null; // PROGRAMADO y ANULADO no cuentan
 
   const local = p.sets.filter((s) => s.juegosLocal > s.juegosVisitante).length;
   const visitante = p.sets.filter((s) => s.juegosVisitante > s.juegosLocal).length;
+  const juegosLocal = p.sets.reduce((acc, s) => acc + s.juegosLocal, 0);
+  const juegosVisitante = p.sets.reduce((acc, s) => acc + s.juegosVisitante, 0);
   const ganador =
     p.ganadorId ?? (local > visitante ? p.localId : visitante > local ? p.visitanteId : null);
   if (ganador === null) return null;
@@ -60,23 +87,42 @@ function resolver(p: PartidoTabla): Resultado | null {
     perdedor: gana ? p.visitanteId : p.localId,
     setsGanador: gana ? local : visitante,
     setsPerdedor: gana ? visitante : local,
+    juegosGanador: gana ? juegosLocal : juegosVisitante,
+    juegosPerdedor: gana ? juegosVisitante : juegosLocal,
     wo: false,
   };
 }
 
 /** Recalcula la tabla completa desde cero. Todos los equipos aparecen, aunque no hayan jugado. */
-export function computeStandings(equipos: EquipoTabla[], partidos: PartidoTabla[]): FilaTabla[] {
+export function computeStandings(
+  equipos: EquipoTabla[],
+  partidos: PartidoTabla[],
+  opciones?: { modoWO?: ModoWO },
+): FilaTabla[] {
+  const modoWO = opciones?.modoWO ?? MODO_WO_POR_DEFECTO;
   const filas = new Map<number, FilaTabla>(
     equipos.map((e) => [
       e.id,
-      { equipoId: e.id, equipo: e.nombre, retirado: e.retirado ?? false, jugados: 0, ganados: 0, perdidos: 0, setsFavor: 0, setsContra: 0, puntos: 0 },
+      {
+        equipoId: e.id,
+        equipo: e.nombre,
+        retirado: e.retirado ?? false,
+        jugados: 0,
+        ganados: 0,
+        perdidos: 0,
+        setsFavor: 0,
+        setsContra: 0,
+        juegosFavor: 0,
+        juegosContra: 0,
+        puntos: 0,
+      },
     ]),
   );
   // victorias[a][b] = veces que a le ganó a b (enfrentamiento directo)
   const victorias = new Map<number, Map<number, number>>();
 
   for (const p of partidos) {
-    const r = resolver(p);
+    const r = resolver(p, modoWO);
     if (!r) continue;
     const g = filas.get(r.ganador);
     const l = filas.get(r.perdedor);
@@ -84,8 +130,10 @@ export function computeStandings(equipos: EquipoTabla[], partidos: PartidoTabla[
 
     g.jugados++; g.ganados++; g.puntos += PUNTOS_VICTORIA;
     g.setsFavor += r.setsGanador; g.setsContra += r.setsPerdedor;
+    g.juegosFavor += r.juegosGanador; g.juegosContra += r.juegosPerdedor;
     l.jugados++; l.perdidos++; l.puntos += r.wo ? PUNTOS_WO : PUNTOS_DERROTA;
     l.setsFavor += r.setsPerdedor; l.setsContra += r.setsGanador;
+    l.juegosFavor += r.juegosPerdedor; l.juegosContra += r.juegosGanador;
 
     const m = victorias.get(r.ganador) ?? new Map<number, number>();
     m.set(r.perdedor, (m.get(r.perdedor) ?? 0) + 1);
