@@ -33,3 +33,119 @@ export function generarCruces(equipoIds: number[], existentes: Par[] = []): Cruc
   }
   return cruces;
 }
+
+export type OpcionesCrucesHibrido = {
+  existentes?: Par[];
+  /** Generador pseudoaleatorio opcional [0, 1) para pruebas deterministas. */
+  rng?: () => number;
+};
+
+function mezclar<T>(items: T[], rng: () => number): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/**
+ * Genera una sola jornada con emparejamientos aleatorios intentando no repetir
+ * ninguno de los pares de la jornada anterior (`paresPrevios`).
+ */
+function generarJornadaAleatoria(
+  equipoIds: number[],
+  jornada: number,
+  paresPrevios: Set<string>,
+  rng: () => number,
+): Cruce[] {
+  const MAX_INTENTOS = 40;
+  let mejor: Cruce[] = [];
+  let mejorRepeticiones = Infinity;
+
+  for (let intento = 0; intento < MAX_INTENTOS; intento++) {
+    const baraja = mezclar(equipoIds, rng);
+    const cruces: Cruce[] = [];
+    let repeticiones = 0;
+
+    for (let i = 0; i + 1 < baraja.length; i += 2) {
+      const a = baraja[i];
+      const b = baraja[i + 1];
+      if (paresPrevios.has(clavePar(a, b))) repeticiones++;
+      const [localId, visitanteId] = (jornada + i) % 2 === 0 ? [a, b] : [b, a];
+      cruces.push({ jornada, localId, visitanteId });
+    }
+
+    if (repeticiones === 0) return cruces;
+    if (repeticiones < mejorRepeticiones) {
+      mejorRepeticiones = repeticiones;
+      mejor = cruces;
+    }
+  }
+
+  return mejor;
+}
+
+/**
+ * Algoritmo híbrido de fase de grupos (RF-02 / DEC-01):
+ * - Si J == ronda completa (N-1 si N par, N si N impar): round-robin sin repetición.
+ * - Si J < ronda completa: subconjunto equilibrado al azar de jornadas round-robin.
+ * - Si J > ronda completa: round-robin completo + relleno aleatorio sin repetir rivales
+ *   en jornadas consecutivas.
+ */
+export function generarCrucesHibrido(
+  equipoIds: number[],
+  jornadas: number,
+  opciones: OpcionesCrucesHibrido = {},
+): Cruce[] {
+  const idsUnicos = [...new Set(equipoIds)].sort((a, b) => a - b);
+  if (idsUnicos.length < 2 || jornadas <= 0) return [];
+
+  const rng = opciones.rng ?? Math.random;
+  const existentes = opciones.existentes ?? [];
+  const totalRondasRR = idsUnicos.length % 2 === 0 ? idsUnicos.length - 1 : idsUnicos.length;
+
+  // Generar el round-robin base agrupado por jornada.
+  const base = generarCruces(idsUnicos, existentes);
+  const porJornada = new Map<number, Cruce[]>();
+  for (const c of base) {
+    const lista = porJornada.get(c.jornada) ?? [];
+    lista.push(c);
+    porJornada.set(c.jornada, lista);
+  }
+
+  // Caso 1: J <= totalRondasRR -> subconjunto equilibrado al azar (o completo si ==)
+  if (jornadas <= totalRondasRR) {
+    const rondasDisponibles = [...porJornada.keys()];
+    const seleccionadas =
+      jornadas === totalRondasRR
+        ? rondasDisponibles.sort((a, b) => a - b)
+        : mezclar(rondasDisponibles, rng).slice(0, jornadas).sort((a, b) => a - b);
+
+    const resultado: Cruce[] = [];
+    seleccionadas.forEach((rondaOriginal, idx) => {
+      const nuevaJornada = idx + 1;
+      for (const c of porJornada.get(rondaOriginal) ?? []) {
+        resultado.push({ ...c, jornada: nuevaJornada });
+      }
+    });
+    return resultado;
+  }
+
+  // Caso 2: J > totalRondasRR -> round-robin completo + relleno aleatorio sin repetir
+  // enfrentamientos en jornadas consecutivas.
+  const resultado: Cruce[] = [...base];
+  let ultimaJornada = totalRondasRR;
+  let paresPrevios = new Set(
+    (porJornada.get(ultimaJornada) ?? []).map((c) => clavePar(c.localId, c.visitanteId)),
+  );
+
+  for (let j = totalRondasRR + 1; j <= jornadas; j++) {
+    const extras = generarJornadaAleatoria(idsUnicos, j, paresPrevios, rng);
+    resultado.push(...extras);
+    paresPrevios = new Set(extras.map((c) => clavePar(c.localId, c.visitanteId)));
+    ultimaJornada = j;
+  }
+
+  return resultado;
+}
