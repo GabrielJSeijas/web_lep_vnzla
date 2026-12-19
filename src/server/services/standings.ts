@@ -1,19 +1,21 @@
 import "server-only";
 
 // ───────────────────────── Reglas de puntuación ─────────────────────────
-// TODO CLIENTE: el sistema de puntos y los desempates NO están definidos.
-// Valores por defecto razonables; cámbialos aquí y la tabla se recalcula sola.
+// Reglas oficiales LEP (por serie de 3 partidos):
+// - Partido ganado: 1 pt | Serie ganada: +3 pts (jornada: 6-0 o 5-1).
+export const PUNTOS_PARTIDO_GANADO = 1;
+export const PUNTOS_SERIE_GANADA = 3;
 export const PUNTOS_VICTORIA = 2;
 export const PUNTOS_DERROTA = 1;
 /** Puntos de quien NO se presenta en un W.O. (el que se presenta suma PUNTOS_VICTORIA). */
 export const PUNTOS_WO = 0;
 /**
  * Modos soportados para W.O. (DEC-02 / D-05):
+ * - "SETS_2_0": suma solo 2-0 en sets sin alterar los juegos de la tabla (oficial).
  * - "GAMES_6_0": suma 6-0 / 6-0 (12 juegos y 2 sets a favor para el ganador).
- * - "SETS_2_0": suma solo 2-0 en sets sin alterar los juegos de la tabla.
  */
 export type ModoWO = "GAMES_6_0" | "SETS_2_0";
-export const MODO_WO_POR_DEFECTO: ModoWO = "GAMES_6_0";
+export const MODO_WO_POR_DEFECTO: ModoWO = "SETS_2_0";
 
 export function calcularMarcadorWO(modo: ModoWO = MODO_WO_POR_DEFECTO) {
   if (modo === "GAMES_6_0") {
@@ -24,8 +26,14 @@ export function calcularMarcadorWO(modo: ModoWO = MODO_WO_POR_DEFECTO) {
 
 /** Marcador técnico que se anota por un W.O.: sets para el presente y para el ausente. */
 export const MARCADOR_WO = { setsGanador: 2, setsPerdedor: 0 } as const;
-/** Orden de desempate, después de los puntos (el enfrentamiento directo va siempre al final). */
-export const DESEMPATE = ["diferenciaSets", "setsFavor", "enfrentamientoDirecto"] as const;
+/** Orden de desempate oficial LEP, después de los puntos. */
+export const DESEMPATE = [
+  "seriesGanadas",
+  "diferenciaPartidos",
+  "diferenciaSets",
+  "diferenciaJuegos",
+  "enfrentamientoDirecto",
+] as const;
 
 export type EquipoTabla = {
   id: number;
@@ -48,6 +56,7 @@ export type FilaTabla = {
   jugados: number;
   ganados: number;
   perdidos: number;
+  seriesGanadas: number;
   setsFavor: number;
   setsContra: number;
   juegosFavor: number;
@@ -110,6 +119,7 @@ export function computeStandings(
         jugados: 0,
         ganados: 0,
         perdidos: 0,
+        seriesGanadas: 0,
         setsFavor: 0,
         setsContra: 0,
         juegosFavor: 0,
@@ -140,15 +150,26 @@ export function computeStandings(
     victorias.set(r.ganador, m);
   }
 
-  const dif = (f: FilaTabla) => f.setsFavor - f.setsContra;
+  const difPartidos = (f: FilaTabla) => f.ganados - f.perdidos;
+  const difSets = (f: FilaTabla) => f.setsFavor - f.setsContra;
+  const difJuegos = (f: FilaTabla) => f.juegosFavor - f.juegosContra;
   const base = [...filas.values()].sort(
-    (a, b) => b.puntos - a.puntos || dif(b) - dif(a) || b.setsFavor - a.setsFavor,
+    (a, b) =>
+      b.puntos - a.puntos ||
+      b.seriesGanadas - a.seriesGanadas ||
+      difPartidos(b) - difPartidos(a) ||
+      difSets(b) - difSets(a) ||
+      difJuegos(b) - difJuegos(a),
   );
 
-  // Dentro de cada grupo empatado en puntos, diferencia y sets a favor:
-  // enfrentamiento directo (victorias entre los empatados) y, al final, nombre.
+  // Dentro de cada grupo empatado en puntos, series, diferencia de partidos,
+  // diferencia de sets y diferencia de juegos: enfrentamiento directo y nombre.
   const igual = (a: FilaTabla, b: FilaTabla) =>
-    a.puntos === b.puntos && dif(a) === dif(b) && a.setsFavor === b.setsFavor;
+    a.puntos === b.puntos &&
+    a.seriesGanadas === b.seriesGanadas &&
+    difPartidos(a) === difPartidos(b) &&
+    difSets(a) === difSets(b) &&
+    difJuegos(a) === difJuegos(b);
   const orden: FilaTabla[] = [];
   for (let i = 0; i < base.length; ) {
     let j = i + 1;
