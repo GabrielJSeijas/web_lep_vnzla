@@ -20,7 +20,7 @@ describe("filtro de categoría del área de equipo", () => {
 
 describe("posición del equipo", () => {
   const mi = { id: 20, categoriaId: 1 } as MiEquipo;
-  const fila = (equipoId: number) => ({ equipoId, equipo: "x", retirado: false, jugados: 0, ganados: 0, perdidos: 0, setsFavor: 0, setsContra: 0, juegosFavor: 0, juegosContra: 0, puntos: 0 });
+  const fila = (equipoId: number) => ({ equipoId, equipo: "x", retirado: false, jugados: 0, ganados: 0, perdidos: 0, seriesGanadas: 0, setsFavor: 0, setsContra: 0, juegosFavor: 0, juegosContra: 0, puntos: 0 });
   it("devuelve el lugar dentro de su categoría", () => {
     const tablas = [{ categoriaId: 1, filas: [fila(10), fila(20), fila(30)], honor: null }];
     expect(posicionDe(tablas, mi)).toMatchObject({ lugar: 2, de: 3 });
