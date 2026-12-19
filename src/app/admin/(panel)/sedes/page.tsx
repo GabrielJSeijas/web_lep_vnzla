@@ -1,4 +1,5 @@
 import { BotonAccion, FormAdmin } from "@/components/admin/FormAdmin";
+import { PH } from "@/lib/placeholders";
 import { Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { Lista, Texto } from "@/components/formularios/campos";
 import { borrarSede, guardarSede } from "@/server/actions/admin/sedes";
@@ -14,17 +15,17 @@ export default async function Sedes() {
 
   const campos = (s?: (typeof sedes)[number]) => (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Lista etiqueta="Estado" nombre="estadoId" opciones={opcionesEstado} defaultValue={s ? String(s.estadoId) : ""} />
-      <Texto etiqueta="Nombre del club" nombre="nombre" defaultValue={s?.nombre} />
-      <Texto etiqueta="Enlace (slug)" nombre="slug" defaultValue={s?.slug} ayuda="Minúsculas y guiones. Ejemplo: la-marina" />
-      <Texto etiqueta="Ciudad" nombre="ciudad" defaultValue={s?.ciudad} />
-      <Texto etiqueta="Dirección" nombre="direccion" defaultValue={s?.direccion ?? ""} />
-      <Texto etiqueta="Canchas" nombre="canchas" type="number" inputMode="numeric" defaultValue={s?.canchas ?? ""} />
-      <Texto etiqueta="Latitud" nombre="lat" defaultValue={s?.lat?.toString() ?? ""} />
-      <Texto etiqueta="Longitud" nombre="lng" defaultValue={s?.lng?.toString() ?? ""} />
-      <Texto etiqueta="Contacto" nombre="contacto" defaultValue={s?.contacto ?? ""} />
-      <Texto etiqueta="Sitio web o Instagram" nombre="url" type="url" defaultValue={s?.url ?? ""} ayuda="Dirección completa, con https://" />
-      <Texto etiqueta="Estacionamiento" nombre="estacionamiento" defaultValue={s?.estacionamiento ?? ""} />
+      <Lista etiqueta="Estado" nombre="estadoId" vacio="Elige el estado" opciones={opcionesEstado} defaultValue={s ? String(s.estadoId) : ""} />
+      <Texto etiqueta="Nombre del club" nombre="nombre" placeholder={PH.club} defaultValue={s?.nombre} />
+      <Texto etiqueta="Enlace (slug)" nombre="slug" filtro="slug" placeholder={PH.slug} defaultValue={s?.slug} ayuda="Minúsculas y guiones. Ejemplo: la-marina" />
+      <Texto etiqueta="Ciudad" nombre="ciudad" placeholder={PH.ciudad} defaultValue={s?.ciudad} />
+      <Texto etiqueta="Dirección" nombre="direccion" placeholder={PH.direccion} defaultValue={s?.direccion ?? ""} />
+      <Texto etiqueta="Canchas" nombre="canchas" filtro="entero" maxLength={2} placeholder={PH.canchas} defaultValue={s?.canchas ?? ""} />
+      <Texto etiqueta="Latitud" nombre="lat" filtro="decimal" placeholder={PH.latitud} defaultValue={s?.lat?.toString() ?? ""} />
+      <Texto etiqueta="Longitud" nombre="lng" filtro="decimal" placeholder={PH.longitud} defaultValue={s?.lng?.toString() ?? ""} />
+      <Texto etiqueta="Contacto" nombre="contacto" placeholder={PH.contactoSede} defaultValue={s?.contacto ?? ""} />
+      <Texto etiqueta="Sitio web o Instagram" nombre="url" type="url" placeholder={PH.url} defaultValue={s?.url ?? ""} ayuda="Dirección completa, con https://" />
+      <Texto etiqueta="Estacionamiento" nombre="estacionamiento" placeholder={PH.estacionamiento} defaultValue={s?.estacionamiento ?? ""} />
     </div>
   );
 
@@ -33,7 +34,7 @@ export default async function Sedes() {
       <Titulo sub="Asignar una sede a una edición (en Ediciones) quita «Sede por confirmar».">Sedes</Titulo>
       <Tarjeta className="mb-6">
         <Subtitulo>Nueva sede</Subtitulo>
-        <FormAdmin accion={guardarSede.bind(null, 0)} enviar="Crear sede" limpiar>{campos()}</FormAdmin>
+        <FormAdmin accion={guardarSede.bind(null, 0)} enviar="Crear sede" limpiar validacion="sede">{campos()}</FormAdmin>
       </Tarjeta>
       <div className="grid gap-4">
         {sedes.map((s) => (
@@ -43,7 +44,7 @@ export default async function Sedes() {
                 {s.nombre} <span className="text-sm font-semibold text-texto">· {s.ciudad}, {s.estado.nombre} · {s._count.ediciones} edición(es)</span>
               </summary>
               <div className="mt-4 flex flex-col gap-4">
-                <FormAdmin accion={guardarSede.bind(null, s.id)}>{campos(s)}</FormAdmin>
+                <FormAdmin accion={guardarSede.bind(null, s.id)} validacion="sede">{campos(s)}</FormAdmin>
                 <BotonAccion accion={borrarSede.bind(null, s.id)} variante="peligro" confirmar={`¿Eliminar la sede ${s.nombre}?`}>
                   Eliminar sede
                 </BotonAccion>

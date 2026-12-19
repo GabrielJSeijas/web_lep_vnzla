@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PH } from "@/lib/placeholders";
 import { esquemaBolsa, POSICIONES } from "@/lib/schemas";
 import { publicarEnBolsa } from "@/server/actions/bolsa";
 import { Boton } from "../Boton";
@@ -53,18 +54,18 @@ function Formulario({ tipo, ediciones, categorias }: { tipo: Tipo; ediciones: Op
       <Honeypot />
       <p className="t-texto text-texto">{t.bajada}</p>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Texto etiqueta={t.nombre} nombre="nombre" error={errores.nombre} />
-        <Lista etiqueta="Categoría" nombre="categoria" opciones={categorias} error={errores.categoria} />
-        <Lista etiqueta={t.posicion} nombre="posicion" opciones={[...POSICIONES]} error={errores.posicion} />
-        <Lista etiqueta="Edición a participar" nombre="edicionId" opciones={ediciones} error={errores.edicionId} />
-        <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" error={errores.correo} />
-        <Texto etiqueta="Número de teléfono" nombre="telefono" type="tel" autoComplete="tel" error={errores.telefono} />
+        <Texto etiqueta={t.nombre} nombre="nombre" autoComplete="name" placeholder={tipo === "BUSCO_EQUIPO" ? PH.tuNombre : PH.empresa} error={errores.nombre} />
+        <Lista etiqueta="Categoría" nombre="categoria" vacio="Elige la categoría" opciones={categorias} error={errores.categoria} />
+        <Lista etiqueta={t.posicion} nombre="posicion" vacio="Elige la posición" opciones={[...POSICIONES]} error={errores.posicion} />
+        <Lista etiqueta="Edición a participar" nombre="edicionId" vacio="Elige la edición" opciones={ediciones} error={errores.edicionId} />
+        <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" placeholder={PH.correo} error={errores.correo} />
+        <Texto etiqueta="Número de teléfono" nombre="telefono" filtro="telefono" autoComplete="tel" placeholder={PH.whatsapp} error={errores.telefono} />
       </div>
       <Texto
         etiqueta="Nota"
         nombre="nota"
         maxLength={140}
-        placeholder="Cuéntalo en una línea — Ejemplo: revés, sexta categoría, juego martes y jueves"
+        placeholder={PH.nota}
         error={errores.nota}
       />
       <Aceptacion etiqueta="Acepto que mi teléfono y mi correo se publiquen para que me escriban" nombre="aceptaPublicar" error={errores.aceptaPublicar} />

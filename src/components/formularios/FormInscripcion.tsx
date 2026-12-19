@@ -4,6 +4,7 @@ import { useState } from "react";
 import { COMO_SUPO, SECTORES } from "@/lib/constantes";
 import { WHATSAPP_URL } from "@/lib/contacto";
 import { CALENDARIO_FORMATO, microcopyInscripcion, etiquetaEdicion, type DatosFormato } from "@/lib/formato";
+import { PH } from "@/lib/placeholders";
 import { esquemaPreinscripcion, POSICIONES } from "@/lib/schemas";
 import { preinscribir } from "@/server/actions/inscripcion";
 import { Boton } from "../Boton";
@@ -87,17 +88,19 @@ export function FormInscripcion({
     <form noValidate onSubmit={onSubmit} className={tarjetaFormulario}>
       <Honeypot />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Texto etiqueta="Nombre de tu empresa" nombre="empresa" autoComplete="organization" error={errores.empresa} />
+        <Texto etiqueta="Nombre de tu empresa" nombre="empresa" autoComplete="organization" placeholder={PH.empresa} error={errores.empresa} />
         <Texto
           etiqueta="Marca con la que van a jugar"
           nombre="marca"
+          placeholder={PH.marca}
           ayuda="Si juegan con otra marca, pónganla aquí. Ejemplo: Regional juega como Cardenal Ultra"
           error={errores.marca}
         />
-        <Lista etiqueta="Sector" nombre="sector" opciones={opciones(SECTORES)} error={errores.sector} />
+        <Lista etiqueta="Sector" nombre="sector" vacio="Elige el sector de tu empresa" opciones={opciones(SECTORES)} error={errores.sector} />
         <Lista
           etiqueta="Edición a participar"
           nombre="edicionId"
+          vacio="Elige la edición donde quieren jugar"
           value={edicionId}
           onChange={(e) => setEdicionId(e.target.value)}
           opciones={paradas.map((p) => ({
@@ -123,10 +126,10 @@ export function FormInscripcion({
       />
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Texto etiqueta="Tu nombre" nombre="contacto" autoComplete="name" error={errores.contacto} />
-        <Texto etiqueta="Cargo" nombre="cargo" autoComplete="organization-title" error={errores.cargo} />
-        <Texto etiqueta="WhatsApp" nombre="whatsapp" type="tel" autoComplete="tel" ayuda="Por aquí te escribimos" error={errores.whatsapp} />
-        <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" error={errores.correo} />
+        <Texto etiqueta="Tu nombre" nombre="contacto" autoComplete="name" placeholder={PH.tuNombre} error={errores.contacto} />
+        <Texto etiqueta="Cargo" nombre="cargo" autoComplete="organization-title" placeholder={PH.cargo} error={errores.cargo} />
+        <Texto etiqueta="WhatsApp" nombre="whatsapp" filtro="telefono" autoComplete="tel" placeholder={PH.whatsapp} ayuda="Por aquí te escribimos" error={errores.whatsapp} />
+        <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" placeholder={PH.correo} error={errores.correo} />
       </div>
 
       <fieldset>
@@ -139,10 +142,10 @@ export function FormInscripcion({
             const e = (c: string) => errores[`jugadores.${i}.${c}`];
             return (
               <li key={n} className="grid gap-3 rounded-lg bg-gris p-4 sm:grid-cols-2">
-                <Texto etiqueta="Nombre y apellido" nombre={`jugador-${n}-nombre`} error={e("nombre")} />
-                <Texto etiqueta="Cédula" nombre={`jugador-${n}-cedula`} inputMode="numeric" error={e("cedula")} />
-                <Lista etiqueta="Categoría" nombre={`jugador-${n}-categoria`} opciones={opcionesCategoria} error={e("categoria")} />
-                <Lista etiqueta="Posición" nombre={`jugador-${n}-posicion`} opciones={[...POSICIONES]} error={e("posicion")} />
+                <Texto etiqueta="Nombre y apellido" nombre={`jugador-${n}-nombre`} placeholder={PH.jugadorNombre} error={e("nombre")} />
+                <Texto etiqueta="Cédula" nombre={`jugador-${n}-cedula`} filtro="cedula" placeholder={PH.cedula} ayuda="Solo números. Si no eres venezolano, escribe E al inicio" error={e("cedula")} />
+                <Lista etiqueta="Categoría" nombre={`jugador-${n}-categoria`} vacio="Elige su categoría" opciones={opcionesCategoria} error={e("categoria")} />
+                <Lista etiqueta="Posición" nombre={`jugador-${n}-posicion`} vacio="Elige su posición" opciones={[...POSICIONES]} error={e("posicion")} />
                 <button type="button" onClick={() => setFilas(filas.filter((x) => x !== n))} className="justify-self-start text-sm font-bold text-real underline sm:col-span-2">
                   Quitar jugador {i + 1}
                 </button>
@@ -163,7 +166,7 @@ export function FormInscripcion({
         <MensajeError nombre="jugadores" mensaje={errores.jugadores} />
       </fieldset>
 
-      <Lista etiqueta="¿Cómo supiste de la LEP?" nombre="comoSupo" opciones={opciones(COMO_SUPO)} error={errores.comoSupo} />
+      <Lista etiqueta="¿Cómo supiste de la LEP?" nombre="comoSupo" vacio="Cuéntanos cómo nos conociste" opciones={opciones(COMO_SUPO)} error={errores.comoSupo} />
       <Aceptacion etiqueta="Acepto que me contacten por WhatsApp o correo" nombre="aceptaContacto" error={errores.aceptaContacto} />
 
       {estado === "fallo" && <ErrorServidor />}

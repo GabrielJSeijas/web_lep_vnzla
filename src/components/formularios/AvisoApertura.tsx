@@ -4,6 +4,7 @@ import { useState } from "react";
 import { esquemaAviso } from "@/lib/schemas";
 import { pedirAviso } from "@/server/actions/inscripcion";
 import { Boton } from "../Boton";
+import { PH } from "@/lib/placeholders";
 import { ErrorServidor, Exito, Honeypot, Texto } from "./campos";
 import { campo, useEnvio } from "./useEnvio";
 
@@ -42,8 +43,8 @@ export function AvisoApertura({
       ) : (
         <form noValidate onSubmit={onSubmit} className="relative flex flex-col gap-4">
           <Honeypot />
-          <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" autoFocus error={errores.correo} />
-          <Texto etiqueta="Nombre de tu empresa" nombre="empresa" autoComplete="organization" error={errores.empresa} />
+          <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" autoFocus placeholder={PH.correo} error={errores.correo} />
+          <Texto etiqueta="Nombre de tu empresa" nombre="empresa" autoComplete="organization" placeholder={PH.empresa} error={errores.empresa} />
           {estado === "fallo" && <ErrorServidor />}
           <Boton type="submit" disabled={estado === "enviando"} className="w-full px-4!">
             Notifícame cuando abran

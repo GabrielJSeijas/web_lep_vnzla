@@ -1,4 +1,5 @@
 import { BotonAccion, FormAdmin } from "@/components/admin/FormAdmin";
+import { PH } from "@/lib/placeholders";
 import { Etiqueta, Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { Lista, Texto } from "@/components/formularios/campos";
 import { alternarUsuarioActivo, cambiarClave, crearUsuario } from "@/server/actions/admin/usuarios";
@@ -15,15 +16,15 @@ export default async function Usuarios() {
       <Titulo sub="Solo el administrador ve esta pantalla. Cambiar una clave cierra las sesiones de ese usuario.">Usuarios</Titulo>
       <Tarjeta className="mb-6">
         <Subtitulo>Nuevo usuario</Subtitulo>
-        <FormAdmin accion={crearUsuario} enviar="Crear usuario" limpiar>
+        <FormAdmin accion={crearUsuario} enviar="Crear usuario" limpiar validacion="usuario">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Texto etiqueta="Usuario" nombre="usuario" autoCapitalize="none" />
-            <Texto etiqueta="Clave" nombre="clave" type="password" ayuda="Mínimo 10 caracteres." />
-            <Lista etiqueta="Rol" nombre="rol" opciones={[
+            <Texto etiqueta="Usuario" nombre="usuario" filtro="usuario" placeholder={PH.usuarioNuevo} />
+            <Texto etiqueta="Clave" nombre="clave" type="password" autoComplete="new-password" placeholder={PH.claveNueva} ayuda="Mínimo 10 caracteres." />
+            <Lista etiqueta="Rol" nombre="rol" vacio="Elige el rol" opciones={[
               { valor: "ADMIN", etiqueta: "Administrador" }, { valor: "MESA_TECNICA", etiqueta: "Mesa técnica" },
               { valor: "EQUIPO", etiqueta: "Equipo" }, { valor: "PATROCINANTE", etiqueta: "Patrocinante" },
             ]} />
-            <Texto etiqueta="Correo (opcional)" nombre="correo" type="email" />
+            <Texto etiqueta="Correo (opcional)" nombre="correo" type="email" placeholder={PH.correo} />
           </div>
         </FormAdmin>
       </Tarjeta>
@@ -36,8 +37,8 @@ export default async function Usuarios() {
                 {!u.activo && <Etiqueta tono="error">Desactivado</Etiqueta>}
               </summary>
               <div className="mt-4 flex flex-col gap-4">
-                <FormAdmin accion={cambiarClave.bind(null, u.id)} enviar="Cambiar clave">
-                  <Texto etiqueta="Nueva clave" nombre="clave" type="password" autoComplete="new-password" />
+                <FormAdmin accion={cambiarClave.bind(null, u.id)} enviar="Cambiar clave" validacion="clave">
+                  <Texto etiqueta="Nueva clave" nombre="clave" type="password" autoComplete="new-password" placeholder={PH.claveNueva} ayuda="Mínimo 10 caracteres." />
                 </FormAdmin>
                 <BotonAccion accion={alternarUsuarioActivo.bind(null, u.id)} variante={u.activo ? "peligro" : "principal"} confirmar={u.activo ? `¿Desactivar a ${u.usuario}?` : undefined}>
                   {u.activo ? "Desactivar" : "Activar"}

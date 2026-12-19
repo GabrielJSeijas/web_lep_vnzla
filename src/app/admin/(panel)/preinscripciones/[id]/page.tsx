@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BotonCopiar, FormAdmin } from "@/components/admin/FormAdmin";
+import { PH } from "@/lib/placeholders";
 import { Etiqueta, Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { AreaTexto } from "@/components/formularios/campos";
 import { rangoFechas } from "@/lib/formato";
@@ -112,7 +113,7 @@ export default async function Detalle({ params }: PageProps<"/admin/preinscripci
               </fieldset>
             </FormAdmin>
             <FormAdmin accion={devolverPreinscripcion.bind(null, pre.id)} enviar="Devolver con nota">
-              <AreaTexto etiqueta="¿Qué hay que corregir?" nombre="nota" ayuda="La nota queda guardada con la inscripción. Avísale por WhatsApp." />
+              <AreaTexto etiqueta="¿Qué hay que corregir?" nombre="nota" placeholder={PH.notaDevolucion} ayuda="La nota queda guardada con la inscripción. Avísale por WhatsApp." />
             </FormAdmin>
           </div>
         )}

@@ -1,4 +1,5 @@
 import { BotonAccion, FormAdmin } from "@/components/admin/FormAdmin";
+import { PH } from "@/lib/placeholders";
 import { Etiqueta, estiloFiltro, Tarjeta, Titulo, Vacio } from "@/components/admin/ui";
 import { Lista, Texto } from "@/components/formularios/campos";
 import { nombreEquipo } from "@/lib/formato";
@@ -41,11 +42,11 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
                 <input type="hidden" name="edicionId" value={edicionId} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Lista etiqueta="Empresa existente" nombre="empresaId" vacio="Empresa nueva (escribe el nombre)" opciones={empresas.map((e) => ({ valor: String(e.id), etiqueta: e.marca || e.nombre }))} />
-                  <Texto etiqueta="Nombre de la empresa nueva" nombre="empresaNueva" />
-                  <Lista etiqueta="Categoría" nombre="categoriaId" opciones={categorias.map((c) => ({ valor: String(c.id), etiqueta: c.nombre }))} />
+                  <Texto etiqueta="Nombre de la empresa nueva" nombre="empresaNueva" placeholder={PH.empresaNueva} />
+                  <Lista etiqueta="Categoría" nombre="categoriaId" vacio="Elige la categoría" opciones={categorias.map((c) => ({ valor: String(c.id), etiqueta: c.nombre }))} />
                   <span />
-                  <Texto etiqueta="Usuario del equipo (opcional)" nombre="usuario" autoCapitalize="none" />
-                  <Texto etiqueta="Clave inicial" nombre="clave" type="password" ayuda="Mínimo 10 caracteres." />
+                  <Texto etiqueta="Usuario del equipo (opcional)" nombre="usuario" filtro="usuario" placeholder={PH.usuarioEquipo} />
+                  <Texto etiqueta="Clave inicial" nombre="clave" type="password" autoComplete="new-password" placeholder={PH.claveNueva} ayuda="Mínimo 10 caracteres." />
                 </div>
               </FormAdmin>
             </div>
@@ -66,9 +67,9 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
                 </summary>
                 <div className="mt-4 grid gap-6 lg:grid-cols-2">
                   <FormAdmin accion={editarEquipo.bind(null, e.id)}>
-                    <Texto etiqueta="Capitán" nombre="capitan" defaultValue={e.capitan ?? ""} />
-                    <Texto etiqueta="Letra (A, B, C…)" nombre="sufijo" defaultValue={e.sufijo} maxLength={1} ayuda="En blanco si la empresa solo tiene un equipo en la categoría." />
-                    <Texto etiqueta="Puesto final (1, 2 o 3)" nombre="posicionFinal" defaultValue={e.posicionFinal ?? ""} inputMode="numeric" ayuda="El tercer puesto se anota a mano. Campeón y segundo salen de la final." />
+                    <Texto etiqueta="Capitán" nombre="capitan" defaultValue={e.capitan ?? ""} placeholder={PH.capitan} />
+                    <Texto etiqueta="Letra (A, B, C…)" nombre="sufijo" filtro="letra" defaultValue={e.sufijo} placeholder={PH.letraEquipo} ayuda="En blanco si la empresa solo tiene un equipo en la categoría." />
+                    <Texto etiqueta="Puesto final (1, 2 o 3)" nombre="posicionFinal" filtro="entero" maxLength={1} defaultValue={e.posicionFinal ?? ""} placeholder={PH.puestoFinal} ayuda="El tercer puesto se anota a mano. Campeón y segundo salen de la final." />
                   </FormAdmin>
                   <div className="flex flex-col gap-4">
                     {e.usuario ? (
@@ -76,8 +77,8 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
                         <p className="text-sm">
                           Usuario del equipo: <b>{e.usuario.usuario}</b> {!e.usuario.activo && <Etiqueta tono="error">Acceso revocado</Etiqueta>}
                         </p>
-                        <FormAdmin accion={cambiarClave.bind(null, e.usuario.id)} enviar="Restablecer clave" confirmar="Se cerrarán las sesiones de este equipo. ¿Continuar?">
-                          <Texto etiqueta="Clave nueva" nombre="clave" type="password" ayuda="Mínimo 10 caracteres." />
+                        <FormAdmin accion={cambiarClave.bind(null, e.usuario.id)} enviar="Restablecer clave" confirmar="Se cerrarán las sesiones de este equipo. ¿Continuar?" validacion="clave">
+                          <Texto etiqueta="Clave nueva" nombre="clave" type="password" autoComplete="new-password" placeholder={PH.claveNueva} ayuda="Mínimo 10 caracteres." />
                         </FormAdmin>
                         <BotonAccion
                           accion={alternarUsuarioActivo.bind(null, e.usuario.id)}
@@ -88,9 +89,9 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
                         </BotonAccion>
                       </div>
                     ) : (
-                      <FormAdmin accion={crearUsuarioEquipo.bind(null, e.id)} enviar="Crear usuario del equipo">
-                        <Texto etiqueta="Usuario" nombre="usuario" autoCapitalize="none" />
-                        <Texto etiqueta="Clave inicial" nombre="clave" type="password" ayuda="Mínimo 10 caracteres." />
+                      <FormAdmin accion={crearUsuarioEquipo.bind(null, e.id)} enviar="Crear usuario del equipo" validacion="usuarioEquipo">
+                        <Texto etiqueta="Usuario" nombre="usuario" filtro="usuario" placeholder={PH.usuarioEquipo} />
+                        <Texto etiqueta="Clave inicial" nombre="clave" type="password" autoComplete="new-password" placeholder={PH.claveNueva} ayuda="Mínimo 10 caracteres." />
                       </FormAdmin>
                     )}
                     {e.situacion !== "RETIRADO" && (
