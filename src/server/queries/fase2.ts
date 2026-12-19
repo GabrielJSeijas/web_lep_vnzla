@@ -1,7 +1,17 @@
 import "server-only";
 import type { FasePartido, Prisma, RondaEliminatoria } from "@prisma/client";
+import type { ConsultasFase2 } from "@/lib/fase2/contratos";
 import { db } from "../db";
+import { implementacion, modoFase2 } from "../fase2/implementacion";
 import { listarEventosPartido, type FiltroEventosPartido } from "../services/eventos";
+
+export { modoFase2 };
+
+export const listarEventos: ConsultasFase2["listarEventos"] = (f) => implementacion().consultas.listarEventos(f);
+export const listarActores: ConsultasFase2["listarActores"] = (e) => implementacion().consultas.listarActores(e);
+export const getTableroFase2: ConsultasFase2["getTableroFase2"] = (e, c) => implementacion().consultas.getTableroFase2(e, c);
+export const listarBloques: ConsultasFase2["listarBloques"] = (e) => implementacion().consultas.listarBloques(e);
+export const situacionesEdicion: ConsultasFase2["situacionesEdicion"] = () => implementacion().consultas.situacionesEdicion();
 
 /** Consulta paginada/filtrable de tickets inmutables (`EventoPartido`) para la UI. */
 export async function getEventosPartido(filtro: FiltroEventosPartido) {
