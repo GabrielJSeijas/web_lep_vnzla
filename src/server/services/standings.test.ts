@@ -134,6 +134,62 @@ describe("computeStandings", () => {
     const t = computeStandings([eq(1, "Acme A"), eq(2, "Acme B")], [jugado(1, 2, [[6, 1], [6, 1]])]);
     expect(t.map((f) => f.equipo)).toEqual(["Acme A", "Acme B"]);
   });
+
+  describe("reglas oficiales por serie y W.O. SETS_2_0", () => {
+    const jugadoSerie = (
+      jornada: number, localId: number, visitanteId: number, sets: [number, number][],
+    ): PartidoTabla => ({ ...jugado(localId, visitanteId, sets), jornada });
+
+    it("W.O. por defecto (SETS_2_0) suma 2-0 en sets y 0 juegos", () => {
+      const wo: PartidoTabla = { localId: 1, visitanteId: 2, situacion: "WO", ganadorId: 2, sets: [] };
+      const t = computeStandings([eq(1), eq(2)], [wo]);
+      expect(t[0]).toMatchObject({ equipoId: 2, setsFavor: 2, setsContra: 0, juegosFavor: 0, juegosContra: 0 });
+      expect(t[1]).toMatchObject({ equipoId: 1, setsFavor: 0, setsContra: 2, juegosFavor: 0, juegosContra: 0 });
+    });
+
+    it("serie 6-0 (3 partidos) y serie 5-1 (2 partidos vs 1)", () => {
+      const t6 = computeStandings(
+        [eq(1, "Alfa"), eq(2, "Beta")],
+        [
+          jugadoSerie(1, 1, 2, [[6, 3], [6, 4]]),
+          jugadoSerie(1, 1, 2, [[6, 2], [6, 1]]),
+          jugadoSerie(1, 1, 2, [[6, 4], [7, 5]]),
+        ],
+      );
+      expect(t6[0]).toMatchObject({ equipoId: 1, puntos: 6, seriesGanadas: 1, ganados: 3, perdidos: 0 });
+      expect(t6[1]).toMatchObject({ equipoId: 2, puntos: 0, seriesGanadas: 0, ganados: 0, perdidos: 3 });
+
+      const t5 = computeStandings(
+        [eq(1, "Alfa"), eq(2, "Beta")],
+        [
+          jugadoSerie(1, 1, 2, [[6, 3], [6, 4]]),
+          jugadoSerie(1, 1, 2, [[6, 2], [6, 1]]),
+          jugadoSerie(1, 1, 2, [[4, 6], [5, 7]]),
+        ],
+      );
+      expect(t5[0]).toMatchObject({ equipoId: 1, puntos: 5, seriesGanadas: 1, ganados: 2, perdidos: 1 });
+      expect(t5[1]).toMatchObject({ equipoId: 2, puntos: 1, seriesGanadas: 0, ganados: 1, perdidos: 2 });
+    });
+
+    it("enfrentamiento directo: 1.º series ganadas entre empatados, 2.º partidos ganados", () => {
+      // Dos series entre Alfa y Zeta (1-1 en series), pero Zeta ganó más partidos entre ellos (4 vs 2).
+      const t = computeStandings(
+        [eq(1, "Alfa"), eq(2, "Zeta")],
+        [
+          // Serie 1: gana Alfa 2-1 (5-1)
+          jugadoSerie(1, 1, 2, [[6, 4], [6, 4]]),
+          jugadoSerie(1, 1, 2, [[6, 4], [6, 4]]),
+          jugadoSerie(1, 1, 2, [[4, 6], [4, 6]]),
+          // Serie 2: gana Zeta 3-0 (6-0) -> 7-5 en puntos, pero Zeta queda arriba por puntos y series/partidos
+          jugadoSerie(2, 1, 2, [[4, 6], [4, 6]]),
+          jugadoSerie(2, 1, 2, [[4, 6], [4, 6]]),
+          jugadoSerie(2, 1, 2, [[4, 6], [4, 6]]),
+        ],
+      );
+      expect(t[0].equipo).toBe("Zeta");
+      expect(t[1].equipo).toBe("Alfa");
+    });
+  });
 });
 
 describe("cuadroDeHonor", () => {

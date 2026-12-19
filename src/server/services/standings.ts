@@ -44,6 +44,8 @@ export type EquipoTabla = {
 export type PartidoTabla = {
   localId: number;
   visitanteId: number;
+  jornada?: number;
+  serieId?: string | number;
   situacion: "PROGRAMADO" | "JUGADO" | "WO" | "ANULADO";
   ganadorId: number | null;
   sets: { juegosLocal: number; juegosVisitante: number }[];
@@ -128,8 +130,18 @@ export function computeStandings(
       },
     ]),
   );
-  // victorias[a][b] = veces que a le ganó a b (enfrentamiento directo)
+  // victorias[a][b] = veces que a le ganó un partido a b (enfrentamiento directo)
   const victorias = new Map<number, Map<number, number>>();
+  // victoriasSeries[a][b] = veces que a le ganó una serie a b (enfrentamiento directo)
+  const victoriasSeries = new Map<number, Map<number, number>>();
+  // Agrupación por serie cuando los partidos incluyen serieId o jornada
+  const series = new Map<string, { a: number; b: number; winsA: number; winsB: number }>();
+
+  const sumarMapa = (mapa: Map<number, Map<number, number>>, ganador: number, perdedor: number) => {
+    const m = mapa.get(ganador) ?? new Map<number, number>();
+    m.set(perdedor, (m.get(perdedor) ?? 0) + 1);
+    mapa.set(ganador, m);
+  };
 
   for (const p of partidos) {
     const r = resolver(p, modoWO);
@@ -138,16 +150,52 @@ export function computeStandings(
     const l = filas.get(r.perdedor);
     if (!g || !l) continue; // equipo que no es de esta tabla
 
-    g.jugados++; g.ganados++; g.puntos += PUNTOS_VICTORIA;
+    const claveSerie =
+      p.serieId !== undefined
+        ? `s:${p.serieId}`
+        : p.jornada !== undefined
+          ? `j:${p.jornada}:${Math.min(p.localId, p.visitanteId)}-${Math.max(p.localId, p.visitanteId)}`
+          : null;
+
+    g.jugados++; g.ganados++;
     g.setsFavor += r.setsGanador; g.setsContra += r.setsPerdedor;
     g.juegosFavor += r.juegosGanador; g.juegosContra += r.juegosPerdedor;
-    l.jugados++; l.perdidos++; l.puntos += r.wo ? PUNTOS_WO : PUNTOS_DERROTA;
+    l.jugados++; l.perdidos++;
     l.setsFavor += r.setsPerdedor; l.setsContra += r.setsGanador;
     l.juegosFavor += r.juegosPerdedor; l.juegosContra += r.juegosGanador;
 
-    const m = victorias.get(r.ganador) ?? new Map<number, number>();
-    m.set(r.perdedor, (m.get(r.perdedor) ?? 0) + 1);
-    victorias.set(r.ganador, m);
+    if (claveSerie) {
+      g.puntos += PUNTOS_PARTIDO_GANADO;
+      const a = Math.min(r.ganador, r.perdedor);
+      const b = Math.max(r.ganador, r.perdedor);
+      const s = series.get(claveSerie) ?? { a, b, winsA: 0, winsB: 0 };
+      if (r.ganador === a) s.winsA++;
+      else s.winsB++;
+      series.set(claveSerie, s);
+    } else {
+      g.puntos += PUNTOS_VICTORIA;
+      l.puntos += r.wo ? PUNTOS_WO : PUNTOS_DERROTA;
+    }
+
+    sumarMapa(victorias, r.ganador, r.perdedor);
+  }
+
+  for (const s of series.values()) {
+    if (s.winsA >= 2 && s.winsA > s.winsB) {
+      const g = filas.get(s.a);
+      if (g) {
+        g.seriesGanadas++;
+        g.puntos += PUNTOS_SERIE_GANADA;
+      }
+      sumarMapa(victoriasSeries, s.a, s.b);
+    } else if (s.winsB >= 2 && s.winsB > s.winsA) {
+      const g = filas.get(s.b);
+      if (g) {
+        g.seriesGanadas++;
+        g.puntos += PUNTOS_SERIE_GANADA;
+      }
+      sumarMapa(victoriasSeries, s.b, s.a);
+    }
   }
 
   const difPartidos = (f: FilaTabla) => f.ganados - f.perdidos;
@@ -163,7 +211,8 @@ export function computeStandings(
   );
 
   // Dentro de cada grupo empatado en puntos, series, diferencia de partidos,
-  // diferencia de sets y diferencia de juegos: enfrentamiento directo y nombre.
+  // diferencia de sets y diferencia de juegos:
+  // enfrentamiento directo (1.º series ganadas entre empatados, 2.º partidos ganados) y nombre.
   const igual = (a: FilaTabla, b: FilaTabla) =>
     a.puntos === b.puntos &&
     a.seriesGanadas === b.seriesGanadas &&
@@ -176,9 +225,14 @@ export function computeStandings(
     while (j < base.length && igual(base[i], base[j])) j++;
     const grupo = base.slice(i, j);
     const ids = new Set(grupo.map((f) => f.equipoId));
-    const directas = (f: FilaTabla) =>
-      [...(victorias.get(f.equipoId) ?? [])].filter(([rival]) => ids.has(rival)).reduce((s, [, n]) => s + n, 0);
-    grupo.sort((a, b) => directas(b) - directas(a) || a.equipo.localeCompare(b.equipo, "es"));
+    const directasEn = (mapa: Map<number, Map<number, number>>, f: FilaTabla) =>
+      [...(mapa.get(f.equipoId) ?? [])].filter(([rival]) => ids.has(rival)).reduce((s, [, n]) => s + n, 0);
+    grupo.sort(
+      (a, b) =>
+        directasEn(victoriasSeries, b) - directasEn(victoriasSeries, a) ||
+        directasEn(victorias, b) - directasEn(victorias, a) ||
+        a.equipo.localeCompare(b.equipo, "es"),
+    );
     orden.push(...grupo);
     i = j;
   }
