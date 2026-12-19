@@ -10,6 +10,8 @@ const ENLACES = [
   ["/admin/equipos", "Equipos"],
   ["/admin/partidos", "Partidos"],
   ["/admin/ediciones", "Ediciones"],
+  ["/admin/fase2", "Fase 2"],
+  ["/admin/historial", "Historial"],
   ["/admin/sedes", "Sedes"],
   ["/admin/bolsa", "Bolsa"],
   ["/admin/patrocinio", "Patrocinantes"],

@@ -52,6 +52,12 @@ export const PH = {
   empresaNueva: "Ej. Distribuidora Andina",
   notaDevolucion: "Ej. Falta la cédula de dos jugadores",
 
+  // Panel: Fase 2
+  motivo: "Ej. El árbitro anuló el resultado por alineación indebida",
+  jornadas: "Ej. 5",
+  horaBloque: "Ej. 10:30",
+  partidosPorBloque: "Ej. 3",
+
   // Panel: patrocinio y cifras
   logo: "Ej. /logos/empresas/aliado-01.png",
   orden: "Ej. 1",
