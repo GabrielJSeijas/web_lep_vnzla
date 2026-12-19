@@ -52,3 +52,10 @@ next-env.d.ts
 # material de referencia y assets originales (no se versionan)
 /referencia/
 /lep-interfaz-assets/
+
+# codebase-memory-mcp
+.codebase/
+.codebase-memory/
+
+# documentación interna (no desplegar en Vercel)
+/docs/
