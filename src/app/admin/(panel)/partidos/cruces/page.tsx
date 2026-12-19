@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FormAdmin } from "@/components/admin/FormAdmin";
 import { Tarjeta, Titulo, Vacio } from "@/components/admin/ui";
+import { Suelto } from "@/components/formularios/campos";
 import { nombreEquipo } from "@/lib/formato";
 import { confirmarCruces } from "@/server/actions/admin/cruces";
 import { requirePanel } from "@/server/auth/guardas";
@@ -40,7 +41,7 @@ export default async function Cruces({ searchParams }: PageProps<"/admin/partido
                     <input type="checkbox" name="cruce" value={k} defaultChecked aria-label={`Incluir ${nombre.get(c.localId)} contra ${nombre.get(c.visitanteId)}`} className="size-5 accent-real" />
                     <span className="flex-1 font-semibold">{nombre.get(c.localId)} vs {nombre.get(c.visitanteId)}</span>
                     <label className="flex items-center gap-2">Jornada
-                      <input name={`jornada_${k}`} type="number" min={1} max={60} defaultValue={c.jornada} className="min-h-11 w-16 rounded-lg border border-marino/15 px-2" />
+                      <Suelto name={`jornada_${k}`} filtro="entero" maxLength={2} placeholder="1" defaultValue={c.jornada} className="min-h-11 w-16 rounded-lg border border-marino/15 px-2" />
                     </label>
                   </li>
                 );

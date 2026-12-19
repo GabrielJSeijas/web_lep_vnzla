@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FormAdmin } from "@/components/admin/FormAdmin";
+import { PH } from "@/lib/placeholders";
 import { Texto } from "@/components/formularios/campos";
 import { iniciarSesion } from "@/server/actions/admin/acceso";
 
@@ -18,8 +19,8 @@ export default async function Entrar({ searchParams }: PageProps<"/admin/login">
           </p>
         )}
         <FormAdmin accion={iniciarSesion} enviar="Entrar">
-          <Texto etiqueta="Usuario" nombre="usuario" autoComplete="username" autoCapitalize="none" required />
-          <Texto etiqueta="Clave" nombre="clave" type="password" autoComplete="current-password" required />
+          <Texto etiqueta="Usuario" nombre="usuario" autoComplete="username" autoCapitalize="none" placeholder={PH.usuario} required />
+          <Texto etiqueta="Clave" nombre="clave" type="password" autoComplete="current-password" placeholder={PH.clave} required />
         </FormAdmin>
       </div>
     </main>

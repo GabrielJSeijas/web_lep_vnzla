@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Titulo } from "@/components/admin/ui";
 import { SelectorCategoria, TarjetaPartidoEquipo, Vacio } from "@/components/equipo/Piezas";
+import { AgendaEquipo } from "@/components/fase2/AgendaEquipo";
 import { requireEquipo } from "@/server/auth/guardas";
 import { categoriaElegida, getCalendarioDeMiEdicion, getCategoriasDeMiEdicion, getMiEquipo } from "@/server/queries/equipo";
 
@@ -18,6 +19,7 @@ export default async function CalendarioEquipo({ searchParams }: PageProps<"/equ
     <>
       <Titulo sub="Cancha, hora, estado y marcador de cada partido.">Calendario</Titulo>
       <SelectorCategoria ruta="/equipo/calendario" categorias={categorias} actual={actual} suya={mi.categoriaId} />
+      <AgendaEquipo edicionId={mi.edicionId} categoriaId={actual} equipoId={mi.id} />
       {partidos.length === 0 && <Vacio>Todavía no hay partidos programados en esta categoría.</Vacio>}
       {[...porJornada].map(([jornada, lista]) => (
         <section key={jornada} className="mb-6">

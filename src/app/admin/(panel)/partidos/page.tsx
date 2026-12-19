@@ -3,6 +3,7 @@ import { FormAdmin } from "@/components/admin/FormAdmin";
 import { Etiqueta, estiloFiltro, Subtitulo, Tarjeta, Titulo, Vacio } from "@/components/admin/ui";
 import { Lista, Texto } from "@/components/formularios/campos";
 import { aISO } from "@/lib/fechas";
+import { PH } from "@/lib/placeholders";
 import { nombreEquipo } from "@/lib/formato";
 import { guardarPartido } from "@/server/actions/admin/partidos";
 import { requirePanel } from "@/server/auth/guardas";
@@ -42,16 +43,16 @@ export default async function Partidos({ searchParams }: PageProps<"/admin/parti
       {edicionId && categoriaId && (
         <Tarjeta className="mb-6">
           <Subtitulo>Programar partido</Subtitulo>
-          <FormAdmin accion={guardarPartido.bind(null, 0)} enviar="Programar" limpiar>
+          <FormAdmin accion={guardarPartido.bind(null, 0)} enviar="Programar" limpiar validacion="partido">
             <input type="hidden" name="edicionId" value={edicionId} />
             <input type="hidden" name="categoriaId" value={categoriaId} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Lista etiqueta="Local" nombre="localId" opciones={opcionEquipo} />
-              <Lista etiqueta="Visitante" nombre="visitanteId" opciones={opcionEquipo} />
-              <Texto etiqueta="Jornada" nombre="jornada" type="number" inputMode="numeric" defaultValue="1" />
+              <Lista etiqueta="Local" nombre="localId" vacio="Elige el equipo local" opciones={opcionEquipo} />
+              <Lista etiqueta="Visitante" nombre="visitanteId" vacio="Elige el equipo visitante" opciones={opcionEquipo} />
+              <Texto etiqueta="Jornada" nombre="jornada" filtro="entero" maxLength={2} placeholder={PH.jornada} defaultValue="1" />
               <Texto etiqueta="Fecha" nombre="fecha" type="date" defaultValue={aISO(new Date())} />
               <Texto etiqueta="Hora" nombre="hora" type="time" defaultValue="17:00" />
-              <Texto etiqueta="Cancha" nombre="cancha" placeholder="Cancha 1" />
+              <Texto etiqueta="Cancha" nombre="cancha" placeholder={PH.cancha} />
             </div>
             <label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" name="esFinal" className="size-4 accent-real" /> Es una final</label>
           </FormAdmin>

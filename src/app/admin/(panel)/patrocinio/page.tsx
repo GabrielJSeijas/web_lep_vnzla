@@ -1,4 +1,5 @@
 import { BotonAccion, FormAdmin } from "@/components/admin/FormAdmin";
+import { PH } from "@/lib/placeholders";
 import { Etiqueta, Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { Lista, Texto } from "@/components/formularios/campos";
 import { NIVELES_PATROCINIO } from "@/lib/constantes";
@@ -16,11 +17,11 @@ export default async function Patrocinantes() {
   const campos = (p?: (typeof patrocinantes)[number]) => (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Lista etiqueta="Empresa" nombre="empresaId" opciones={opcionesEmpresa} defaultValue={p ? String(p.empresaId) : ""} />
-        <Lista etiqueta="Nivel" nombre="nivel" opciones={[...NIVELES_PATROCINIO]} defaultValue={p?.nivel ?? ""} />
+        <Lista etiqueta="Empresa" nombre="empresaId" vacio="Elige la empresa" opciones={opcionesEmpresa} defaultValue={p ? String(p.empresaId) : ""} />
+        <Lista etiqueta="Nivel" nombre="nivel" vacio="Elige el nivel" opciones={[...NIVELES_PATROCINIO]} defaultValue={p?.nivel ?? ""} />
         {/* TODO Vercel Blob: subir el archivo del logo. Hoy: URL o ruta en /public. */}
-        <Texto etiqueta="Logo (URL o ruta en /public)" nombre="logoUrl" defaultValue={p?.logoUrl ?? ""} ayuda="Vacío: se usa el logo de la empresa." />
-        <Texto etiqueta="Orden" nombre="orden" type="number" inputMode="numeric" defaultValue={p?.orden ?? 0} />
+        <Texto etiqueta="Logo (URL o ruta en /public)" nombre="logoUrl" defaultValue={p?.logoUrl ?? ""} placeholder={PH.logo} ayuda="Vacío: se usa el logo de la empresa." />
+        <Texto etiqueta="Orden" nombre="orden" filtro="entero" maxLength={3} placeholder={PH.orden} defaultValue={p?.orden ?? 0} />
       </div>
       <fieldset>
         <legend className="mb-1.5 text-sm font-bold">Ediciones contratadas</legend>
@@ -42,7 +43,7 @@ export default async function Patrocinantes() {
 
       <Tarjeta className="mb-6">
         <Subtitulo>Nuevo patrocinante</Subtitulo>
-        <FormAdmin accion={guardarPatrocinante.bind(null, 0)} enviar="Agregar patrocinante" limpiar>{campos()}</FormAdmin>
+        <FormAdmin accion={guardarPatrocinante.bind(null, 0)} enviar="Agregar patrocinante" limpiar validacion="patrocinante">{campos()}</FormAdmin>
       </Tarjeta>
 
       <div className="mb-8 grid gap-3">
@@ -54,7 +55,7 @@ export default async function Patrocinantes() {
                 <span className="text-sm font-semibold text-texto">{p.ediciones.length} edición(es)</span>
               </summary>
               <div className="mt-4 flex flex-col gap-4">
-                <FormAdmin accion={guardarPatrocinante.bind(null, p.id)}>{campos(p)}</FormAdmin>
+                <FormAdmin accion={guardarPatrocinante.bind(null, p.id)} validacion="patrocinante">{campos(p)}</FormAdmin>
                 <BotonAccion accion={quitarPatrocinante.bind(null, p.id)} variante="peligro" confirmar="¿Quitar este patrocinante?">Quitar patrocinante</BotonAccion>
               </div>
             </details>
@@ -66,10 +67,10 @@ export default async function Patrocinantes() {
         <Subtitulo>Nueva empresa</Subtitulo>
         <FormAdmin accion={crearEmpresa} enviar="Crear empresa" limpiar>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Texto etiqueta="Nombre" nombre="nombre" />
-            <Texto etiqueta="Marca" nombre="marca" />
-            <Texto etiqueta="Sector" nombre="sector" />
-            <Texto etiqueta="Logo (URL o ruta en /public)" nombre="logoUrl" />
+            <Texto etiqueta="Nombre" nombre="nombre" placeholder={PH.nombreEmpresa} />
+            <Texto etiqueta="Marca" nombre="marca" placeholder={PH.marca} />
+            <Texto etiqueta="Sector" nombre="sector" placeholder={PH.sector} />
+            <Texto etiqueta="Logo (URL o ruta en /public)" nombre="logoUrl" placeholder={PH.logo} />
           </div>
         </FormAdmin>
       </Tarjeta>

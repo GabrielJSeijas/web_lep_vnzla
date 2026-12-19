@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { BotonAccion, FormAdmin } from "@/components/admin/FormAdmin";
 import { Etiqueta, fechaCorta, Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { nombreEquipo } from "@/lib/formato";
-import { Texto } from "@/components/formularios/campos";
+import { Suelto, Texto } from "@/components/formularios/campos";
 import { aISO } from "@/lib/fechas";
+import { PH } from "@/lib/placeholders";
 import { anularPartido, cargarResultado, guardarPartido, registrarWO, restaurarPartido } from "@/server/actions/admin/partidos";
 import { requirePanel } from "@/server/auth/guardas";
 import { getPartido } from "@/server/queries/admin/panel";
@@ -41,17 +42,17 @@ export default async function CargarResultado({ params }: PageProps<"/admin/part
           {p.situacion === "PROGRAMADO" && (
             <Tarjeta className="mt-4">
               <Subtitulo>Jornada, fecha, hora y cancha</Subtitulo>
-              <FormAdmin accion={guardarPartido.bind(null, p.id)} enviar="Guardar programación">
+              <FormAdmin accion={guardarPartido.bind(null, p.id)} enviar="Guardar programación" validacion="partido">
                 <input type="hidden" name="edicionId" value={p.edicionId} />
                 <input type="hidden" name="categoriaId" value={p.categoriaId} />
                 <input type="hidden" name="localId" value={p.localId} />
                 <input type="hidden" name="visitanteId" value={p.visitanteId} />
                 {p.esFinal && <input type="hidden" name="esFinal" value="on" />}
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Texto etiqueta="Jornada" nombre="jornada" type="number" inputMode="numeric" defaultValue={p.jornada} />
+                  <Texto etiqueta="Jornada" nombre="jornada" filtro="entero" maxLength={2} placeholder={PH.jornada} defaultValue={p.jornada} />
                   <Texto etiqueta="Fecha" nombre="fecha" type="date" defaultValue={p.fecha ? aISO(p.fecha) : ""} />
                   <Texto etiqueta="Hora" nombre="hora" type="time" defaultValue={p.hora ?? ""} />
-                  <Texto etiqueta="Cancha" nombre="cancha" defaultValue={p.cancha ?? ""} placeholder="Cancha 1" />
+                  <Texto etiqueta="Cancha" nombre="cancha" defaultValue={p.cancha ?? ""} placeholder={PH.cancha} />
                 </div>
               </FormAdmin>
             </Tarjeta>
@@ -64,17 +65,17 @@ export default async function CargarResultado({ params }: PageProps<"/admin/part
                 <span className="text-center text-sm font-bold">Set 1</span>
                 <span className="text-center text-sm font-bold">Set 2</span>
                 <span className="font-extrabold text-marino">{local}</span>
-                <input className={entrada} name="s1l" type="number" inputMode="numeric" min={0} max={7} defaultValue={set(1)?.juegosLocal} aria-label={`${local}, set 1`} />
-                <input className={entrada} name="s2l" type="number" inputMode="numeric" min={0} max={7} defaultValue={set(2)?.juegosLocal} aria-label={`${local}, set 2`} />
+                <Suelto className={entrada} name="s1l" filtro="entero" maxLength={2} placeholder={PH.marcador} defaultValue={set(1)?.juegosLocal} aria-label={`${local}, set 1`} />
+                <Suelto className={entrada} name="s2l" filtro="entero" maxLength={2} placeholder={PH.marcador} defaultValue={set(2)?.juegosLocal} aria-label={`${local}, set 2`} />
                 <span className="font-extrabold text-marino">{visitante}</span>
-                <input className={entrada} name="s1v" type="number" inputMode="numeric" min={0} max={7} defaultValue={set(1)?.juegosVisitante} aria-label={`${visitante}, set 1`} />
-                <input className={entrada} name="s2v" type="number" inputMode="numeric" min={0} max={7} defaultValue={set(2)?.juegosVisitante} aria-label={`${visitante}, set 2`} />
+                <Suelto className={entrada} name="s1v" filtro="entero" maxLength={2} placeholder={PH.marcador} defaultValue={set(1)?.juegosVisitante} aria-label={`${visitante}, set 1`} />
+                <Suelto className={entrada} name="s2v" filtro="entero" maxLength={2} placeholder={PH.marcador} defaultValue={set(2)?.juegosVisitante} aria-label={`${visitante}, set 2`} />
               </div>
               <fieldset className="rounded-lg bg-gris p-3">
                 <legend className="px-1 text-sm font-bold">Super tie-break (solo si quedó 1-1)</legend>
                 <div className="grid grid-cols-2 gap-3">
-                  <input className={entrada} name="s3l" type="number" inputMode="numeric" min={0} defaultValue={set(3)?.juegosLocal} aria-label={`${local}, super tie-break`} />
-                  <input className={entrada} name="s3v" type="number" inputMode="numeric" min={0} defaultValue={set(3)?.juegosVisitante} aria-label={`${visitante}, super tie-break`} />
+                  <Suelto className={entrada} name="s3l" filtro="entero" maxLength={2} placeholder={PH.marcador} defaultValue={set(3)?.juegosLocal} aria-label={`${local}, super tie-break`} />
+                  <Suelto className={entrada} name="s3v" filtro="entero" maxLength={2} placeholder={PH.marcador} defaultValue={set(3)?.juegosVisitante} aria-label={`${visitante}, super tie-break`} />
                 </div>
               </fieldset>
             </FormAdmin>
