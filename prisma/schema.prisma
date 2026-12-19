@@ -78,6 +78,41 @@ enum SituacionPreinscripcion {
   DEVUELTA
 }
 
+enum TipoEventoPartido {
+  CREACION_CRUCE
+  ASIGNACION_HORARIO
+  MOVIMIENTO_CANCHA
+  CARGA_RESULTADO
+  CORRECCION_RESULTADO
+  REAPERTURA_LLAVE
+  INVALIDACION_CASCADA
+  RESTAURACION_VERSION
+  CAMBIO_FASE_EDICION
+  EXCEPCION_CONFLICTO
+}
+
+enum EstadoLlave {
+  BORRADOR
+  OFICIAL
+  ARCHIVADA
+}
+
+enum FasePartido {
+  GRUPOS
+  ELIMINATORIA
+}
+
+enum RondaEliminatoria {
+  CUARTOS
+  SEMIFINAL
+  FINAL
+}
+
+enum SlotSiguiente {
+  LOCAL
+  VISITANTE
+}
+
 // ───────────────────── Geografía y calendario ─────────────────────
 
 model Estado {
@@ -109,8 +144,9 @@ model Sede {
   estacionamiento String?
   url        String?  // sitio web o Instagram de la sede
 
-  estado     Estado    @relation(fields: [estadoId], references: [id])
+  estado     Estado          @relation(fields: [estadoId], references: [id])
   ediciones  Edicion[]
+  bloques    BloqueHorario[]
 
   @@unique([estadoId, slug])
 }
@@ -163,6 +199,8 @@ model Edicion {
   patrocinios          PatrocinioEdicion[]
   preinscripciones     Preinscripcion[]
   avisos               SolicitudAviso[]
+  bloques              BloqueHorario[]
+  eventosPartido       EventoPartido[]
 
   @@unique([estadoId, temporada, numero])
   @@index([situacion])
@@ -242,29 +280,85 @@ model Jugador {
 // ───────────────────── Partidos ─────────────────────
 
 model Partido {
-  id          Int              @id @default(autoincrement())
-  edicionId   Int
-  categoriaId Int
-  jornada     Int
-  localId     Int
-  visitanteId Int
-  fecha       DateTime?        @db.Date
-  hora        String?          // "17:30"
-  cancha      String?
-  esFinal     Boolean          @default(false)
-  situacion   SituacionPartido @default(PROGRAMADO)
-  ganadorId   Int?             // se rellena al guardar marcador o W.O.
-  actualizadoEn DateTime       @updatedAt
+  id                 Int                @id @default(autoincrement())
+  edicionId          Int
+  categoriaId        Int
+  jornada            Int
+  localId            Int
+  visitanteId        Int
+  fecha              DateTime?          @db.Date
+  hora               String?            // "17:30"
+  cancha             String?
+  esFinal            Boolean            @default(false)
+  fase               FasePartido        @default(GRUPOS)
+  ronda              RondaEliminatoria?
+  versionLlave       Int                @default(1)
+  estadoLlave        EstadoLlave        @default(BORRADOR)
+  esVigente          Boolean            @default(true)
+  siguientePartidoId Int?
+  slotSiguiente      SlotSiguiente?
+  bloqueHorarioId    Int?
+  situacion          SituacionPartido   @default(PROGRAMADO)
+  ganadorId          Int?               // se rellena al guardar marcador o W.O.
+  actualizadoEn      DateTime           @updatedAt
 
-  edicion     Edicion   @relation(fields: [edicionId], references: [id])
-  categoria   Categoria @relation(fields: [categoriaId], references: [id])
-  local       Equipo    @relation("local", fields: [localId], references: [id])
-  visitante   Equipo    @relation("visitante", fields: [visitanteId], references: [id])
-  ganador     Equipo?   @relation("ganador", fields: [ganadorId], references: [id])
-  sets        PartidoSet[]
+  edicion            Edicion            @relation(fields: [edicionId], references: [id])
+  categoria          Categoria          @relation(fields: [categoriaId], references: [id])
+  local              Equipo             @relation("local", fields: [localId], references: [id])
+  visitante          Equipo             @relation("visitante", fields: [visitanteId], references: [id])
+  ganador            Equipo?            @relation("ganador", fields: [ganadorId], references: [id])
+  bloqueHorario      BloqueHorario?     @relation(fields: [bloqueHorarioId], references: [id])
+  siguientePartido   Partido?           @relation("dagSiguiente", fields: [siguientePartidoId], references: [id])
+  partidosAnteriores Partido[]          @relation("dagSiguiente")
+  sets               PartidoSet[]
+  eventos            EventoPartido[]
 
   @@index([edicionId, categoriaId])
+  @@index([edicionId, fase, esVigente])
+  @@index([bloqueHorarioId, cancha])
   @@index([fecha])
+}
+
+// Bloques horarios configurables por sede y edición (DEC-07).
+model BloqueHorario {
+  id                Int      @id @default(autoincrement())
+  edicionId         Int
+  sedeId            Int
+  jornada           Int
+  fecha             DateTime @db.Date
+  horaInicio        String   // "17:00"
+  horaFin           String   // "18:30"
+  partidosPorBloque Int
+  orden             Int      @default(0)
+
+  edicion           Edicion   @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  sede              Sede      @relation(fields: [sedeId], references: [id])
+  partidos          Partido[]
+
+  @@index([edicionId, jornada])
+  @@index([sedeId, fecha])
+}
+
+// Historial inmutable (append-only) de eventos y tickets de partido/edición (DEC-05, DEC-06, DEC-07).
+// Ninguna acción de aplicación debe ejecutar UPDATE ni DELETE sobre esta tabla.
+model EventoPartido {
+  id            Int               @id @default(autoincrement())
+  edicionId     Int
+  partidoId     Int?
+  tipo          TipoEventoPartido
+  version       Int               @default(1)
+  usuarioId     Int?
+  usuario       String
+  motivo        String?
+  valorAnterior Json?
+  valorNuevo    Json?
+  creadoEn      DateTime          @default(now())
+
+  edicion       Edicion  @relation(fields: [edicionId], references: [id])
+  partido       Partido? @relation(fields: [partidoId], references: [id])
+
+  @@index([edicionId, creadoEn])
+  @@index([partidoId, version])
 }
 
 // Marcador por sets (2 sets + super tie-break a 10), no plano.
