@@ -32,6 +32,7 @@ export function AvisoSoloLectura() {
 }
 
 export function AvisoDatosDePrueba() {
+  if (process.env.FASE2_MOCKS !== "1") return null;
   return (
     <p role="note" className="mb-4 rounded-lg border-2 border-dashed border-error bg-blanco p-3 text-sm font-bold text-error">
       Datos de prueba: lo que hagas en esta pantalla no se guarda en la base.
