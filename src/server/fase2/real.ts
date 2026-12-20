@@ -19,11 +19,16 @@ import { puedeEditarEdicion, puedeTransicionarFaseEdicion } from "../services/ed
 import {
   evaluarEdicionResultadoDAG,
   generarBorradorEliminatoria,
+  publicarEliminatoria as publicarEliminatoriaService,
   reabrirLlaveEliminatoria,
   restaurarVersionLlave,
 } from "../services/eliminatorias";
 import { registrarEventoPartido } from "../services/eventos";
-import { generarBorradorGrupos, publicarGrupos } from "../services/grupos";
+import {
+  generarBorradorGrupos,
+  publicarGrupos,
+  reasignarCruceBorradorMismaJornada,
+} from "../services/grupos";
 import { validarMarcador } from "../services/marcador";
 import { computeStandings } from "../services/standings";
 
@@ -46,6 +51,9 @@ export const consultasReal: ConsultasFase2 = {
     const porPagina = Math.min(100, Math.max(1, filtro.porPagina ?? 25));
     const where: Prisma.EventoPartidoWhereInput = {
       ...(filtro.edicionId ? { edicionId: filtro.edicionId } : {}),
+      ...(filtro.categoriaId
+        ? { OR: [{ categoriaId: filtro.categoriaId }, { partido: { categoriaId: filtro.categoriaId } }] }
+        : {}),
       ...(filtro.partidoId ? { partidoId: filtro.partidoId } : {}),
       ...(filtro.tipo ? { tipo: filtro.tipo as PrismaTipoEvento } : {}),
       ...(filtro.usuarioId ? { usuarioId: filtro.usuarioId } : {}),
@@ -110,24 +118,70 @@ export const consultasReal: ConsultasFase2 = {
       db.equipo.findMany({
         where: { edicionId, categoriaId, situacion: "APROBADO" },
         orderBy: { id: "asc" },
-        select: { id: true, sufijo: true, empresa: { select: { nombre: true, marca: true } } },
+        select: { id: true, sufijo: true, grupo: true, empresa: { select: { nombre: true, marca: true } } },
       }),
       db.partido.findMany({
         where: { edicionId, categoriaId },
-        orderBy: [{ jornada: "asc" }, { id: "asc" }],
+        orderBy: [{ jornada: "asc" }, { ordenEnSerie: "asc" }, { id: "asc" }],
         include: {
           local: { select: { id: true, sufijo: true, empresa: { select: { nombre: true, marca: true } } } },
           visitante: { select: { id: true, sufijo: true, empresa: { select: { nombre: true, marca: true } } } },
           sets: { orderBy: { numero: "asc" } },
+          alineacion: { orderBy: { id: "asc" }, select: { jugadorId: true, lado: true } },
         },
       }),
     ]);
     if (!edicion || !categoria) return null;
 
+    const partidosIds = partidosDb.map((p) => p.id);
+    const [excepcionesEventos, versionesEventos] = await Promise.all([
+      partidosIds.length > 0
+        ? db.eventoPartido.findMany({
+            where: {
+              edicionId,
+              partidoId: { in: partidosIds },
+              tipo: "EXCEPCION_CONFLICTO",
+            },
+            orderBy: [{ creadoEn: "desc" }, { id: "desc" }],
+            select: { partidoId: true, motivo: true },
+          })
+        : [],
+      db.eventoPartido.findMany({
+        where: {
+          edicionId,
+          OR: [{ categoriaId }, { partido: { categoriaId } }],
+          tipo: { in: ["CREACION_CRUCE", "REAPERTURA_LLAVE", "RESTAURACION_VERSION", "DESCARTE_BORRADOR"] },
+        },
+        orderBy: [{ creadoEn: "desc" }, { id: "desc" }],
+        select: { version: true, usuario: true, motivo: true, creadoEn: true },
+      }),
+    ]);
+
+    const excepcionPorPartido = new Map<number, string>();
+    for (const ev of excepcionesEventos) {
+      if (ev.partidoId !== null && !excepcionPorPartido.has(ev.partidoId) && ev.motivo) {
+        excepcionPorPartido.set(ev.partidoId, ev.motivo);
+      }
+    }
+
+    const metaVersion = new Map<number, { autor: string; motivo: string; creadaEn: Date }>();
+    for (const ev of versionesEventos) {
+      if (!metaVersion.has(ev.version)) {
+        metaVersion.set(ev.version, {
+          autor: ev.usuario,
+          motivo: ev.motivo ?? "",
+          creadaEn: ev.creadoEn,
+        });
+      }
+    }
+
     const partidos: PartidoFase2[] = partidosDb.map((p) => ({
       id: p.id,
       edicionId: p.edicionId,
       categoriaId: p.categoriaId,
+      grupo: p.grupo,
+      serieId: p.serieId,
+      ordenEnSerie: p.ordenEnSerie,
       fase: p.fase,
       ronda: p.ronda,
       jornada: p.jornada,
@@ -137,6 +191,8 @@ export const consultasReal: ConsultasFase2 = {
       siguientePartidoId: p.siguientePartidoId,
       slotSiguiente: p.slotSiguiente,
       bloqueHorarioId: p.bloqueHorarioId,
+      estadoConflicto: p.estadoConflicto,
+      excepcionMotivo: excepcionPorPartido.get(p.id) ?? null,
       fecha: p.fecha,
       hora: p.hora,
       cancha: p.cancha,
@@ -145,17 +201,22 @@ export const consultasReal: ConsultasFase2 = {
       visitante: { id: p.visitante.id, nombre: nombreEquipo(p.visitante) ?? `Equipo ${p.visitante.id}` },
       ganadorId: p.ganadorId,
       sets: p.sets.map((s) => ({ local: s.juegosLocal, visitante: s.juegosVisitante })),
+      jugadoresLocalIds: p.alineacion.filter((a) => a.lado === "LOCAL").map((a) => a.jugadorId),
+      jugadoresVisitanteIds: p.alineacion.filter((a) => a.lado === "VISITANTE").map((a) => a.jugadorId),
     }));
 
     const mapaVersiones = new Map<number, VersionLlave>();
     for (const p of partidosDb) {
       if (p.fase !== "ELIMINATORIA") continue;
       if (!mapaVersiones.has(p.versionLlave)) {
+        const meta = metaVersion.get(p.versionLlave);
         mapaVersiones.set(p.versionLlave, {
           version: p.versionLlave,
           estado: p.estadoLlave,
           vigente: p.esVigente,
-          creadaEn: p.actualizadoEn,
+          creadaEn: meta?.creadaEn ?? p.actualizadoEn,
+          autor: meta?.autor,
+          motivo: meta?.motivo,
         });
       } else if (p.esVigente) {
         mapaVersiones.get(p.versionLlave)!.vigente = true;
@@ -165,7 +226,7 @@ export const consultasReal: ConsultasFase2 = {
     return {
       situacionEdicion: edicion.situacion,
       categoria,
-      equipos: equiposDb.map((e) => ({ id: e.id, nombre: nombreEquipo(e) ?? `Equipo ${e.id}` })),
+      equipos: equiposDb.map((e) => ({ id: e.id, nombre: nombreEquipo(e) ?? `Equipo ${e.id}`, grupo: e.grupo })),
       partidos,
       versiones: [...mapaVersiones.values()].sort((a, b) => b.version - a.version),
     };
@@ -229,15 +290,8 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
     },
 
     async reasignarCruceBorrador({ partidoId, lado, equipoId }) {
-      const p = await db.partido.findUnique({ where: { id: partidoId } });
-      if (!p || p.estadoLlave !== "BORRADOR") {
-        return { ok: false, mensaje: "Solo se pueden editar partidos en borrador." };
-      }
-      const data = lado === "LOCAL" ? { localId: equipoId } : { visitanteId: equipoId };
-      if ((lado === "LOCAL" && equipoId === p.visitanteId) || (lado === "VISITANTE" && equipoId === p.localId)) {
-        return { ok: false, mensaje: "Un equipo no puede enfrentarse a sí mismo." };
-      }
-      await db.partido.update({ where: { id: partidoId }, data });
+      const res = await reasignarCruceBorradorMismaJornada({ partidoId, lado, equipoId, actor });
+      if (!res.ok) return { ok: false, mensaje: res.error };
       invalidar(TAGS.partidos);
       return { ok: true, mensaje: "Cruce actualizado." };
     },
@@ -251,7 +305,8 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
       });
       await registrarEventoPartido(db, {
         edicionId,
-        tipo: "INVALIDACION_CASCADA",
+        categoriaId,
+        tipo: "DESCARTE_BORRADOR",
         usuarioId: sesion.id,
         usuario: sesion.usuario,
         motivo: m,
@@ -403,13 +458,10 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
     },
 
     async publicarEliminatoria({ edicionId, categoriaId }) {
-      const res = await db.partido.updateMany({
-        where: { edicionId, categoriaId, fase: "ELIMINATORIA", estadoLlave: "BORRADOR", esVigente: true },
-        data: { estadoLlave: "OFICIAL" },
-      });
-      if (res.count === 0) return { ok: false, mensaje: "No hay borradores de eliminatoria para publicar." };
+      const res = await publicarEliminatoriaService({ edicionId, categoriaId, actor });
+      if (!res.ok) return { ok: false, mensaje: res.error };
       invalidar(TAGS.partidos, TAGS.tabla(edicionId));
-      return { ok: true, mensaje: `Se publicaron ${res.count} partidos de eliminatoria.` };
+      return { ok: true, mensaje: `Se publicaron ${res.publicados} duelos de eliminatoria.` };
     },
 
     async reabrirLlaveEliminatoria({ partidoId, motivo }) {

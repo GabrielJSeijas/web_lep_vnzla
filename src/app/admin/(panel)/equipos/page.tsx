@@ -4,6 +4,7 @@ import { soloLecturaParaMesa } from "@/lib/fase2/ui";
 import { hayPruebas } from "@/server/adapters/panel/almacen-prueba";
 import { equiposDeParada, opcionesParaAsignar } from "@/server/adapters/panel/equipos";
 import { resolverParadaActiva } from "@/server/adapters/panel/parada";
+import { modoFase2 } from "@/server/fase2/implementacion";
 
 export const metadata = { title: "Equipos" };
 
@@ -23,7 +24,7 @@ export default async function Equipos({ searchParams }: PageProps<"/admin/equipo
       opciones={opciones}
       edicionId={edicion.id}
       soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
-      revisionJugadores={hayPruebas()}
+      revisionJugadores={hayPruebas() || modoFase2() === "real"}
       inicial={{ equipoId: Number(un(q.equipoId)) || undefined, filtro: un(q.filtro) }}
     />
   );

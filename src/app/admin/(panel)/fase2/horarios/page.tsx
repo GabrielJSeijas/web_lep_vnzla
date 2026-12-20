@@ -81,6 +81,8 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
           cedula: true,
           categoriaDeclaradaId: true,
           posicion: true,
+          estado: true,
+          notaRechazo: true,
           categoriaDeclarada: { select: { nombre: true } },
         },
         orderBy: { nombre: "asc" },
@@ -99,8 +101,8 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
     categoriaDeclaradaId: j.categoriaDeclaradaId,
     categoriaDeclaradaNombre: j.categoriaDeclarada?.nombre ?? null,
     posicion: j.posicion,
-    // TODO(back): leer Jugador.estado real cuando exista la migración correspondiente.
-    estado: "APROBADO",
+    estado: j.estado,
+    notaRechazo: j.notaRechazo,
   }));
 
   const filtrosIniciales = {

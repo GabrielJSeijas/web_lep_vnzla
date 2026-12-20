@@ -4,7 +4,7 @@ import { nombreEquipo } from "@/lib/formato";
 import type { Resultado } from "@/lib/resultado";
 import { db } from "../../db";
 import { almacenPrueba, hayPruebas, sembrarPendientes } from "./almacen-prueba";
-import { NO_DISPONIBLE, type EstadoJugador, type JugadorEquipoVista } from "./tipos";
+import { type EstadoJugador, type JugadorEquipoVista } from "./tipos";
 
 export type EquipoVista = {
   id: number;
@@ -45,7 +45,6 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
   }
 
   return filas.map((f) => {
-    // TODO(back): Jugador.estado y notaRechazo. Hoy todo jugador guardado cuenta como aprobado.
     const reales: JugadorEquipoVista[] = f.jugadores.map((j) => {
       const sobre = pruebas ? a.sobreReales.get(j.id) : undefined;
       return {
@@ -54,8 +53,8 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
         cedula: j.cedula,
         posicion: j.posicion,
         categoria: j.categoriaDeclarada?.codigo ?? null,
-        estado: sobre?.estado ?? "APROBADO",
-        notaRechazo: sobre?.notaRechazo ?? null,
+        estado: sobre?.estado ?? j.estado,
+        notaRechazo: sobre?.notaRechazo ?? j.notaRechazo ?? null,
         alertas: [],
       };
     });
@@ -84,27 +83,54 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
 
 /** Cantidad de jugadores PENDIENTE en equipos aprobados de la parada (KPI «Jugadores por revisar»). */
 export async function jugadoresPorRevisar(edicionId: number): Promise<number> {
-  if (!hayPruebas()) return 0; // TODO(back): sin Jugador.estado no hay forma de saberlo.
+  if (!hayPruebas()) {
+    return db.jugador.count({
+      where: {
+        estado: "PENDIENTE",
+        equipo: { edicionId, situacion: "APROBADO" },
+      },
+    });
+  }
   return (await equiposDeParada(edicionId)).filter((e) => e.situacion === "APROBADO").reduce((n, e) => n + e.pendientes, 0);
 }
 
 /**
- * Aprobar o rechazar un jugador (pendiente, o ya aprobado con motivo).
- * TODO(back): Jugador.estado (PENDIENTE|APROBADO|RECHAZADO) y notaRechazo String?.
- * En modo real no se simula nada: devuelve un Resultado claro y la interfaz deshabilita el control.
+ * Aprobar o rechazar un jugador en BD real (`Jugador.estado` + `Jugador.notaRechazo`).
+ * Rechazar un jugador que ya estaba `APROBADO` exige motivo obligatorio.
  */
 export async function cambiarEstadoJugador(p: { equipoId: number; jugadorId: number; estado: EstadoJugador; nota: string }): Promise<Resultado> {
-  if (!hayPruebas()) return { ok: false, mensaje: NO_DISPONIBLE };
-  const a = almacenPrueba();
-  const extra = a.extras.find((x) => x.id === p.jugadorId && x.equipoId === p.equipoId);
-  if (extra) {
-    extra.estado = p.estado;
-    extra.notaRechazo = p.estado === "RECHAZADO" ? p.nota.trim() || null : null;
+  if (hayPruebas()) {
+    const a = almacenPrueba();
+    const extra = a.extras.find((x) => x.id === p.jugadorId && x.equipoId === p.equipoId);
+    if (extra) {
+      extra.estado = p.estado;
+      extra.notaRechazo = p.estado === "RECHAZADO" ? p.nota.trim() || null : null;
+      return { ok: true, mensaje: p.estado === "APROBADO" ? "Jugador aprobado." : "Jugador rechazado." };
+    }
+    const existe = await db.jugador.findFirst({ where: { id: p.jugadorId, equipoId: p.equipoId }, select: { id: true } });
+    if (!existe) return { ok: false, mensaje: "No encontramos a ese jugador." };
+    a.sobreReales.set(p.jugadorId, { estado: p.estado, notaRechazo: p.estado === "RECHAZADO" ? p.nota.trim() || null : null });
     return { ok: true, mensaje: p.estado === "APROBADO" ? "Jugador aprobado." : "Jugador rechazado." };
   }
-  const existe = await db.jugador.findFirst({ where: { id: p.jugadorId, equipoId: p.equipoId }, select: { id: true } });
-  if (!existe) return { ok: false, mensaje: "No encontramos a ese jugador." };
-  a.sobreReales.set(p.jugadorId, { estado: p.estado, notaRechazo: p.estado === "RECHAZADO" ? p.nota.trim() || null : null });
+
+  const jugador = await db.jugador.findFirst({
+    where: { id: p.jugadorId, equipoId: p.equipoId },
+    select: { id: true, estado: true },
+  });
+  if (!jugador) return { ok: false, mensaje: "No encontramos a ese jugador." };
+
+  const notaLimpia = p.nota.trim();
+  if (jugador.estado === "APROBADO" && p.estado === "RECHAZADO" && !notaLimpia) {
+    return { ok: false, errores: { motivo: "Escribe el motivo" }, mensaje: "Rechazar a un jugador ya aprobado exige motivo obligatorio." };
+  }
+
+  await db.jugador.update({
+    where: { id: jugador.id },
+    data: {
+      estado: p.estado,
+      notaRechazo: p.estado === "RECHAZADO" ? notaLimpia || null : null,
+    },
+  });
   return { ok: true, mensaje: p.estado === "APROBADO" ? "Jugador aprobado." : "Jugador rechazado." };
 }
 

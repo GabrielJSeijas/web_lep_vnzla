@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { erroresPorCampo, esquemaPreinscripcion, telefonoVE } from "./index";
+import { erroresPorCampo, esquemaMinJugadores, esquemaPreinscripcion, telefonoVE } from "./index";
 
 const base = {
   empresa: "Acme",
@@ -39,5 +39,17 @@ describe("esquemaPreinscripcion", () => {
     expect(erroresPorCampo(r.error!).whatsapp).toBe(
       "Falta tu WhatsApp para poder escribirte",
     );
+  });
+});
+
+describe("esquemaMinJugadores", () => {
+  it("acepta 0 y enteros positivos", () => {
+    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: 0 }).success).toBe(true);
+    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: 4 }).success).toBe(true);
+  });
+
+  it("rechaza negativos y decimales", () => {
+    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: -1 }).success).toBe(false);
+    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: 2.5 }).success).toBe(false);
   });
 });

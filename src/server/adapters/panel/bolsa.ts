@@ -16,12 +16,28 @@ export type PublicacionVista = {
 };
 
 /**
- * Todas las publicaciones de la bolsa, ya clasificadas en pestañas.
- * TODO(back): filtrar por edición (hoy la bolsa se filtra por estado, no por edición) — ver "Recomendaciones de Backend" en el reporte.
+ * Publicaciones de la bolsa, clasificadas en pestañas.
+ * Si se indica `edicionId`, filtra por esa edición con fallback seguro a `estadoId`
+ * para filas históricas que todavía tengan `edicionId = null`.
  */
-export async function publicacionesBolsa(): Promise<PublicacionVista[]> {
+export async function publicacionesBolsa(filtro?: {
+  edicionId?: number;
+  estadoId?: number;
+}): Promise<PublicacionVista[]> {
   const ahora = new Date();
+  const where = filtro?.edicionId
+    ? {
+        OR: [
+          { edicionId: filtro.edicionId },
+          ...(filtro.estadoId ? [{ edicionId: null, estadoId: filtro.estadoId }] : []),
+        ],
+      }
+    : filtro?.estadoId
+      ? { estadoId: filtro.estadoId }
+      : undefined;
+
   const filas = await db.publicacionBolsa.findMany({
+    where,
     orderBy: { creadaEn: "desc" },
     take: 300,
     include: { estado: { select: { nombre: true } }, categoria: { select: { nombre: true } } },

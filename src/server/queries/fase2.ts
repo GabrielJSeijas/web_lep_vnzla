@@ -13,6 +13,21 @@ export const getTableroFase2: ConsultasFase2["getTableroFase2"] = (e, c) => impl
 export const listarBloques: ConsultasFase2["listarBloques"] = (e) => implementacion().consultas.listarBloques(e);
 export const situacionesEdicion: ConsultasFase2["situacionesEdicion"] = () => implementacion().consultas.situacionesEdicion();
 
+/** Devuelve `true` si la edición ya tiene al menos una serie/partido oficial con bloque horario asignado. */
+export async function tieneGrillaOficial(edicionId: number): Promise<boolean> {
+  const encontrado = await db.partido.findFirst({
+    where: {
+      edicionId,
+      esVigente: true,
+      estadoLlave: "OFICIAL",
+      situacion: { not: "ANULADO" },
+      bloqueHorarioId: { not: null },
+    },
+    select: { id: true },
+  });
+  return encontrado !== null;
+}
+
 /** Consulta paginada/filtrable de tickets inmutables (`EventoPartido`) para la UI. */
 export async function getEventosPartido(filtro: FiltroEventosPartido) {
   return listarEventosPartido(filtro);
@@ -48,6 +63,9 @@ export async function getPartidosVigentes(filtro: {
         id: true,
         edicionId: true,
         categoriaId: true,
+        grupo: true,
+        serieId: true,
+        ordenEnSerie: true,
         jornada: true,
         localId: true,
         visitanteId: true,
@@ -63,6 +81,7 @@ export async function getPartidosVigentes(filtro: {
         siguientePartidoId: true,
         slotSiguiente: true,
         bloqueHorarioId: true,
+        estadoConflicto: true,
         situacion: true,
         ganadorId: true,
         local: { select: { id: true, sufijo: true, empresa: { select: { nombre: true, marca: true } } } },
@@ -81,6 +100,10 @@ export async function getPartidosVigentes(filtro: {
         sets: {
           orderBy: { numero: "asc" },
           select: { numero: true, juegosLocal: true, juegosVisitante: true, superTiebreak: true },
+        },
+        alineacion: {
+          orderBy: { id: "asc" },
+          select: { jugadorId: true, lado: true },
         },
       },
     }),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generarCrucesHibrido } from "./cruces";
+import { construirSerieId, expandirCrucesASeries, generarCrucesHibrido } from "./cruces";
 
 const clave = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 
@@ -64,5 +64,26 @@ describe("RF-02 · generarCrucesHibrido", () => {
   it("devuelve vacío si hay menos de 2 equipos o 0 jornadas", () => {
     expect(generarCrucesHibrido([1], 3)).toEqual([]);
     expect(generarCrucesHibrido([1, 2, 3], 0)).toEqual([]);
+  });
+
+  it("expande cada cruce a una serie de 3 duelos con el mismo serieId y ordenEnSerie 1,2,3", () => {
+    const cruces = generarCrucesHibrido([1, 2, 3, 4], 1, { rng: rngDeterminista(5) });
+    const duelos = expandirCrucesASeries(cruces, { edicionId: 10, categoriaId: 2, grupo: "b" });
+    expect(duelos).toHaveLength(cruces.length * 3);
+    for (const c of cruces) {
+      const id = construirSerieId({
+        fase: "GRUPOS",
+        edicionId: 10,
+        categoriaId: 2,
+        etiqueta: "B",
+        jornada: c.jornada,
+        localId: c.localId,
+        visitanteId: c.visitanteId,
+      });
+      const deSerie = duelos.filter((d) => d.serieId === id);
+      expect(deSerie).toHaveLength(3);
+      expect(deSerie.map((d) => d.ordenEnSerie)).toEqual([1, 2, 3]);
+      expect(deSerie.every((d) => d.grupo === "B")).toBe(true);
+    }
   });
 });

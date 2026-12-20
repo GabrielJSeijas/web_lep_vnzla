@@ -1,8 +1,44 @@
 import "server-only";
 import type { RondaEliminatoria, SituacionPartido } from "@prisma/client";
 import { db } from "../db";
+import { construirSerieId } from "./cruces";
 import { registrarEventoPartido } from "./eventos";
 import type { ActorEvento } from "./grupos";
+
+export type ResumenSerieEliminatoria = {
+  victoriasLocal: number;
+  victoriasVisitante: number;
+  ganadorId: number | null;
+  resuelta: boolean;
+  d3Opcional: boolean;
+};
+
+/**
+ * Regla de eliminatorias LEP (5D): toda llave es una serie de 3 duelos (`D1`, `D2`, `D3`),
+ * ignorando `partidosFinal`. Avanza el primero en ganar 2 de 3 (`2–0` vuelve `D3` opcional).
+ */
+export function resumirSerieEliminatoria(
+  duelos: { situacion: SituacionPartido; ganadorId: number | null }[],
+  localId: number,
+  visitanteId: number,
+): ResumenSerieEliminatoria {
+  let victoriasLocal = 0;
+  let victoriasVisitante = 0;
+  for (const d of duelos) {
+    if (d.situacion !== "JUGADO" && d.situacion !== "WO") continue;
+    if (d.ganadorId === localId) victoriasLocal++;
+    else if (d.ganadorId === visitanteId) victoriasVisitante++;
+  }
+  const ganadorId =
+    victoriasLocal >= 2 ? localId : victoriasVisitante >= 2 ? visitanteId : null;
+  return {
+    victoriasLocal,
+    victoriasVisitante,
+    ganadorId,
+    resuelta: ganadorId !== null,
+    d3Opcional: ganadorId !== null,
+  };
+}
 
 export type LlaveSugerida = {
   orden: number;
@@ -58,6 +94,82 @@ export function sugerirLlavesPorRanking(
   };
 }
 
+/**
+ * Sugiere llaves de eliminatoria respetando grupos:
+ * - 1 grupo → ranking general (`sugerirLlavesPorRanking`).
+ * - 2+ grupos → cruces cruzados `A/B` (ej. SEMIFINAL: 1º A vs 2º B, 1º B vs 2º A).
+ */
+export function sugerirLlavesPorGrupos(
+  equiposPorGrupo: { grupo: string; equipoIds: number[] }[],
+  ronda: RondaEliminatoria,
+): { ok: true; llaves: LlaveSugerida[] } | { ok: false; error: string } {
+  const ordenados = [...equiposPorGrupo]
+    .filter((g) => g.equipoIds.length > 0)
+    .sort((a, b) => a.grupo.localeCompare(b.grupo, "es"));
+
+  if (ordenados.length <= 1) {
+    return sugerirLlavesPorRanking(ordenados[0]?.equipoIds ?? [], ronda);
+  }
+
+  const a = ordenados[0].equipoIds;
+  const b = ordenados[1].equipoIds;
+
+  if (ronda === "FINAL") {
+    if (a.length < 1 || b.length < 1) {
+      return sugerirLlavesPorRanking(ordenados.flatMap((g) => g.equipoIds), ronda);
+    }
+    return { ok: true, llaves: [{ orden: 1, localId: a[0], visitanteId: b[0] }] };
+  }
+
+  if (ronda === "SEMIFINAL") {
+    if (ordenados.length >= 4 && ordenados.every((g) => g.equipoIds.length >= 1)) {
+      return {
+        ok: true,
+        llaves: [
+          { orden: 1, localId: ordenados[0].equipoIds[0], visitanteId: ordenados[3].equipoIds[0] },
+          { orden: 2, localId: ordenados[1].equipoIds[0], visitanteId: ordenados[2].equipoIds[0] },
+        ],
+      };
+    }
+    if (ordenados.length === 2 && a.length >= 2 && b.length >= 2) {
+      return {
+        ok: true,
+        llaves: [
+          { orden: 1, localId: a[0], visitanteId: b[1] },
+          { orden: 2, localId: b[0], visitanteId: a[1] },
+        ],
+      };
+    }
+    return sugerirLlavesPorRanking(ordenados.flatMap((g) => g.equipoIds), ronda);
+  }
+
+  // CUARTOS
+  if (ordenados.length >= 4 && ordenados.slice(0, 4).every((g) => g.equipoIds.length >= 2)) {
+    const [gA, gB, gC, gD] = ordenados.slice(0, 4).map((g) => g.equipoIds);
+    return {
+      ok: true,
+      llaves: [
+        { orden: 1, localId: gA[0], visitanteId: gD[1] },
+        { orden: 2, localId: gC[0], visitanteId: gB[1] },
+        { orden: 3, localId: gB[0], visitanteId: gC[1] },
+        { orden: 4, localId: gD[0], visitanteId: gA[1] },
+      ],
+    };
+  }
+  if (ordenados.length === 2 && a.length >= 4 && b.length >= 4) {
+    return {
+      ok: true,
+      llaves: [
+        { orden: 1, localId: a[0], visitanteId: b[3] },
+        { orden: 2, localId: b[1], visitanteId: a[2] },
+        { orden: 3, localId: b[0], visitanteId: a[3] },
+        { orden: 4, localId: a[1], visitanteId: b[2] },
+      ],
+    };
+  }
+  return sugerirLlavesPorRanking(ordenados.flatMap((g) => g.equipoIds), ronda);
+}
+
 /** Valida que ningún equipo esté duplicado ni se enfrente a sí mismo en la misma ronda. */
 export function validarEquiposSinDuplicados(
   llaves: { localId: number; visitanteId: number }[],
@@ -81,44 +193,67 @@ export function validarEquiposSinDuplicados(
 
 /**
  * Abre manualmente un borrador de eliminatoria (`BORRADOR`) por categoría (RF-05 / RF-06).
- * Si no se pasan `llavesPersonalizadas`, calcula la sugerencia por ranking vigente.
+ * Siempre crea series completas de 3 duelos (`D1`, `D2`, `D3`, mismo `serieId`, ignorando `partidosFinal`).
+ * Avanza al ganar 2 de 3 (`2–0`, `D3` opcional).
  */
 export async function generarBorradorEliminatoria(params: {
   edicionId: number;
   categoriaId: number;
   ronda: RondaEliminatoria;
   rankingEquipoIds: number[];
+  equiposPorGrupo?: { grupo: string; equipoIds: number[] }[];
   llavesPersonalizadas?: { localId: number; visitanteId: number }[];
+  duelosPorSerie?: number;
   jornada?: number;
 }) {
   const llaves = params.llavesPersonalizadas
     ? { ok: true as const, llaves: params.llavesPersonalizadas.map((l, i) => ({ orden: i + 1, ...l })) }
-    : sugerirLlavesPorRanking(params.rankingEquipoIds, params.ronda);
+    : params.equiposPorGrupo && params.equiposPorGrupo.length > 0
+      ? sugerirLlavesPorGrupos(params.equiposPorGrupo, params.ronda)
+      : sugerirLlavesPorRanking(params.rankingEquipoIds, params.ronda);
 
   if (!llaves.ok) return llaves;
 
   const validacion = validarEquiposSinDuplicados(llaves.llaves);
   if (!validacion.ok) return validacion;
 
+  const totalDuelos = Math.max(1, params.duelosPorSerie ?? 3);
+  const jornada = params.jornada ?? 1;
+
   const creados = await db.$transaction(async (tx) => {
     const out = [];
     for (const l of llaves.llaves) {
-      const p = await tx.partido.create({
-        data: {
-          edicionId: params.edicionId,
-          categoriaId: params.categoriaId,
-          jornada: params.jornada ?? 1,
-          localId: l.localId,
-          visitanteId: l.visitanteId,
-          fase: "ELIMINATORIA",
-          ronda: params.ronda,
-          esFinal: params.ronda === "FINAL",
-          estadoLlave: "BORRADOR",
-          esVigente: true,
-          versionLlave: 1,
-        },
+      const serieId = construirSerieId({
+        fase: "ELIMINATORIA",
+        edicionId: params.edicionId,
+        categoriaId: params.categoriaId,
+        etiqueta: `${params.ronda}-${l.orden}`,
+        jornada,
+        localId: l.localId,
+        visitanteId: l.visitanteId,
       });
-      out.push(p);
+
+      for (let ordenEnSerie = 1; ordenEnSerie <= totalDuelos; ordenEnSerie++) {
+        const p = await tx.partido.create({
+          data: {
+            edicionId: params.edicionId,
+            categoriaId: params.categoriaId,
+            grupo: "A",
+            serieId,
+            ordenEnSerie,
+            jornada,
+            localId: l.localId,
+            visitanteId: l.visitanteId,
+            fase: "ELIMINATORIA",
+            ronda: params.ronda,
+            esFinal: params.ronda === "FINAL",
+            estadoLlave: "BORRADOR",
+            esVigente: true,
+            versionLlave: 1,
+          },
+        });
+        out.push(p);
+      }
     }
     return out;
   });
@@ -127,28 +262,131 @@ export async function generarBorradorEliminatoria(params: {
 }
 
 /**
+ * Publica de forma transaccional todos los borradores vigentes de eliminatoria
+ * de una categoría, validando que no existan equipos duplicados ni auto-enfrentamientos.
+ */
+export async function publicarEliminatoria(params: {
+  edicionId: number;
+  categoriaId: number;
+  actor: ActorEvento;
+  motivo?: string;
+}) {
+  return db.$transaction(async (tx) => {
+    const borradores = await tx.partido.findMany({
+      where: {
+        edicionId: params.edicionId,
+        categoriaId: params.categoriaId,
+        fase: "ELIMINATORIA",
+        estadoLlave: "BORRADOR",
+        esVigente: true,
+      },
+      orderBy: [{ ronda: "asc" }, { ordenEnSerie: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        serieId: true,
+        ronda: true,
+        localId: true,
+        visitanteId: true,
+        versionLlave: true,
+      },
+    });
+
+    if (borradores.length === 0) {
+      return { ok: false as const, error: "No hay borradores de eliminatoria para publicar." };
+    }
+
+    // Validar unicidad de equipos por ronda tomando una entrada por serie.
+    const porRonda = new Map<string, Map<string, { localId: number; visitanteId: number }>>();
+    for (const b of borradores) {
+      const claveRonda = b.ronda ?? "SIN_RONDA";
+      const claveSerie = b.serieId ?? `p:${b.id}`;
+      const mapa = porRonda.get(claveRonda) ?? new Map();
+      if (!mapa.has(claveSerie)) {
+        mapa.set(claveSerie, { localId: b.localId, visitanteId: b.visitanteId });
+      }
+      porRonda.set(claveRonda, mapa);
+    }
+    for (const [, llavesMap] of porRonda.entries()) {
+      const validacion = validarEquiposSinDuplicados([...llavesMap.values()]);
+      if (!validacion.ok) return validacion;
+    }
+
+    await tx.partido.updateMany({
+      where: { id: { in: borradores.map((b) => b.id) } },
+      data: { estadoLlave: "OFICIAL" },
+    });
+
+    const vistas = new Set<string>();
+    for (const b of borradores) {
+      const claveSerie = b.serieId ?? `p:${b.id}`;
+      if (vistas.has(claveSerie)) continue;
+      vistas.add(claveSerie);
+      await registrarEventoPartido(tx, {
+        edicionId: params.edicionId,
+        categoriaId: params.categoriaId,
+        partidoId: b.id,
+        tipo: "CREACION_CRUCE",
+        version: b.versionLlave,
+        usuarioId: params.actor.id ?? null,
+        usuario: params.actor.usuario,
+        motivo: params.motivo?.trim() || `Publicación oficial de eliminatoria (${b.ronda ?? ""})`.trim(),
+        valorAnterior: { estadoLlave: "BORRADOR" },
+        valorNuevo: {
+          estadoLlave: "OFICIAL",
+          ronda: b.ronda,
+          serieId: b.serieId,
+          localId: b.localId,
+          visitanteId: b.visitanteId,
+        },
+      });
+    }
+
+    return { ok: true as const, publicados: borradores.length };
+  });
+}
+
+/**
  * Cancela/archiva todos los borradores vigentes de una ronda eliminatoria sin borrarlos.
+ * Si se provee `actor`, emite el ticket `DESCARTE_BORRADOR`.
  */
 export async function archivarBorradorEliminatoria(params: {
   edicionId: number;
   categoriaId: number;
   ronda: RondaEliminatoria;
+  actor?: ActorEvento;
+  motivo?: string;
 }) {
-  const res = await db.partido.updateMany({
-    where: {
-      edicionId: params.edicionId,
-      categoriaId: params.categoriaId,
-      fase: "ELIMINATORIA",
-      ronda: params.ronda,
-      estadoLlave: "BORRADOR",
-      esVigente: true,
-    },
-    data: {
-      estadoLlave: "ARCHIVADA",
-      esVigente: false,
-    },
+  return db.$transaction(async (tx) => {
+    const res = await tx.partido.updateMany({
+      where: {
+        edicionId: params.edicionId,
+        categoriaId: params.categoriaId,
+        fase: "ELIMINATORIA",
+        ronda: params.ronda,
+        estadoLlave: "BORRADOR",
+        esVigente: true,
+      },
+      data: {
+        estadoLlave: "ARCHIVADA",
+        esVigente: false,
+      },
+    });
+    if (res.count > 0 && params.actor) {
+      await registrarEventoPartido(tx, {
+        edicionId: params.edicionId,
+        categoriaId: params.categoriaId,
+        partidoId: null,
+        tipo: "DESCARTE_BORRADOR",
+        version: 1,
+        usuarioId: params.actor.id ?? null,
+        usuario: params.actor.usuario,
+        motivo: params.motivo?.trim() || `Borrador de ${params.ronda} descartado`,
+        valorAnterior: { estadoLlave: "BORRADOR" },
+        valorNuevo: { fase: "ELIMINATORIA", ronda: params.ronda, archivados: res.count },
+      });
+    }
+    return { ok: true as const, archivados: res.count };
   });
-  return { ok: true as const, archivados: res.count };
 }
 
 // ───────────────────── RF-07 · DAG, versionado y reapertura ─────────────────────
@@ -205,71 +443,117 @@ export async function reabrirLlaveEliminatoria(params: {
       return { ok: false as const, error: "El partido no existe o ya fue archivado." };
     }
 
-    // Recorrer descendientes en el DAG
-    const cadena = [raiz];
-    let siguienteId = raiz.siguientePartidoId;
-    while (siguienteId !== null) {
-      const hijo = await tx.partido.findUnique({ where: { id: siguienteId } });
+    // Recorrer descendientes en el DAG agrupando todos los duelos por `serieId`.
+    const cadenaNodos: (typeof raiz)[] = [];
+    let nodoActual: typeof raiz | null = raiz;
+    while (nodoActual && nodoActual.esVigente) {
+      cadenaNodos.push(nodoActual);
+      if (nodoActual.siguientePartidoId === null) break;
+      const hijo: typeof raiz | null = await tx.partido.findUnique({ where: { id: nodoActual.siguientePartidoId } });
       if (!hijo || !hijo.esVigente) break;
-      cadena.push(hijo);
-      siguienteId = hijo.siguientePartidoId;
+      nodoActual = hijo;
     }
 
     const nuevaVersion = raiz.versionLlave + 1;
+    const seriesOrdenadas: { duelos: (typeof raiz)[] }[] = [];
+    const todosIdsAArchivar: number[] = [];
 
-    // Archivar cadena vigente
+    for (const nodo of cadenaNodos) {
+      const duelos = nodo.serieId
+        ? await tx.partido.findMany({
+            where: {
+              edicionId: nodo.edicionId,
+              categoriaId: nodo.categoriaId,
+              serieId: nodo.serieId,
+              esVigente: true,
+            },
+            orderBy: [{ ordenEnSerie: "asc" }, { id: "asc" }],
+          })
+        : [nodo];
+      seriesOrdenadas.push({ duelos });
+      for (const d of duelos) todosIdsAArchivar.push(d.id);
+    }
+
+    // Archivar todos los duelos de la cadena vigente
     await tx.partido.updateMany({
-      where: { id: { in: cadena.map((p) => p.id) } },
+      where: { id: { in: todosIdsAArchivar } },
       data: { estadoLlave: "ARCHIVADA", esVigente: false },
     });
 
     // Crear nueva versión limpia de atrás hacia adelante para enlazar `siguientePartidoId`
-    const nuevosPorOriginal = new Map<number, number>();
+    const nuevoD1PorOriginalId = new Map<number, number>();
     const creados = [];
 
-    for (let i = cadena.length - 1; i >= 0; i--) {
-      const orig = cadena[i];
+    for (let i = seriesOrdenadas.length - 1; i >= 0; i--) {
+      const { duelos } = seriesOrdenadas[i];
+      const ref = duelos[0];
       const nuevoSiguienteId =
-        orig.siguientePartidoId !== null
-          ? (nuevosPorOriginal.get(orig.siguientePartidoId) ?? null)
+        ref.siguientePartidoId !== null
+          ? (nuevoD1PorOriginalId.get(ref.siguientePartidoId) ?? null)
           : null;
+      const nuevoSerieId = ref.serieId
+        ? construirSerieId({
+            fase: "ELIMINATORIA",
+            edicionId: ref.edicionId,
+            categoriaId: ref.categoriaId,
+            etiqueta: ref.ronda ?? "LLAVE",
+            jornada: ref.jornada,
+            localId: ref.localId,
+            visitanteId: ref.visitanteId,
+            version: nuevaVersion,
+          })
+        : null;
 
-      const nuevo = await tx.partido.create({
-        data: {
-          edicionId: orig.edicionId,
-          categoriaId: orig.categoriaId,
-          jornada: orig.jornada,
-          localId: orig.localId,
-          visitanteId: orig.visitanteId,
-          esFinal: orig.esFinal,
-          fase: orig.fase,
-          ronda: orig.ronda,
-          versionLlave: nuevaVersion,
-          estadoLlave: "BORRADOR",
-          esVigente: true,
-          siguientePartidoId: nuevoSiguienteId,
-          slotSiguiente: orig.slotSiguiente,
-          situacion: "PROGRAMADO",
-          ganadorId: null,
-        },
-      });
-      nuevosPorOriginal.set(orig.id, nuevo.id);
-      creados.unshift(nuevo);
+      const nuevosDuelos = [];
+      for (const orig of duelos) {
+        const nuevo = await tx.partido.create({
+          data: {
+            edicionId: orig.edicionId,
+            categoriaId: orig.categoriaId,
+            grupo: orig.grupo,
+            serieId: nuevoSerieId,
+            ordenEnSerie: orig.ordenEnSerie,
+            jornada: orig.jornada,
+            localId: orig.localId,
+            visitanteId: orig.visitanteId,
+            esFinal: orig.esFinal,
+            fase: orig.fase,
+            ronda: orig.ronda,
+            versionLlave: nuevaVersion,
+            estadoLlave: "BORRADOR",
+            esVigente: true,
+            siguientePartidoId: nuevoSiguienteId,
+            slotSiguiente: orig.slotSiguiente,
+            situacion: "PROGRAMADO",
+            ganadorId: null,
+          },
+        });
+        nuevosDuelos.push(nuevo);
+        nuevoD1PorOriginalId.set(orig.id, nuevosDuelos[0].id);
+      }
+      creados.unshift(...nuevosDuelos);
 
       await registrarEventoPartido(tx, {
-        edicionId: orig.edicionId,
-        partidoId: orig.id,
+        edicionId: ref.edicionId,
+        categoriaId: ref.categoriaId,
+        partidoId: ref.id,
         tipo: i === 0 ? "REAPERTURA_LLAVE" : "INVALIDACION_CASCADA",
-        version: orig.versionLlave,
+        version: ref.versionLlave,
         usuarioId: params.actor.id ?? null,
         usuario: params.actor.usuario,
         motivo,
-        valorAnterior: { estadoLlave: orig.estadoLlave, esVigente: true, ganadorId: orig.ganadorId },
-        valorNuevo: { estadoLlave: "ARCHIVADA", esVigente: false, reemplazoId: nuevo.id, nuevaVersion },
+        valorAnterior: { estadoLlave: ref.estadoLlave, esVigente: true, ganadorId: ref.ganadorId, serieId: ref.serieId },
+        valorNuevo: {
+          estadoLlave: "ARCHIVADA",
+          esVigente: false,
+          reemplazoId: nuevosDuelos[0].id,
+          nuevaVersion,
+          nuevoSerieId,
+        },
       });
     }
 
-    return { ok: true as const, archivados: cadena.length, nuevaVersion, partidos: creados };
+    return { ok: true as const, archivados: todosIdsAArchivar.length, nuevaVersion, partidos: creados };
   });
 }
 
@@ -318,6 +602,7 @@ export async function restaurarVersionLlave(params: {
 
     await registrarEventoPartido(tx, {
       edicionId: params.edicionId,
+      categoriaId: params.categoriaId,
       partidoId: destino[0].id,
       tipo: "RESTAURACION_VERSION",
       version: params.versionDestino,

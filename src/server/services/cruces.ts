@@ -149,3 +149,56 @@ export function generarCrucesHibrido(
 
   return resultado;
 }
+
+export type DueloSerieGenerado = Cruce & {
+  grupo: string;
+  serieId: string;
+  ordenEnSerie: number;
+};
+
+/** Identificador estable de serie de 3 duelos (D1, D2, D3). */
+export function construirSerieId(params: {
+  fase?: "GRUPOS" | "ELIMINATORIA";
+  edicionId: number;
+  categoriaId: number;
+  etiqueta: string;
+  jornada: number;
+  localId: number;
+  visitanteId: number;
+  version?: number;
+}): string {
+  const prefijo = params.fase === "ELIMINATORIA" ? "e" : "g";
+  const ver = params.version && params.version > 1 ? `:v${params.version}` : "";
+  const etq = params.etiqueta.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "A";
+  return `${prefijo}:${params.edicionId}:${params.categoriaId}:${etq}:j${params.jornada}:${params.localId}-${params.visitanteId}${ver}`;
+}
+
+/** Expande cada cruce a una serie completa de 3 duelos (D1, D2, D3) con el mismo `serieId`. */
+export function expandirCrucesASeries(
+  cruces: Cruce[],
+  meta: { edicionId: number; categoriaId: number; grupo?: string; duelosPorSerie?: number },
+): DueloSerieGenerado[] {
+  const grupo = (meta.grupo?.trim().toUpperCase() || "A");
+  const totalDuelos = Math.max(1, meta.duelosPorSerie ?? 3);
+  const out: DueloSerieGenerado[] = [];
+  for (const c of cruces) {
+    const serieId = construirSerieId({
+      fase: "GRUPOS",
+      edicionId: meta.edicionId,
+      categoriaId: meta.categoriaId,
+      etiqueta: grupo,
+      jornada: c.jornada,
+      localId: c.localId,
+      visitanteId: c.visitanteId,
+    });
+    for (let orden = 1; orden <= totalDuelos; orden++) {
+      out.push({
+        ...c,
+        grupo,
+        serieId,
+        ordenEnSerie: orden,
+      });
+    }
+  }
+  return out;
+}

@@ -57,6 +57,7 @@ function QuickRegisterPlayerModalInner({
     String(categoriaSerieId),
   );
   const [posicion, setPosicion] = useState<PosicionJugador>("INDISTINTO");
+  const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -107,7 +108,7 @@ function QuickRegisterPlayerModalInner({
     nominaExistente,
   ]);
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const nom = nombre.trim();
     const ced = cedula.trim();
@@ -125,18 +126,27 @@ function QuickRegisterPlayerModalInner({
     const catNombre =
       categorias.find((c) => c.id === catId)?.nombre ?? categoriaSerieNombre;
 
-    const nuevo = ejecutarRegistrarJugadorExpress({
-      edicionId,
-      equipoId,
-      nombre: nom,
-      cedula: ced,
-      categoriaDeclaradaId: catId,
-      categoriaDeclaradaNombre: catNombre,
-      posicion,
-      alertaChoque,
-      usuario,
-    });
-    onRegistrado(nuevo);
+    setGuardando(true);
+    try {
+      const res = await ejecutarRegistrarJugadorExpress({
+        edicionId,
+        equipoId,
+        nombre: nom,
+        cedula: ced,
+        categoriaDeclaradaId: catId,
+        categoriaDeclaradaNombre: catNombre,
+        posicion,
+        alertaChoque,
+        usuario,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      onRegistrado(res.jugador);
+    } finally {
+      setGuardando(false);
+    }
   }
 
   return (
@@ -341,13 +351,14 @@ function QuickRegisterPlayerModalInner({
           </button>
           <button
             type="submit"
-            className="h-10 cursor-pointer rounded-[8px] px-4 text-[12px] font-extrabold uppercase tracking-[0.03em] sm:h-9"
+            disabled={guardando}
+            className="h-10 cursor-pointer rounded-[8px] px-4 text-[12px] font-extrabold uppercase tracking-[0.03em] disabled:opacity-60 sm:h-9"
             style={{
               background: "var(--lep-lime, #c4f200)",
               color: "var(--lep-navy, #0f2147)",
             }}
           >
-            Registrar y seleccionar
+            {guardando ? "Registrando…" : "Registrar y seleccionar"}
           </button>
         </div>
       </form>

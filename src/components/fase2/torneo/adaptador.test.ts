@@ -1,233 +1,167 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { BloqueHorario, PartidoFase2, TableroFase2 } from "@/lib/fase2/tipos";
 
-const actionsMock = vi.hoisted(() => ({
+vi.mock("@/server/actions/admin/fase2", () => ({
   archivarBorradorEliminatoriaAction: vi.fn(),
   asignarBloqueYCanchaAction: vi.fn(),
+  descartarBorrador: vi.fn(),
+  descartarGruposBloqueAction: vi.fn(),
   generarBorradorEliminatoriaAction: vi.fn(),
-  generarBorradorGruposAction: vi.fn(),
+  generarBorradorGruposBloqueAction: vi.fn(),
   guardarMarcador: vi.fn(),
-  publicarGruposAction: vi.fn(),
+  planificarGrillaAction: vi.fn(),
+  publicarEliminatoria: vi.fn(),
+  publicarGruposBloqueAction: vi.fn(),
   reabrirLlaveEliminatoriaAction: vi.fn(),
+  reasignarCruceBorradorMismaJornadaAction: vi.fn(),
+  recalcularGruposAfectadosAction: vi.fn(),
+  registrarJugadorExpressAction: vi.fn(),
   restaurarVersionLlaveAction: vi.fn(),
 }));
 
-vi.mock("@/server/actions/admin/fase2", () => actionsMock);
+import { construirSeriesDesdeTablero } from "./adaptador";
 
-import {
-  actualizarOverlayParada,
-  ejecutarAsignarSerie,
-  ejecutarDescartarGruposBloque,
-  ejecutarGenerarGruposBloque,
-  ejecutarGuardarDuelo,
-  ejecutarReabrirLlave,
-  leerOverlayParada,
-  limpiarOverlayParada,
-} from "./adaptador";
-import type { SerieTorneo } from "./tipos";
-
-function crearMockStorage(): Storage {
-  const data = new Map<string, string>();
+function mkPartido(overrides: Partial<PartidoFase2>): PartidoFase2 {
   return {
-    get length() {
-      return data.size;
-    },
-    clear: () => data.clear(),
-    getItem: (k: string) => data.get(k) ?? null,
-    key: (i: number) => [...data.keys()][i] ?? null,
-    removeItem: (k: string) => {
-      data.delete(k);
-    },
-    setItem: (k: string, v: string) => {
-      data.set(k, v);
-    },
+    id: 1,
+    edicionId: 1,
+    categoriaId: 10,
+    grupo: "B",
+    serieId: "g:1:10:B:j1:100-101",
+    ordenEnSerie: 1,
+    fase: "GRUPOS",
+    ronda: null,
+    jornada: 1,
+    versionLlave: 1,
+    estadoLlave: "OFICIAL",
+    esVigente: true,
+    siguientePartidoId: null,
+    slotSiguiente: null,
+    bloqueHorarioId: 50,
+    estadoConflicto: "CONFLICTO_PENDIENTE",
+    excepcionMotivo: null,
+    fecha: new Date("2027-02-23T00:00:00.000Z"),
+    hora: "10:30",
+    cancha: "Cancha 2",
+    situacion: "PROGRAMADO",
+    local: { id: 100, nombre: "Alfa" },
+    visitante: { id: 101, nombre: "Beta" },
+    ganadorId: null,
+    sets: [],
+    jugadoresLocalIds: [],
+    jugadoresVisitanteIds: [],
+    ...overrides,
   };
 }
 
-const makeSerieSintetica = (overrides: Partial<SerieTorneo> = {}): SerieTorneo => ({
-  id: "s-sintetica",
-  edicionId: 1,
-  categoriaId: 10,
-  categoriaNombre: "6.ª",
-  fase: "GRUPOS",
-  grupo: "A",
-  jornada: 1,
-  ronda: null,
-  etiquetaLlave: null,
-  siguienteSerieId: null,
-  slotSiguiente: null,
-  versionLlave: 1,
-  estadoLlave: "OFICIAL",
-  esVigente: true,
-  local: { id: 1, nombre: "Eq 1" },
-  visitante: { id: 2, nombre: "Eq 2" },
-  bloqueHorarioId: 10,
-  fecha: "2027-02-27",
-  horaInicio: "10:30",
-  horaFin: "14:00",
-  cancha: "Cancha 1",
-  duelos: [
+describe("adaptador · proyección real desde PostgreSQL (sin sessionStorage)", () => {
+  const bloques: BloqueHorario[] = [
     {
-      id: -101,
-      orden: 1,
-      horaEstimada: "10:30",
-      situacion: "PROGRAMADO",
-      ganadorId: null,
-      sets: [],
-      jugadoresLocalIds: [],
-      jugadoresVisitanteIds: [],
-    },
-    {
-      id: -102,
-      orden: 2,
-      horaEstimada: "11:40",
-      situacion: "PROGRAMADO",
-      ganadorId: null,
-      sets: [],
-      jugadoresLocalIds: [],
-      jugadoresVisitanteIds: [],
-    },
-    {
-      id: -103,
-      orden: 3,
-      horaEstimada: "12:50",
-      situacion: "PROGRAMADO",
-      ganadorId: null,
-      sets: [],
-      jugadoresLocalIds: [],
-      jugadoresVisitanteIds: [],
-    },
-  ],
-  estadoConflicto: "NINGUNO",
-  ...overrides,
-});
-
-describe("adaptador · aislamiento por edicionId, descarte y resguardo IDs sintéticos", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    const sessionStorage = crearMockStorage();
-    vi.stubGlobal("window", { sessionStorage });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("aísla completamente el overlay de sessionStorage entre edicionId=1 y edicionId=2", () => {
-    actualizarOverlayParada(1, (prev) => ({
-      ...prev,
-      tickets: [
-        {
-          id: "t1",
-          edicionId: 1,
-          categoriaId: 10,
-          serieId: null,
-          tipo: "CREACION_CRUCE",
-          mensaje: "Solo parada 1",
-          motivo: "Prueba",
-          creadoEn: new Date().toISOString(),
-          usuario: "admin",
-        },
-      ],
-    }));
-
-    const ov1 = leerOverlayParada(1);
-    const ov2 = leerOverlayParada(2);
-    expect(ov1.tickets).toHaveLength(1);
-    expect(ov2.tickets).toHaveLength(0);
-
-    limpiarOverlayParada(1);
-    expect(leerOverlayParada(1).tickets).toHaveLength(0);
-    expect(leerOverlayParada(2).edicionId).toBe(2);
-  });
-
-  it("persiste categoriasDescartadas al descartar borrador y las limpia al generar uno nuevo", async () => {
-    actionsMock.generarBorradorGruposAction.mockResolvedValue({
-      ok: true,
-      mensaje: "Borrador creado",
-    });
-
-    const desc = await ejecutarDescartarGruposBloque({
+      id: 50,
       edicionId: 1,
-      categoriaIds: [10, 20],
-      motivo: "Rehacer sorteo",
-      usuario: "admin",
-    });
-    expect(desc.ok).toBe(true);
-    expect(leerOverlayParada(1).categoriasDescartadas).toEqual([10, 20]);
-    expect(leerOverlayParada(2).categoriasDescartadas).toEqual([]);
-
-    const gen = await ejecutarGenerarGruposBloque({
-      edicionId: 1,
-      configuraciones: [
-        {
-          categoriaId: 10,
-          categoriaNombre: "6.ª",
-          incluir: true,
-          equiposAprobados: 4,
-          numGrupos: 1,
-          jornadas: 3,
-        },
-      ],
-      equiposPorCategoria: {
-        10: [
-          { id: 1, nombre: "A" },
-          { id: 2, nombre: "B" },
-          { id: 3, nombre: "C" },
-          { id: 4, nombre: "D" },
-        ],
-      },
-      usuario: "admin",
-    });
-    expect(gen.ok).toBe(true);
-    // Solo se limpia la categoría regenerada (10); 20 sigue descartada.
-    expect(leerOverlayParada(1).categoriasDescartadas).toEqual([20]);
-  });
-
-  it("nunca envía IDs sintéticos negativos (< 0) a las Server Actions reales", async () => {
-    const serie = makeSerieSintetica();
-
-    const rDuelo = await ejecutarGuardarDuelo({
-      edicionId: 1,
-      serie,
-      duelo: serie.duelos[1], // id = -102
-      situacion: "JUGADO",
-      sets: [
-        { local: 6, visitante: 4 },
-        { local: 6, visitante: 3 },
-      ],
-      ganadorId: 1,
-      jugadoresLocalIds: [],
-      jugadoresVisitanteIds: [],
-      sinAlineacion: true,
-      usuario: "admin",
-    });
-    expect(rDuelo.ok).toBe(true);
-    expect(actionsMock.guardarMarcador).not.toHaveBeenCalled();
-
-    const rAsig = await ejecutarAsignarSerie({
-      edicionId: 1,
-      serie,
-      bloqueHorarioId: 10,
-      fecha: "2027-02-27",
+      sedeId: 1,
+      sedeNombre: "La Marina",
+      jornada: 1,
+      fecha: new Date("2027-02-23T00:00:00.000Z"),
       horaInicio: "10:30",
       horaFin: "14:00",
-      cancha: "Cancha 2",
-      tieneConflicto: false,
-      usuario: "admin",
-    });
-    expect(rAsig.ok).toBe(true);
-    expect(actionsMock.asignarBloqueYCanchaAction).not.toHaveBeenCalled();
+      partidosPorBloque: 4,
+      orden: 1,
+    },
+  ];
 
-    const rReabrir = await ejecutarReabrirLlave({
+  it("agrupa D1/D2/D3 por serieId real conservando grupo, alineaciones y conflicto", () => {
+    const tablero: TableroFase2 = {
+      situacionEdicion: "EN_JUEGO",
+      categoria: { id: 10, nombre: "6.ª" },
+      equipos: [
+        { id: 100, nombre: "Alfa", grupo: "B" },
+        { id: 101, nombre: "Beta", grupo: "B" },
+      ],
+      partidos: [
+        mkPartido({
+          id: 11,
+          ordenEnSerie: 1,
+          hora: "10:30",
+          situacion: "JUGADO",
+          ganadorId: 100,
+          sets: [
+            { local: 6, visitante: 4 },
+            { local: 6, visitante: 3 },
+          ],
+          jugadoresLocalIds: [1, 2],
+          jugadoresVisitanteIds: [3, 4],
+        }),
+        mkPartido({ id: 12, ordenEnSerie: 2, hora: "11:40" }),
+        mkPartido({ id: 13, ordenEnSerie: 3, hora: "12:50" }),
+      ],
+      versiones: [],
+    };
+
+    const series = construirSeriesDesdeTablero({ edicionId: 1, tablero, bloques });
+    expect(series).toHaveLength(1);
+    expect(series[0].id).toBe("g:1:10:B:j1:100-101");
+    expect(series[0].grupo).toBe("B");
+    expect(series[0].estadoConflicto).toBe("CONFLICTO_PENDIENTE");
+    expect(series[0].duelos.map((d) => d.id)).toEqual([11, 12, 13]);
+    expect(series[0].duelos.every((d) => d.id > 0)).toBe(true);
+    expect(series[0].duelos[0].jugadoresLocalIds).toEqual([1, 2]);
+    expect(series[0].duelos[0].sinAlineacion).toBe(false);
+  });
+
+  it("enlaza siguienteSerieId y filtra por versionEliminatoria en 5D", () => {
+    const tablero: TableroFase2 = {
+      situacionEdicion: "EN_JUEGO",
+      categoria: { id: 10, nombre: "6.ª" },
+      equipos: [
+        { id: 1, nombre: "A" },
+        { id: 2, nombre: "B" },
+      ],
+      partidos: [
+        mkPartido({
+          id: 201,
+          fase: "ELIMINATORIA",
+          ronda: "SEMIFINAL",
+          serieId: "e:1:10:SF1:j1:1-2",
+          siguientePartidoId: 301,
+          slotSiguiente: "LOCAL",
+          versionLlave: 2,
+          esVigente: true,
+        }),
+        mkPartido({
+          id: 301,
+          fase: "ELIMINATORIA",
+          ronda: "FINAL",
+          serieId: "e:1:10:FINAL:j2:1-2",
+          versionLlave: 2,
+          esVigente: true,
+        }),
+        mkPartido({
+          id: 101,
+          fase: "ELIMINATORIA",
+          ronda: "FINAL",
+          serieId: "e:1:10:FINAL:j2:1-2:v1",
+          versionLlave: 1,
+          estadoLlave: "ARCHIVADA",
+          esVigente: false,
+        }),
+      ],
+      versiones: [],
+    };
+
+    const vigentes = construirSeriesDesdeTablero({ edicionId: 1, tablero, bloques });
+    expect(vigentes).toHaveLength(2);
+    expect(vigentes.find((s) => s.ronda === "SEMIFINAL")?.siguienteSerieId).toBe(
+      "e:1:10:FINAL:j2:1-2",
+    );
+
+    const v1 = construirSeriesDesdeTablero({
       edicionId: 1,
-      categoriaId: 10,
-      serieId: serie.id,
-      partidoD1Id: -101,
-      motivo: "Prueba cascada sintética",
-      seriesNuevas: [serie],
-      usuario: "admin",
+      tablero,
+      bloques,
+      versionEliminatoria: 1,
     });
-    expect(rReabrir.ok).toBe(true);
-    expect(actionsMock.reabrirLlaveEliminatoriaAction).not.toHaveBeenCalled();
+    expect(v1).toHaveLength(1);
+    expect(v1[0].estadoLlave).toBe("ARCHIVADA");
   });
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { guardarVisibilidad } from "@/server/actions/admin/configuracion";
+import { guardarMinJugadoresParaAprobar, guardarVisibilidad } from "@/server/actions/admin/configuracion";
 import { BOTON_LIMA, INPUT } from "../preinscripciones/piezas";
 import { useToast } from "../ToastProvider";
 import { useUnsavedChanges } from "../UnsavedChangesProvider";
@@ -11,7 +11,6 @@ const RADIO = "flex min-h-13 items-start gap-3 rounded-lg border border-[var(--l
 
 /**
  * Visibilidad pública y mínimo de jugadores. El botón solo se habilita si hay cambios.
- * TODO(back): ConfiguracionWeb.minJugadoresParaAprobar Int @default(0) — ver "Recomendaciones de Backend" en el reporte.
  */
 export function FormConfiguracion({ publicos, minimoGuardado, minimoDisponible, ultimoCambio }: { publicos: boolean; minimoGuardado: number; minimoDisponible: boolean; ultimoCambio: string | null }) {
   const [visibilidad, setVisibilidad] = useState(publicos ? "publico" : "privado");
@@ -34,13 +33,20 @@ export function FormConfiguracion({ publicos, minimoGuardado, minimoDisponible, 
   function guardar() {
     if (minimoInvalido || minimo === "") return toast.error("El mínimo es un número entero desde 0.");
     empezar(async () => {
+      let guardado = false;
       if (cambioVisibilidad) {
         const fd = new FormData();
         fd.set("visibilidad", visibilidad);
         const r = await guardarVisibilidad(null, fd);
         if (!r.ok) return toast.error(r.mensaje ?? "No pudimos guardar la visibilidad.");
-        toast.ok(r.mensaje ?? "Guardado.");
+        guardado = true;
       }
+      if (cambioMinimo) {
+        const rMin = await guardarMinJugadoresParaAprobar(Number(minimo));
+        if (!rMin.ok) return toast.error(rMin.mensaje ?? "No pudimos guardar el mínimo de jugadores.");
+        guardado = true;
+      }
+      if (guardado) toast.ok("Configuración guardada.");
       router.refresh();
     });
   }

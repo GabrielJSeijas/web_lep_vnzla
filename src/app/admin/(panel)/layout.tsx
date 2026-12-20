@@ -5,9 +5,11 @@ import type { FaseParada, ParadaResumen } from "@/components/admin/SelectorParad
 import { ToastProvider } from "@/components/admin/ToastProvider";
 import { UnsavedChangesProvider } from "@/components/admin/UnsavedChangesProvider";
 import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
+import { jugadoresPorRevisar } from "@/server/adapters/panel/equipos";
 import { requirePanel } from "@/server/auth/guardas";
 import { db } from "@/server/db";
 import { listarEdiciones } from "@/server/queries/admin/panel";
+import { tieneGrillaOficial as consultarTieneGrillaOficial } from "@/server/queries/fase2";
 
 function mapearFase(situacion: string): FaseParada {
   if (situacion === "EN_JUEGO") return "EN_JUEGO";
@@ -62,37 +64,32 @@ async function PanelLayoutContenido({
     : null;
 
   let bolsaPorRevisar = 0;
+  let jugadoresPendientes = 0;
   let tieneGrillaOficial = false;
 
   if (edicionActiva) {
-    const [bolsaCount, partidosProgramados] = await Promise.all([
-      // TODO(back): confirmar si PublicacionBolsa debe filtrarse por edicionId en lugar de estadoId
+    const [bolsaCount, grillaOficial, pendientesCount] = await Promise.all([
       db.publicacionBolsa.count({
         where: {
           aprobada: false,
           caducaEn: { gt: new Date() },
-          estadoId: edicionActiva.estadoId,
+          OR: [
+            { edicionId: edicionActiva.id },
+            { edicionId: null, estadoId: edicionActiva.estadoId },
+          ],
         },
       }),
-      // TODO(back): exponer flag directo tieneGrillaOficial por edición en queries/fase2.ts
-      db.partido.count({
-        where: {
-          edicionId: edicionActiva.id,
-          esVigente: true,
-          situacion: { not: "ANULADO" },
-          bloqueHorarioId: { not: null },
-        },
-      }),
+      consultarTieneGrillaOficial(edicionActiva.id),
+      jugadoresPorRevisar(edicionActiva.id),
     ]);
     bolsaPorRevisar = bolsaCount;
-    tieneGrillaOficial = partidosProgramados > 0;
+    tieneGrillaOficial = grillaOficial;
+    jugadoresPendientes = pendientesCount;
   }
 
-  // TODO(back): cuando exista Jugador.estado (PENDIENTE/APROBADO/RECHAZADO),
-  // calcular aquí los jugadores PENDIENTE en equipos aprobados de la parada activa.
   const badges = {
     preinscripcionesNuevas: edicionActiva?._count.preinscripciones ?? 0,
-    jugadoresPendientes: 0,
+    jugadoresPendientes,
     bolsaPorRevisar,
   };
 

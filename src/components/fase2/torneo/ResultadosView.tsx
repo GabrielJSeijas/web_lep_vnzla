@@ -2,24 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { IconoAlerta, IconoTorneo } from "@/components/admin/Iconos";
 import { EmptyState } from "@/components/admin/ui";
 import { rutaGrilla, rutaGrupos } from "@/lib/admin/rutas";
 import type { BloqueHorario, TableroFase2 } from "@/lib/fase2/tipos";
-import {
-  construirSeriesDesdeTablero,
-  leerOverlayParada,
-  overlayVacio,
-} from "./adaptador";
 import { StandingsTable } from "./StandingsTable";
 import { TorneoTabs } from "./TorneoTabs";
-import type { FilaTablaExplicada, OverlayParada, SerieTorneo } from "./tipos";
-import {
-  calcularTablaExplicada,
-  extraerPartidosDeSeries,
-  obtenerCorteClasificacion,
-} from "./utilidades";
+import type { FilaTablaExplicada } from "./tipos";
+import { obtenerCorteClasificacion } from "./utilidades";
+
+export interface TablaGrupoOficial {
+  letra: string;
+  titulo: string;
+  filas: FilaTablaExplicada[];
+  sinPartidos: boolean;
+}
 
 export interface ResultadosViewProps {
   edicionId: number;
@@ -28,32 +26,22 @@ export interface ResultadosViewProps {
   tableros: TableroFase2[];
   bloquesIniciales: BloqueHorario[];
   retiradosIds: number[];
+  tablasOficialesPorCat?: Record<number, TablaGrupoOficial[]>;
   catInicial: string;
   grpInicial: string;
   vistaInicial: "grupo" | "todos";
-}
-
-interface GrupoTablaCalculado {
-  letra: string;
-  titulo: string;
-  filas: FilaTablaExplicada[];
-  sinPartidos: boolean;
 }
 
 export function ResultadosView({
   edicionId,
   categorias,
   tableros,
-  bloquesIniciales,
-  retiradosIds,
+  tablasOficialesPorCat = {},
   catInicial,
   grpInicial,
   vistaInicial,
 }: ResultadosViewProps) {
   const router = useRouter();
-  const [overlay, setOverlay] = useState<OverlayParada>(() => overlayVacio(edicionId));
-  const [hidratado, setHidratado] = useState(false);
-
   const [catActivaId, setCatActivaId] = useState<number>(() => {
     const parsed = Number(catInicial);
     if (parsed && categorias.some((c) => c.id === parsed)) return parsed;
@@ -63,19 +51,12 @@ export function ResultadosView({
   const [grupoActivo, setGrupoActivo] = useState<string>(grpInicial || "A");
   const [modoMovil, setModoMovil] = useState<"resumen" | "completa">("resumen");
 
-  useEffect(() => {
-    setOverlay(leerOverlayParada(edicionId));
-    setHidratado(true);
-  }, [edicionId]);
-
-  const retiradosSet = useMemo(() => new Set(retiradosIds), [retiradosIds]);
-
   const tablerosPorCat = useMemo(
     () => new Map(tableros.map((t) => [t.categoria.id, t])),
     [tableros],
   );
 
-  // Construye tablas por categoría desde datos reales + overlay por edicionId
+  // Consume las tablas oficiales calculadas en servidor con standings.ts (única fuente de verdad).
   const resumenPorCategoria = useMemo(() => {
     const mapa = new Map<
       number,
@@ -83,14 +64,29 @@ export function ResultadosView({
         catId: number;
         catNombre: string;
         estado: "SIN_GRUPOS" | "BORRADOR" | "OFICIAL";
-        grupos: GrupoTablaCalculado[];
+        grupos: TablaGrupoOficial[];
         corteTop: number;
       }
     >();
 
     for (const cat of categorias) {
+      const gruposOficiales = tablasOficialesPorCat[cat.id];
+      if (gruposOficiales && gruposOficiales.length > 0) {
+        mapa.set(cat.id, {
+          catId: cat.id,
+          catNombre: cat.nombre,
+          estado: "OFICIAL",
+          grupos: gruposOficiales,
+          corteTop: obtenerCorteClasificacion(gruposOficiales.length),
+        });
+        continue;
+      }
+
       const tablero = tablerosPorCat.get(cat.id);
-      if (!tablero) {
+      const partidosGrp = (tablero?.partidos ?? []).filter(
+        (p) => p.fase === "GRUPOS" && p.esVigente,
+      );
+      if (partidosGrp.length === 0) {
         mapa.set(cat.id, {
           catId: cat.id,
           catNombre: cat.nombre,
@@ -98,29 +94,7 @@ export function ResultadosView({
           grupos: [],
           corteTop: 4,
         });
-        continue;
-      }
-
-      const seriesCat: SerieTorneo[] = construirSeriesDesdeTablero({
-        edicionId,
-        tablero,
-        bloques: bloquesIniciales,
-        overlay,
-      }).filter((s) => s.fase === "GRUPOS" && s.esVigente);
-
-      if (seriesCat.length === 0) {
-        mapa.set(cat.id, {
-          catId: cat.id,
-          catNombre: cat.nombre,
-          estado: "SIN_GRUPOS",
-          grupos: [],
-          corteTop: 4,
-        });
-        continue;
-      }
-
-      const oficiales = seriesCat.filter((s) => s.estadoLlave === "OFICIAL");
-      if (oficiales.length === 0) {
+      } else {
         mapa.set(cat.id, {
           catId: cat.id,
           catNombre: cat.nombre,
@@ -128,67 +102,11 @@ export function ResultadosView({
           grupos: [],
           corteTop: 4,
         });
-        continue;
       }
-
-      const ovGrp = overlay.gruposPorCategoria[cat.id];
-      const letras =
-        ovGrp && ovGrp.grupos.length > 0
-          ? ovGrp.grupos.map((g) => g.letra)
-          : [...new Set(oficiales.map((s) => s.grupo ?? "A"))].sort();
-
-      const nombrePorId = new Map(tablero.equipos.map((e) => [e.id, e.nombre]));
-      const corteTop = obtenerCorteClasificacion(letras.length);
-
-      const grupos: GrupoTablaCalculado[] = letras.map((letra) => {
-        const seriesGrp = oficiales.filter((s) => (s.grupo ?? "A") === letra);
-        const idsGrupo = new Set<number>(
-          ovGrp?.grupos.find((g) => g.letra === letra)?.equipoIds ?? [],
-        );
-        for (const s of seriesGrp) {
-          if (s.local) idsGrupo.add(s.local.id);
-          if (s.visitante) idsGrupo.add(s.visitante.id);
-        }
-        const equiposGrupo =
-          idsGrupo.size > 0
-            ? [...idsGrupo].map((id) => ({
-                id,
-                nombre: nombrePorId.get(id) ?? `Equipo ${id}`,
-                grupo: letra,
-                retirado: retiradosSet.has(id),
-              }))
-            : tablero.equipos.map((e) => ({
-                id: e.id,
-                nombre: e.nombre,
-                grupo: letra,
-                retirado: retiradosSet.has(e.id),
-              }));
-
-        const filas = calcularTablaExplicada(
-          equiposGrupo,
-          extraerPartidosDeSeries(seriesGrp),
-        );
-        const sinPartidos = filas.every((f) => f.pj === 0);
-
-        return {
-          letra,
-          titulo: `Grupo ${letra} · ${cat.nombre}`,
-          filas,
-          sinPartidos,
-        };
-      });
-
-      mapa.set(cat.id, {
-        catId: cat.id,
-        catNombre: cat.nombre,
-        estado: "OFICIAL",
-        grupos,
-        corteTop,
-      });
     }
 
     return mapa;
-  }, [bloquesIniciales, categorias, edicionId, overlay, retiradosSet, tablerosPorCat]);
+  }, [categorias, tablasOficialesPorCat, tablerosPorCat]);
 
   const catInfo = resumenPorCategoria.get(catActivaId);
   const grupos = catInfo?.grupos ?? [];
@@ -196,17 +114,6 @@ export function ResultadosView({
     ? grupoActivo
     : grupos[0]?.letra ?? "A";
   const hayMultiGrupos = grupos.length > 1;
-
-  if (!hidratado) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <TorneoTabs activa="tablas" edicionId={edicionId} />
-        <div className="p-6">
-          <div className="h-64 animate-pulse rounded-[14px] bg-[#e2e8f0]" />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-1 flex-col">

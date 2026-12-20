@@ -67,3 +67,70 @@ export function validarMarcador(sets: SetMarcador[]): ValidacionMarcador {
     setsVisitante: visitante + (g === "visitante" ? 1 : 0),
   };
 }
+
+export type AlineacionDueloExistente = {
+  partidoId: number;
+  ordenEnSerie: number;
+  jugadoresIds: number[];
+};
+
+export type ResultadoValidacionAlineacion =
+  | { ok: true; sinAlineacion: boolean }
+  | { ok: false; error: string; jugadorConflictoId?: number; dueloConflictoOrden?: number };
+
+/**
+ * Valida la alineación 2+2 de un duelo y aplica la regla dura LEP:
+ * ningún jugador puede disputar 2 partidos distintos dentro de la misma serie (`serieId`).
+ * - En W.O., la alineación es opcional (si viene vacía, no marca falta).
+ * - En duelo normal, la alineación es recomendada: si faltan jugadores devuelve `sinAlineacion: true` sin bloquear.
+ */
+export function validarAlineacionSerie(params: {
+  partidoId: number;
+  ordenEnSerie: number;
+  jugadoresLocalIds: number[];
+  jugadoresVisitanteIds: number[];
+  duelosPrevios: AlineacionDueloExistente[];
+  esWO?: boolean;
+}): ResultadoValidacionAlineacion {
+  const local = params.jugadoresLocalIds.filter((id) => Number.isInteger(id) && id > 0);
+  const vis = params.jugadoresVisitanteIds.filter((id) => Number.isInteger(id) && id > 0);
+
+  if (local.length > 2) {
+    return { ok: false, error: "Cada pareja local admite como máximo 2 jugadores." };
+  }
+  if (vis.length > 2) {
+    return { ok: false, error: "Cada pareja visitante admite como máximo 2 jugadores." };
+  }
+
+  const enEsteDuelo = new Set<number>();
+  for (const id of [...local, ...vis]) {
+    if (enEsteDuelo.has(id)) {
+      return {
+        ok: false,
+        error: "Un mismo jugador no puede aparecer dos veces en el mismo partido.",
+        jugadorConflictoId: id,
+        dueloConflictoOrden: params.ordenEnSerie,
+      };
+    }
+    enEsteDuelo.add(id);
+  }
+
+  for (const previo of params.duelosPrevios) {
+    if (previo.partidoId === params.partidoId || previo.ordenEnSerie === params.ordenEnSerie) {
+      continue;
+    }
+    for (const id of previo.jugadoresIds) {
+      if (enEsteDuelo.has(id)) {
+        return {
+          ok: false,
+          error: `Un jugador de la alineación ya está registrado en D${previo.ordenEnSerie} de esta serie.`,
+          jugadorConflictoId: id,
+          dueloConflictoOrden: previo.ordenEnSerie,
+        };
+      }
+    }
+  }
+
+  const sinAlineacion = !params.esWO && (local.length < 2 || vis.length < 2);
+  return { ok: true, sinAlineacion };
+}

@@ -4,6 +4,7 @@ import { db } from "../db";
 
 export type NuevoEventoPartido = {
   edicionId: number;
+  categoriaId?: number | null;
   partidoId?: number | null;
   tipo: TipoEventoPartido;
   version?: number;
@@ -27,6 +28,7 @@ export async function registrarEventoPartido(
   return cliente.eventoPartido.create({
     data: {
       edicionId: evento.edicionId,
+      categoriaId: evento.categoriaId ?? null,
       partidoId: evento.partidoId ?? null,
       tipo: evento.tipo,
       version: evento.version ?? 1,
@@ -41,6 +43,7 @@ export async function registrarEventoPartido(
 
 export type FiltroEventosPartido = {
   edicionId: number;
+  categoriaId?: number;
   partidoId?: number;
   tipo?: TipoEventoPartido;
   page?: number;
@@ -53,6 +56,7 @@ export async function listarEventosPartido(filtro: FiltroEventosPartido) {
   const pageSize = Math.min(100, Math.max(1, filtro.pageSize ?? 25));
   const where: Prisma.EventoPartidoWhereInput = {
     edicionId: filtro.edicionId,
+    ...(filtro.categoriaId !== undefined ? { categoriaId: filtro.categoriaId } : {}),
     ...(filtro.partidoId !== undefined ? { partidoId: filtro.partidoId } : {}),
     ...(filtro.tipo ? { tipo: filtro.tipo } : {}),
   };
