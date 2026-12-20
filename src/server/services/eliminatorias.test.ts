@@ -1,6 +1,26 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const elimTxMock = vi.hoisted(() => ({
+  partido: {
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
+    updateMany: vi.fn(),
+    create: vi.fn(),
+  },
+  eventoPartido: {
+    create: vi.fn(),
+  },
+}));
+
+vi.mock("../db", () => ({
+  db: {
+    $transaction: vi.fn((fn: (tx: typeof elimTxMock) => unknown) => fn(elimTxMock)),
+  },
+}));
+
 import {
   evaluarEdicionResultadoDAG,
+  reabrirLlaveEliminatoria,
   resumirSerieEliminatoria,
   sugerirLlavesPorGrupos,
   sugerirLlavesPorRanking,
@@ -112,5 +132,109 @@ describe("RF-07 · Reglas puras del DAG de eliminatorias", () => {
       { orden: 1, localId: 11, visitanteId: 22 },
       { orden: 2, localId: 21, visitanteId: 12 },
     ]);
+  });
+
+  it("sugiere cruces cruzados A/B en CUARTOS y FINAL, y fallback a ranking con 1 grupo", () => {
+    const final2 = sugerirLlavesPorGrupos(
+      [
+        { grupo: "A", equipoIds: [11, 12] },
+        { grupo: "B", equipoIds: [21, 22] },
+      ],
+      "FINAL",
+    );
+    expect(final2).toEqual({ ok: true, llaves: [{ orden: 1, localId: 11, visitanteId: 21 }] });
+
+    const cuartos2 = sugerirLlavesPorGrupos(
+      [
+        { grupo: "A", equipoIds: [1, 2, 3, 4] },
+        { grupo: "B", equipoIds: [5, 6, 7, 8] },
+      ],
+      "CUARTOS",
+    );
+    expect(cuartos2).toEqual({
+      ok: true,
+      llaves: [
+        { orden: 1, localId: 1, visitanteId: 8 },
+        { orden: 2, localId: 6, visitanteId: 3 },
+        { orden: 3, localId: 5, visitanteId: 4 },
+        { orden: 4, localId: 2, visitanteId: 7 },
+      ],
+    });
+
+    const unGrupo = sugerirLlavesPorGrupos([{ grupo: "A", equipoIds: [10, 20, 30, 40] }], "SEMIFINAL");
+    expect(unGrupo).toEqual({
+      ok: true,
+      llaves: [
+        { orden: 1, localId: 10, visitanteId: 40 },
+        { orden: 2, localId: 20, visitanteId: 30 },
+      ],
+    });
+  });
+});
+
+describe("RF-07 · reabrirLlaveEliminatoria en cascada por serieId", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("rechaza reapertura sin motivo obligatorio", async () => {
+    const res = await reabrirLlaveEliminatoria({
+      partidoId: 101,
+      actor: { id: 1, usuario: "admin" },
+      motivo: "   ",
+    });
+    expect(res.ok).toBe(false);
+    expect(elimTxMock.partido.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("archiva todos los duelos por serieId en la cadena DAG y crea v+1 enlazada", async () => {
+    const sfD1 = {
+      id: 101, edicionId: 1, categoriaId: 2, grupo: "A", serieId: "SF-1", ordenEnSerie: 1, jornada: 1,
+      localId: 10, visitanteId: 20, esFinal: false, fase: "ELIMINATORIA", ronda: "SEMIFINAL",
+      versionLlave: 1, estadoLlave: "OFICIAL", esVigente: true, siguientePartidoId: 201,
+      slotSiguiente: "LOCAL", situacion: "JUGADO", ganadorId: 10,
+    };
+    const sfD2 = { ...sfD1, id: 102, ordenEnSerie: 2 };
+    const finalD1 = {
+      ...sfD1, id: 201, serieId: "FINAL-1", esFinal: true, ronda: "FINAL",
+      localId: 10, visitanteId: 30, siguientePartidoId: null, slotSiguiente: null, ganadorId: 10,
+    };
+    const finalD2 = { ...finalD1, id: 202, ordenEnSerie: 2 };
+
+    elimTxMock.partido.findUnique.mockImplementation(async ({ where }: { where: { id: number } }) => {
+      if (where.id === 101) return sfD1;
+      if (where.id === 201) return finalD1;
+      return null;
+    });
+    elimTxMock.partido.findMany.mockImplementation(async ({ where }: { where: { serieId?: string } }) => {
+      if (where.serieId === "SF-1") return [sfD1, sfD2];
+      if (where.serieId === "FINAL-1") return [finalD1, finalD2];
+      return [];
+    });
+    let nextId = 500;
+    elimTxMock.partido.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: nextId++,
+      ...data,
+    }));
+    elimTxMock.eventoPartido.create.mockResolvedValue({ id: 1 });
+
+    const res = await reabrirLlaveEliminatoria({
+      partidoId: 101,
+      actor: { id: 1, usuario: "admin" },
+      motivo: "Error de carga en D2 de semifinal",
+    });
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.archivados).toBe(4);
+    expect(res.nuevaVersion).toBe(2);
+    expect(elimTxMock.partido.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: [101, 102, 201, 202] } },
+      data: { estadoLlave: "ARCHIVADA", esVigente: false },
+    });
+    const tipos = elimTxMock.eventoPartido.create.mock.calls.map(
+      (c) => (c[0] as { data: { tipo: string } }).data.tipo,
+    );
+    expect(tipos).toEqual(["INVALIDACION_CASCADA", "REAPERTURA_LLAVE"]);
   });
 });

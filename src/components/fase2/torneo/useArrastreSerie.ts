@@ -39,27 +39,34 @@ export function useArrastreSerie(options: UseArrastreSerieOptions = {}) {
     pointerPosRef.current = null;
   }, []);
 
-  const ejecutarAutoScroll = useCallback(() => {
-    const pos = pointerPosRef.current;
-    if (!pos || !dragIdRef.current) {
-      rafRef.current = null;
-      return;
-    }
+  const iniciarAutoScroll = useCallback(() => {
+    if (rafRef.current !== null) return;
+    const paso = () => {
+      const pos = pointerPosRef.current;
+      if (!pos || !dragIdRef.current) {
+        rafRef.current = null;
+        return;
+      }
 
-    const cont = scrollContainerRef?.current;
-    if (cont) {
-      const rect = cont.getBoundingClientRect();
-      if (pos.y < rect.top + EDGE_THRESHOLD_PX) cont.scrollTop -= SCROLL_STEP_PX;
-      else if (pos.y > rect.bottom - EDGE_THRESHOLD_PX) cont.scrollTop += SCROLL_STEP_PX;
-      if (pos.x < rect.left + EDGE_THRESHOLD_PX) cont.scrollLeft -= SCROLL_STEP_PX;
-      else if (pos.x > rect.right - EDGE_THRESHOLD_PX) cont.scrollLeft += SCROLL_STEP_PX;
-    } else {
-      const vh = window.innerHeight;
-      if (pos.y < EDGE_THRESHOLD_PX) window.scrollBy(0, -SCROLL_STEP_PX);
-      else if (pos.y > vh - EDGE_THRESHOLD_PX) window.scrollBy(0, SCROLL_STEP_PX);
-    }
+      const cont = scrollContainerRef?.current;
+      if (cont) {
+        const rect = cont.getBoundingClientRect();
+        let dy = 0;
+        let dx = 0;
+        if (pos.y < rect.top + EDGE_THRESHOLD_PX) dy = -SCROLL_STEP_PX;
+        else if (pos.y > rect.bottom - EDGE_THRESHOLD_PX) dy = SCROLL_STEP_PX;
+        if (pos.x < rect.left + EDGE_THRESHOLD_PX) dx = -SCROLL_STEP_PX;
+        else if (pos.x > rect.right - EDGE_THRESHOLD_PX) dx = SCROLL_STEP_PX;
+        if (dx !== 0 || dy !== 0) cont.scrollBy(dx, dy);
+      } else {
+        const vh = window.innerHeight;
+        if (pos.y < EDGE_THRESHOLD_PX) window.scrollBy(0, -SCROLL_STEP_PX);
+        else if (pos.y > vh - EDGE_THRESHOLD_PX) window.scrollBy(0, SCROLL_STEP_PX);
+      }
 
-    rafRef.current = window.requestAnimationFrame(ejecutarAutoScroll);
+      rafRef.current = window.requestAnimationFrame(paso);
+    };
+    rafRef.current = window.requestAnimationFrame(paso);
   }, [scrollContainerRef]);
 
   useEffect(() => {
@@ -83,17 +90,15 @@ export function useArrastreSerie(options: UseArrastreSerieOptions = {}) {
           setArrastrandoId(itemId);
           e.dataTransfer.effectAllowed = "move";
           e.dataTransfer.setData("text/plain", itemId);
-          if (rafRef.current === null) {
-            pointerPosRef.current = { x: e.clientX, y: e.clientY };
-            rafRef.current = window.requestAnimationFrame(ejecutarAutoScroll);
-          }
+          pointerPosRef.current = { x: e.clientX, y: e.clientY };
+          iniciarAutoScroll();
         },
         onDragEnd: () => {
           limpiar();
         },
       };
     },
-    [deshabilitado, ejecutarAutoScroll, limpiar],
+    [deshabilitado, iniciarAutoScroll, limpiar],
   );
 
   const obtenerPropsDestino = useCallback(

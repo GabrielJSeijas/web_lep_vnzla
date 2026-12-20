@@ -449,7 +449,14 @@ export async function reasignarCruceBorrador(params: {
   });
 }
 
-export const reasignarCruceBorradorMismaJornadaAction = reasignarCruceBorrador;
+export async function reasignarCruceBorradorMismaJornadaAction(params: {
+  partidoId: number;
+  lado: "LOCAL" | "VISITANTE";
+  equipoId: number;
+  jornadaEsperada?: number;
+}) {
+  return reasignarCruceBorrador(params);
+}
 
 export async function publicarGruposAction(params: {
   edicionId: number;
@@ -560,8 +567,9 @@ export async function descartarBorrador(params: {
   });
 }
 
-export const descartarGruposBloqueAction = (params: { edicionId: number; motivo: string }) =>
-  descartarBorrador({ edicionId: params.edicionId, fase: "GRUPOS", motivo: params.motivo });
+export async function descartarGruposBloqueAction(params: { edicionId: number; motivo: string }) {
+  return descartarBorrador({ edicionId: params.edicionId, fase: "GRUPOS", motivo: params.motivo });
+}
 
 export async function guardarBloqueHorario(entrada: {
   id?: number;

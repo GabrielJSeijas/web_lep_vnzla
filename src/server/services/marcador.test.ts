@@ -69,6 +69,23 @@ describe("validarAlineacionSerie", () => {
     expect(r.dueloConflictoOrden).toBe(1);
   });
 
+  it("bloquea repetir un jugador visitante entre D1 y D3", () => {
+    const r = validarAlineacionSerie({
+      partidoId: 3,
+      ordenEnSerie: 3,
+      jugadoresLocalIds: [14, 15],
+      jugadoresVisitanteIds: [21, 24],
+      duelosPrevios: [
+        { partidoId: 1, ordenEnSerie: 1, jugadoresIds: [10, 11, 20, 21] },
+        { partidoId: 2, ordenEnSerie: 2, jugadoresIds: [12, 13, 22, 23] },
+      ],
+    });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.jugadorConflictoId).toBe(21);
+    expect(r.dueloConflictoOrden).toBe(1);
+  });
+
   it("bloquea duplicar un jugador en el mismo duelo o pasar de 2 por lado", () => {
     expect(
       validarAlineacionSerie({

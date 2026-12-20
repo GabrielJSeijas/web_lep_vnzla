@@ -95,8 +95,23 @@ export function GrillaView({
   // Modales y selección
   const [modalHorarios, setModalHorarios] = useState(false);
   const [generandoGrilla, setGenerandoGrilla] = useState(false);
-  const [serieSelId, setSerieSelId] = useState<string | null>(
-    filtrosIniciales.serieId || null,
+  const [serieSelId, setSerieSelId] = useState<string | null>(() => {
+    if (filtrosIniciales.serieId) return filtrosIniciales.serieId;
+    if (filtrosIniciales.partidoId) {
+      const pid = Number(filtrosIniciales.partidoId);
+      for (const tablero of tableros) {
+        const match = construirSeriesDesdeTablero({
+          edicionId,
+          tablero,
+          bloques: bloquesIniciales,
+        }).find((s) => s.duelos.some((d) => d.id === pid));
+        if (match) return match.id;
+      }
+    }
+    return null;
+  });
+  const [autoConflictoAbierto, setAutoConflictoAbierto] = useState<boolean>(
+    Boolean(filtrosIniciales.conflictos),
   );
   const [serieMoviendoToque, setSerieMoviendoToque] = useState<SerieTorneo | null>(null);
   const [idxConflictoSalto, setIdxConflictoSalto] = useState(0);
@@ -212,25 +227,9 @@ export function GrillaView({
     [conflictosMap, seriesOficiales],
   );
 
-  // Abrir serie desde ?partidoId= o ?serieId= o ?conflictos=1
-  useEffect(() => {
-    if (filtrosIniciales.partidoId && !serieSelId) {
-      const pid = Number(filtrosIniciales.partidoId);
-      const match = seriesOficiales.find((s) => s.duelos.some((d) => d.id === pid));
-      if (match) setSerieSelId(match.id);
-    } else if (filtrosIniciales.conflictos && !serieSelId && seriesConConflicto[0]) {
-      setSerieSelId(seriesConConflicto[0].id);
-    } else if (filtrosIniciales.sinUbicar) {
-      setBandejaAbierta(true);
-    }
-  }, [
-    filtrosIniciales.conflictos,
-    filtrosIniciales.partidoId,
-    filtrosIniciales.sinUbicar,
-    serieSelId,
-    seriesConConflicto,
-    seriesOficiales,
-  ]);
+  // Resolver serie abierta (manual o ?conflictos=1 inicial) sin setState en effect
+  const serieSelIdEfectiva =
+    serieSelId ?? (autoConflictoAbierto ? (seriesConConflicto[0]?.id ?? null) : null);
 
   // Bandeja "Series sin ubicar"
   const seriesSinUbicar = useMemo(
@@ -250,8 +249,8 @@ export function GrillaView({
   }, [nominaGlobal]);
 
   const serieSeleccionada = useMemo(
-    () => seriesOficiales.find((s) => s.id === serieSelId) ?? null,
-    [serieSelId, seriesOficiales],
+    () => seriesOficiales.find((s) => s.id === serieSelIdEfectiva) ?? null,
+    [serieSelIdEfectiva, seriesOficiales],
   );
 
   const gruposDisponibles = useMemo(
@@ -796,7 +795,7 @@ export function GrillaView({
                       key={s.id}
                       serie={s}
                       variante="tray"
-                      seleccionada={serieSelId === s.id}
+                      seleccionada={serieSelIdEfectiva === s.id}
                       soloLectura={soloLectura}
                       arrastrando={drag.arrastrandoId === s.id}
                       dragHandleProps={drag.obtenerPropsArrastre(s.id)}
@@ -980,7 +979,7 @@ export function GrillaView({
                                         <SerieCard
                                           key={s.id}
                                           serie={s}
-                                          seleccionada={serieSelId === s.id}
+                                          seleccionada={serieSelIdEfectiva === s.id}
                                           atenuada={atenuada}
                                           tieneConflicto={tieneConflicto}
                                           arrastrando={drag.arrastrandoId === s.id}
@@ -1034,7 +1033,10 @@ export function GrillaView({
                 usuario={usuario}
                 soloLectura={soloLectura}
                 onIniciarReubicacion={(s) => setSerieMoviendoToque(s)}
-                onCerrar={() => setSerieSelId(null)}
+                onCerrar={() => {
+                  setSerieSelId(null);
+                  setAutoConflictoAbierto(false);
+                }}
                 onActualizado={refrescar}
                 onJugadorExpressCreado={refrescar}
               />

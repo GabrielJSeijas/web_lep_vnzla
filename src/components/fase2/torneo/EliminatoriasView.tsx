@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { IconoCerrar, IconoHistorial } from "@/components/admin/Iconos";
 import { useToast } from "@/components/admin/ToastProvider";
@@ -337,17 +337,13 @@ export function EliminatoriasView({
     [todasSeriesParada],
   );
 
-  // Abrir llave desde ?llaveId=
-  useEffect(() => {
-    if (!llaveInicial) return;
-    const match = seriesVersionVisible.find(
-      (s) => s.id === llaveInicial || s.duelos.some((d) => String(d.id) === llaveInicial),
-    );
-    if (match) setLlaveSelId(match.id);
-  }, [llaveInicial, seriesVersionVisible]);
-
   const serieSeleccionada = useMemo(
-    () => seriesVersionVisible.find((s) => s.id === llaveSelId) ?? null,
+    () =>
+      llaveSelId
+        ? (seriesVersionVisible.find(
+            (s) => s.id === llaveSelId || s.duelos.some((d) => String(d.id) === llaveSelId),
+          ) ?? null)
+        : null,
     [llaveSelId, seriesVersionVisible],
   );
 
