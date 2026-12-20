@@ -34,6 +34,7 @@
   --lep-danger-bg: #fef2f2;
   --lep-danger-border: #f5c2c2;
   --lep-toast-offset-bottom: 0px;
+  --lep-toast-offset-right: 0px;
 }
 
 @utility lep-tabular {

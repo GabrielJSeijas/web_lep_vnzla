@@ -15,7 +15,23 @@ function mapearFase(situacion: string): FaseParada {
   return "PRE_TORNEO";
 }
 
-export default async function PanelLayout({
+export default function PanelLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <ToastProvider>
+      <UnsavedChangesProvider>
+        <Suspense fallback={<div className="min-h-dvh bg-[#f5f7fa]" />}>
+          <PanelLayoutContenido>{children}</PanelLayoutContenido>
+        </Suspense>
+      </UnsavedChangesProvider>
+    </ToastProvider>
+  );
+}
+
+async function PanelLayoutContenido({
   children,
 }: {
   children: ReactNode;
@@ -81,21 +97,15 @@ export default async function PanelLayout({
   };
 
   return (
-    <ToastProvider>
-      <UnsavedChangesProvider>
-        <Suspense fallback={<div className="min-h-dvh bg-[#f5f7fa]" />}>
-          <AdminShell
-            usuario={sesion.usuario}
-            rol={sesion.rol === "ADMIN" ? "ADMIN" : "MESA_TECNICA"}
-            paradas={paradas}
-            paradaActiva={paradaActiva}
-            badges={badges}
-            tieneGrillaOficial={tieneGrillaOficial}
-          >
-            {children}
-          </AdminShell>
-        </Suspense>
-      </UnsavedChangesProvider>
-    </ToastProvider>
+    <AdminShell
+      usuario={sesion.usuario}
+      rol={sesion.rol === "ADMIN" ? "ADMIN" : "MESA_TECNICA"}
+      paradas={paradas}
+      paradaActiva={paradaActiva}
+      badges={badges}
+      tieneGrillaOficial={tieneGrillaOficial}
+    >
+      {children}
+    </AdminShell>
   );
 }
