@@ -1,36 +1,99 @@
-import Link from "next/link";
-import { Etiqueta, Tarjeta, Titulo, Vacio } from "@/components/admin/ui";
-import { nombreEquipo } from "@/lib/formato";
+import { cookies } from "next/headers";
+import { EmptyState, Titulo } from "@/components/admin/ui";
+import { ResultadosView } from "@/components/fase2/torneo/ResultadosView";
+import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
+import type { TableroFase2 } from "@/lib/fase2/tipos";
 import { requirePanel } from "@/server/auth/guardas";
-import { partidosDeHoy } from "@/server/queries/admin/panel";
+import {
+  listarCategorias,
+  listarEdiciones,
+  listarEquipos,
+} from "@/server/queries/admin/panel";
+import { getTableroFase2, listarBloques, modoFase2 } from "@/server/queries/fase2";
 
-export const metadata = { title: "Resultados de hoy" };
+export const metadata = { title: "Torneo · Tablas de posiciones" };
 
-/** Pensada para el teléfono: toca el partido, escribe los juegos, guarda. */
-export default async function ResultadosHoy() {
+function strParam(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
+}
+
+export default async function ResultadosHoy({
+  searchParams,
+}: PageProps<"/admin/resultados">) {
   await requirePanel();
-  const partidos = await partidosDeHoy();
+  const modo = modoFase2();
+
+  if (modo === "no-disponible") {
+    return (
+      <>
+        <Titulo>Torneo · Tablas de posiciones</Titulo>
+        <EmptyState
+          titulo="Módulo de Torneo no disponible"
+          descripcion="Esta sección se activa cuando se integre el entorno de Fase 2."
+        />
+      </>
+    );
+  }
+
+  const [q, ediciones, categorias, jar] = await Promise.all([
+    searchParams,
+    listarEdiciones(),
+    listarCategorias(),
+    cookies(),
+  ]);
+
+  const uno = (v: string | string[] | undefined) =>
+    Number(Array.isArray(v) ? v[0] : v) || undefined;
+  const cookieEdicion = Number(jar.get(COOKIE_PARADA_ACTIVA)?.value) || undefined;
+  const edicionCandidata = uno(q.edicion) ?? cookieEdicion;
+  const edicion =
+    ediciones.find((e) => e.id === edicionCandidata) ??
+    ediciones.find((e) => e.situacion === "EN_JUEGO") ??
+    ediciones[0];
+
+  if (!edicion || categorias.length === 0) {
+    return (
+      <>
+        <Titulo>Torneo · Tablas de posiciones</Titulo>
+        <EmptyState
+          titulo="Sin ediciones o categorías"
+          descripcion="Crea primero una parada y habilita sus categorías."
+        />
+      </>
+    );
+  }
+
+  const [tablerosRaw, bloques, equiposEdicion] = await Promise.all([
+    Promise.all(categorias.map((cat) => getTableroFase2(edicion.id, cat.id))),
+    listarBloques(edicion.id),
+    listarEquipos(edicion.id).catch(() => []),
+  ]);
+
+  const tableros = tablerosRaw.filter((t): t is TableroFase2 => t !== null);
+  const retiradosIds = equiposEdicion
+    .filter((e) => e.situacion === "RETIRADO")
+    .map((e) => e.id);
+
+  const catInicial = strParam(q.cat) || strParam(q.categoria);
+  const grpInicial = strParam(q.grp);
+  const vistaParam = strParam(q.vista);
+  const vistaInicial: "grupo" | "todos" =
+    vistaParam === "todos" ? "todos" : "grupo";
+
   return (
-    <>
-      <Titulo sub="Toca un partido para cargar el resultado.">Partidos de hoy</Titulo>
-      {partidos.length === 0 ? (
-        <Vacio>Hoy no hay partidos programados. Programa algunos en <Link href="/admin/partidos" className="font-bold text-real underline">Partidos</Link>.</Vacio>
-      ) : (
-        <div className="grid gap-3">
-          {partidos.map((p) => (
-            <Link key={p.id} href={`/admin/partidos/${p.id}`}>
-              <Tarjeta className="flex min-h-20 items-center justify-between gap-3">
-                <div>
-                  <p className="text-lg font-extrabold text-marino">{nombreEquipo(p.local)} vs {nombreEquipo(p.visitante)}</p>
-                  <p className="text-sm">{p.hora} · {p.cancha} · {p.categoria.nombre}</p>
-                  {p.sets.length > 0 && <p className="font-bold">{p.sets.map((s) => `${s.juegosLocal}-${s.juegosVisitante}`).join("  ")}</p>}
-                </div>
-                <Etiqueta tono={p.situacion === "PROGRAMADO" ? "gris" : "lima"}>{p.situacion === "PROGRAMADO" ? "Cargar" : p.situacion === "WO" ? "W.O." : "Jugado"}</Etiqueta>
-              </Tarjeta>
-            </Link>
-          ))}
-        </div>
-      )}
-    </>
+    <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-58px)] flex-col sm:-mx-7 sm:-my-6">
+      <ResultadosView
+        key={edicion.id}
+        edicionId={edicion.id}
+        edicionNombre={edicion.ciudad}
+        categorias={categorias}
+        tableros={tableros}
+        bloquesIniciales={bloques}
+        retiradosIds={retiradosIds}
+        catInicial={catInicial}
+        grpInicial={grpInicial}
+        vistaInicial={vistaInicial}
+      />
+    </div>
   );
 }
