@@ -1,105 +1,126 @@
-import { Subtitulo, Tarjeta, Titulo, Vacio } from "@/components/admin/ui";
+import { cookies } from "next/headers";
+import { EmptyState, Titulo } from "@/components/admin/ui";
+import { EliminatoriasView } from "@/components/fase2/torneo/EliminatoriasView";
+import type { JugadorNomina } from "@/components/fase2/torneo/tipos";
+import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
+import type { TableroFase2 } from "@/lib/fase2/tipos";
+import { soloLecturaParaMesa } from "@/lib/fase2/ui";
+import { requirePanel } from "@/server/auth/guardas";
+import { db } from "@/server/db";
 import {
-  DescartarBorrador, GenerarEliminatoria, MarcadorLlave, PublicarEliminatoria, ReabrirLlave, ReasignarCruce, RestaurarVersion,
-} from "@/components/fase2/Controles";
-import { AvisoDatosDePrueba, AvisoSoloLectura, EncabezadoFase2, EtiquetaLlave, NoDisponible, TarjetaCruce } from "@/components/fase2/Visuales";
-import { ETIQUETA_RONDA, fechaHoraVE } from "@/lib/fase2/ui";
-import type { RondaEliminatoria } from "@/lib/fase2/tipos";
-import { contextoFase2 } from "../contexto";
+  listarCategorias,
+  listarEdiciones,
+  listarSedes,
+} from "@/server/queries/admin/panel";
+import { getTableroFase2, listarBloques, modoFase2 } from "@/server/queries/fase2";
 
-export const metadata = { title: "Fase 2 · Eliminatorias" };
+export const metadata = { title: "Torneo · Eliminatorias" };
 
-const RONDAS: RondaEliminatoria[] = ["CUARTOS", "SEMIFINAL", "FINAL"];
+function strParam(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
+}
 
-export default async function EliminatoriasFase2({ searchParams }: PageProps<"/admin/fase2/eliminatorias">) {
-  const c = await contextoFase2(await searchParams);
-  if (c.modo === "no-disponible") return <><Titulo>Fase 2 · Eliminatorias</Titulo><NoDisponible /></>;
-  if ("vacio" in c) return <><Titulo>Fase 2 · Eliminatorias</Titulo><Vacio>No hay ediciones o categorías para mostrar.</Vacio></>;
-  const { edicionId, categoriaId, tablero, soloLectura } = c;
+export default async function EliminatoriasFase2({
+  searchParams,
+}: PageProps<"/admin/fase2/eliminatorias">) {
+  const sesion = await requirePanel();
+  const modo = modoFase2();
 
-  const elim = tablero.partidos.filter((p) => p.fase === "ELIMINATORIA");
-  const vigentes = elim.filter((p) => p.esVigente);
-  const archivados = elim.filter((p) => !p.esVigente);
-  const estado = vigentes[0]?.estadoLlave;
-  const porRonda = Map.groupBy(vigentes, (p) => p.ronda!);
+  if (modo === "no-disponible") {
+    return (
+      <>
+        <Titulo>Torneo · Eliminatorias</Titulo>
+        <EmptyState
+          titulo="Módulo de Torneo no disponible"
+          descripcion="Esta sección se activa cuando se integre el entorno de Fase 2."
+        />
+      </>
+    );
+  }
+
+  const [q, ediciones, categorias, sedes, jar] = await Promise.all([
+    searchParams,
+    listarEdiciones(),
+    listarCategorias(),
+    listarSedes(),
+    cookies(),
+  ]);
+
+  const uno = (v: string | string[] | undefined) =>
+    Number(Array.isArray(v) ? v[0] : v) || undefined;
+  const cookieEdicion = Number(jar.get(COOKIE_PARADA_ACTIVA)?.value) || undefined;
+  const edicionCandidata = uno(q.edicion) ?? cookieEdicion;
+  const edicion =
+    ediciones.find((e) => e.id === edicionCandidata) ??
+    ediciones.find((e) => e.situacion === "EN_JUEGO") ??
+    ediciones[0];
+
+  if (!edicion || categorias.length === 0) {
+    return (
+      <>
+        <Titulo>Torneo · Eliminatorias</Titulo>
+        <EmptyState
+          titulo="Sin ediciones o categorías"
+          descripcion="Crea primero una parada y habilita sus categorías."
+        />
+      </>
+    );
+  }
+
+  const [tablerosRaw, bloques, jugadoresDb] = await Promise.all([
+    Promise.all(categorias.map((cat) => getTableroFase2(edicion.id, cat.id))),
+    listarBloques(edicion.id),
+    db.jugador
+      .findMany({
+        where: { equipo: { edicionId: edicion.id } },
+        select: {
+          id: true,
+          equipoId: true,
+          nombre: true,
+          cedula: true,
+          categoriaDeclaradaId: true,
+          posicion: true,
+          categoriaDeclarada: { select: { nombre: true } },
+        },
+        orderBy: { nombre: "asc" },
+      })
+      .catch(() => []),
+  ]);
+
+  const tableros = tablerosRaw.filter((t): t is TableroFase2 => t !== null);
+  const sede = sedes.find((s) => s.id === edicion.sedeId) ?? sedes[0] ?? null;
+
+  const nominaBD: JugadorNomina[] = jugadoresDb.map((j) => ({
+    id: j.id,
+    equipoId: j.equipoId,
+    nombre: j.nombre,
+    cedula: j.cedula,
+    categoriaDeclaradaId: j.categoriaDeclaradaId,
+    categoriaDeclaradaNombre: j.categoriaDeclarada?.nombre ?? null,
+    posicion: j.posicion,
+    // TODO(back): leer Jugador.estado real cuando exista la migración correspondiente.
+    estado: "APROBADO",
+  }));
+
+  const catInicial = strParam(q.cat) || strParam(q.categoria);
+  const llaveInicial = strParam(q.llaveId);
 
   return (
-    <>
-      <Titulo sub="Abre las eliminatorias cuando quieras, ajusta los cruces sugeridos y publícalos. Si hay que corregir, se reabre y se conserva todo.">Fase 2 · Eliminatorias</Titulo>
-      <AvisoDatosDePrueba />
-      <EncabezadoFase2 ruta="eliminatorias" edicionId={edicionId} categoriaId={categoriaId} ediciones={c.ediciones} categorias={c.categorias} situacion={tablero.situacionEdicion} />
-      {soloLectura && <AvisoSoloLectura />}
-
-      {!vigentes.length ? (
-        <Tarjeta>
-          <Subtitulo>Todavía no hay eliminatorias</Subtitulo>
-          {!soloLectura && <GenerarEliminatoria edicionId={edicionId} categoriaId={categoriaId} />}
-        </Tarjeta>
-      ) : (
-        <>
-          <Tarjeta className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <EtiquetaLlave estado={estado!} />
-              <span className="text-sm font-semibold">Versión {Math.max(...vigentes.map((p) => p.versionLlave))} de la llave</span>
-            </div>
-            {!soloLectura && estado === "BORRADOR" && (
-              <div className="flex flex-wrap items-start gap-3">
-                <PublicarEliminatoria edicionId={edicionId} categoriaId={categoriaId} />
-                <DescartarBorrador edicionId={edicionId} categoriaId={categoriaId} fase="ELIMINATORIA" />
-              </div>
-            )}
-          </Tarjeta>
-
-          <div className="grid gap-6 lg:grid-cols-3">
-            {RONDAS.filter((r) => porRonda.has(r)).map((r) => (
-              <section key={r}>
-                <h2 className="mb-3 text-lg font-extrabold text-marino">{ETIQUETA_RONDA[r]}</h2>
-                <div className="grid gap-3">
-                  {porRonda.get(r)!.sort((a, b) => a.id - b.id).map((p) => (
-                    <TarjetaCruce key={p.id} p={p}>
-                      {!soloLectura && p.estadoLlave === "BORRADOR" && p.local && p.visitante && <ReasignarCruce partido={p} equipos={tablero.equipos} />}
-                      {!soloLectura && p.estadoLlave === "OFICIAL" && p.local && p.visitante && (
-                        <details className="text-sm">
-                          <summary className="inline-block min-h-11 cursor-pointer py-3 font-bold text-real underline underline-offset-2">
-                            {p.situacion === "JUGADO" ? "Corregir marcador" : "Cargar marcador"}
-                          </summary>
-                          <div className="mt-2"><MarcadorLlave partido={p} /></div>
-                        </details>
-                      )}
-                      {!soloLectura && p.estadoLlave === "OFICIAL" && p.situacion === "JUGADO" && <ReabrirLlave partido={p} />}
-                    </TarjetaCruce>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </>
-      )}
-
-      {tablero.versiones.length > 0 && (
-        <Tarjeta className="mt-8">
-          <Subtitulo>Versiones de la llave</Subtitulo>
-          <ul className="grid gap-3">
-            {tablero.versiones.map((v) => (
-              <li key={v.version} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-gris p-3 text-sm">
-                <span className="flex flex-wrap items-center gap-3">
-                  <b>Versión {v.version}</b>
-                  <EtiquetaLlave estado={v.vigente ? "OFICIAL" : "ARCHIVADA"} />
-                  <span>{v.vigente ? "Vigente" : "Archivada"} · creada el {fechaHoraVE(v.creadaEn)}</span>
-                </span>
-                {!soloLectura && !v.vigente && <RestaurarVersion edicionId={edicionId} categoriaId={categoriaId} version={v.version} />}
-              </li>
-            ))}
-          </ul>
-        </Tarjeta>
-      )}
-
-      {archivados.length > 0 && (
-        <details className="mt-6">
-          <summary className="min-h-11 cursor-pointer py-3 font-bold text-real underline underline-offset-2">Partidos archivados ({archivados.length}): no se borra nada</summary>
-          <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">{archivados.map((p) => <TarjetaCruce key={p.id} p={p} />)}</div>
-        </details>
-      )}
-    </>
+    <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-52px)] flex-col sm:-mx-7 sm:-my-6">
+      <EliminatoriasView
+        key={edicion.id}
+        edicionId={edicion.id}
+        edicionNombre={edicion.ciudad}
+        canchasSedeDefault={sede?.canchas && sede.canchas > 0 ? sede.canchas : 4}
+        usuario={sesion.usuario}
+        soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
+        categorias={categorias}
+        tableros={tableros}
+        bloquesIniciales={bloques}
+        nominaInicial={nominaBD}
+        catInicial={catInicial}
+        llaveInicial={llaveInicial}
+      />
+    </div>
   );
 }
