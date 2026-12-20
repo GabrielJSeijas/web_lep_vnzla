@@ -1,70 +1,87 @@
-import { Subtitulo, Tarjeta, Titulo, Vacio } from "@/components/admin/ui";
-import { DescartarBorrador, GenerarGrupos, PublicarGrupos, ReasignarCruce } from "@/components/fase2/Controles";
-import { AvisoDatosDePrueba, AvisoSoloLectura, EncabezadoFase2, EtiquetaLlave, NoDisponible, TarjetaCruce } from "@/components/fase2/Visuales";
-import { contextoFase2 } from "../contexto";
+import { cookies } from "next/headers";
+import { EmptyState, Titulo } from "@/components/admin/ui";
+import { GruposView } from "@/components/fase2/torneo/GruposView";
+import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
+import type { TableroFase2 } from "@/lib/fase2/tipos";
+import { soloLecturaParaMesa } from "@/lib/fase2/ui";
+import { requirePanel } from "@/server/auth/guardas";
+import { listarCategorias, listarEdiciones } from "@/server/queries/admin/panel";
+import { getTableroFase2, modoFase2 } from "@/server/queries/fase2";
 
-export const metadata = { title: "Fase 2 · Grupos" };
+export const metadata = { title: "Torneo · Grupos y cruces" };
 
-export default async function GruposFase2({ searchParams }: PageProps<"/admin/fase2/grupos">) {
-  const c = await contextoFase2(await searchParams);
-  if (c.modo === "no-disponible") return <><Titulo>Fase 2 · Grupos</Titulo><NoDisponible /></>;
-  if ("vacio" in c) return <><Titulo>Fase 2 · Grupos</Titulo><Vacio>No hay ediciones o categorías para mostrar.</Vacio></>;
-  const { edicionId, categoriaId, tablero, soloLectura } = c;
+export default async function GruposFase2({
+  searchParams,
+}: PageProps<"/admin/fase2/grupos">) {
+  const sesion = await requirePanel();
+  const modo = modoFase2();
 
-  const grupos = tablero.partidos.filter((p) => p.fase === "GRUPOS");
-  const vigentes = grupos.filter((p) => p.esVigente);
-  const archivados = grupos.filter((p) => !p.esVigente);
-  const estado = vigentes[0]?.estadoLlave;
-  const porJornada = Map.groupBy(vigentes, (p) => p.jornada);
+  if (modo === "no-disponible") {
+    return (
+      <>
+        <Titulo>Torneo · Grupos y cruces</Titulo>
+        <EmptyState
+          titulo="Módulo de Torneo no disponible"
+          descripcion="Esta sección se activa cuando se integre el entorno de Fase 2."
+        />
+      </>
+    );
+  }
+
+  const [q, ediciones, categorias, jar] = await Promise.all([
+    searchParams,
+    listarEdiciones(),
+    listarCategorias(),
+    cookies(),
+  ]);
+
+  const uno = (v: string | string[] | undefined) =>
+    Number(Array.isArray(v) ? v[0] : v) || undefined;
+  const cookieEdicion = Number(jar.get(COOKIE_PARADA_ACTIVA)?.value) || undefined;
+  const edicionCandidata = uno(q.edicion) ?? cookieEdicion;
+  const edicion =
+    ediciones.find((e) => e.id === edicionCandidata) ??
+    ediciones.find((e) => e.situacion === "EN_JUEGO") ??
+    ediciones[0];
+
+  if (!edicion || categorias.length === 0) {
+    return (
+      <>
+        <Titulo>Torneo · Grupos y cruces</Titulo>
+        <EmptyState
+          titulo="Sin ediciones o categorías"
+          descripcion="Crea primero una parada y habilita sus categorías para generar grupos."
+        />
+      </>
+    );
+  }
+
+  // Cargar TODAS las categorías de la parada vía Promise.all (sin editar contexto.ts).
+  const tablerosRaw = await Promise.all(
+    categorias.map((cat) => getTableroFase2(edicion.id, cat.id)),
+  );
+  const tableros = tablerosRaw.filter((t): t is TableroFase2 => t !== null);
+
+  const soloLectura = soloLecturaParaMesa(sesion.rol, edicion.situacion);
+  const bloqueadoPreTorneo =
+    sesion.rol === "MESA_TECNICA" &&
+    (edicion.situacion === "PROXIMAMENTE" ||
+      edicion.situacion === "INSCRIPCIONES_ABIERTAS");
 
   return (
-    <>
-      <Titulo sub="Genera el borrador, ajusta los cruces a mano y publícalos cuando estén listos.">Fase 2 · Grupos</Titulo>
-      <AvisoDatosDePrueba />
-      <EncabezadoFase2 ruta="grupos" edicionId={edicionId} categoriaId={categoriaId} ediciones={c.ediciones} categorias={c.categorias} situacion={tablero.situacionEdicion} />
-      {soloLectura && <AvisoSoloLectura />}
-
-      {!vigentes.length ? (
-        <Tarjeta>
-          <Subtitulo>Todavía no hay cruces de grupos</Subtitulo>
-          <p className="mb-4 text-sm">{tablero.equipos.length} equipos aprobados en {tablero.categoria.nombre}.</p>
-          {!soloLectura && <GenerarGrupos edicionId={edicionId} categoriaId={categoriaId} />}
-        </Tarjeta>
-      ) : (
-        <>
-          <Tarjeta className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <EtiquetaLlave estado={estado!} />
-              <span className="text-sm font-semibold">{vigentes.length} cruces en {porJornada.size} jornadas</span>
-            </div>
-            {!soloLectura && estado === "BORRADOR" && (
-              <div className="flex flex-wrap items-start gap-3">
-                <PublicarGrupos edicionId={edicionId} categoriaId={categoriaId} />
-                <DescartarBorrador edicionId={edicionId} categoriaId={categoriaId} fase="GRUPOS" />
-              </div>
-            )}
-          </Tarjeta>
-          {[...porJornada].sort(([a], [b]) => a - b).map(([jornada, lista]) => (
-            <section key={jornada} className="mb-6">
-              <h2 className="mb-3 text-lg font-extrabold text-marino">Jornada {jornada}</h2>
-              <div className="grid gap-3 md:grid-cols-2">
-                {lista.map((p) => (
-                  <TarjetaCruce key={p.id} p={p}>
-                    {!soloLectura && p.estadoLlave === "BORRADOR" && <ReasignarCruce partido={p} equipos={tablero.equipos} />}
-                  </TarjetaCruce>
-                ))}
-              </div>
-            </section>
-          ))}
-        </>
-      )}
-
-      {archivados.length > 0 && (
-        <details className="mt-8">
-          <summary className="min-h-11 cursor-pointer py-3 font-bold text-real underline underline-offset-2">Borradores archivados ({archivados.length} cruces)</summary>
-          <div className="mt-3 grid gap-3 md:grid-cols-2">{archivados.map((p) => <TarjetaCruce key={p.id} p={p} />)}</div>
-        </details>
-      )}
-    </>
+    <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-58px)] flex-col sm:-mx-7 sm:-my-6">
+      <GruposView
+        key={edicion.id}
+        edicionId={edicion.id}
+        edicionNombre={edicion.ciudad}
+        situacionEdicion={edicion.situacion}
+        usuario={sesion.usuario}
+        rol={sesion.rol === "ADMIN" ? "ADMIN" : "MESA_TECNICA"}
+        soloLectura={soloLectura}
+        bloqueadoPreTorneo={bloqueadoPreTorneo}
+        categorias={categorias}
+        tableros={tableros}
+      />
+    </div>
   );
 }
