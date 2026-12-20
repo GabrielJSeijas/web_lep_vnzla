@@ -45,7 +45,6 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
   }
 
   return filas.map((f) => {
-    // TODO(back): Jugador.estado y notaRechazo. Hoy todo jugador guardado cuenta como aprobado.
     const reales: JugadorEquipoVista[] = f.jugadores.map((j) => {
       const sobre = pruebas ? a.sobreReales.get(j.id) : undefined;
       return {
@@ -54,8 +53,8 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
         cedula: j.cedula,
         posicion: j.posicion,
         categoria: j.categoriaDeclarada?.codigo ?? null,
-        estado: sobre?.estado ?? "APROBADO",
-        notaRechazo: sobre?.notaRechazo ?? null,
+        estado: sobre?.estado ?? j.estado,
+        notaRechazo: sobre?.notaRechazo ?? j.notaRechazo ?? null,
         alertas: [],
       };
     });
@@ -84,7 +83,14 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
 
 /** Cantidad de jugadores PENDIENTE en equipos aprobados de la parada (KPI «Jugadores por revisar»). */
 export async function jugadoresPorRevisar(edicionId: number): Promise<number> {
-  if (!hayPruebas()) return 0; // TODO(back): sin Jugador.estado no hay forma de saberlo.
+  if (!hayPruebas()) {
+    return db.jugador.count({
+      where: {
+        estado: "PENDIENTE",
+        equipo: { edicionId, situacion: "APROBADO" },
+      },
+    });
+  }
   return (await equiposDeParada(edicionId)).filter((e) => e.situacion === "APROBADO").reduce((n, e) => n + e.pendientes, 0);
 }
 

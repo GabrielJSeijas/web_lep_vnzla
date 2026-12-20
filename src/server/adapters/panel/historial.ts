@@ -5,8 +5,7 @@ import { db } from "../../db";
 import { modoFase2 } from "../../fase2/implementacion";
 import { getTableroFase2, listarActores, listarEventos } from "../../queries/fase2";
 
-// Solo lectura: este adaptador nunca escribe. TODO(back): EventoPartido.categoriaId Int? para
-// filtrar por categoría en SQL también los eventos sin partido (hoy solo se filtran los de partidos).
+// Solo lectura: este adaptador nunca escribe. Filtra por categoría en SQL usando `EventoPartido.categoriaId`.
 
 export type FiltroHistorial = {
   /** `undefined` = todas las paradas (solo ADMIN, lo valida la página). */
@@ -52,7 +51,9 @@ export async function consultarHistorial(f: FiltroHistorial): Promise<PaginaHist
     ...(f.partidoId ? { partidoId: f.partidoId } : {}),
     ...(f.tipo ? { tipo: f.tipo } : {}),
     ...(f.usuarioId ? { usuarioId: f.usuarioId } : {}),
-    ...(f.categoriaId ? { partido: { categoriaId: f.categoriaId } } : {}),
+    ...(f.categoriaId
+      ? { OR: [{ categoriaId: f.categoriaId }, { partido: { categoriaId: f.categoriaId } }] }
+      : {}),
     ...(f.desde || f.hasta
       ? {
           creadoEn: {
@@ -93,7 +94,11 @@ export async function consultarHistorial(f: FiltroHistorial): Promise<PaginaHist
       payloadNuevo: (x.valorNuevo ?? {}) as Json,
       creadoEn: x.creadoEn,
       ciudad: ciudad.get(x.edicionId) ?? "—",
-      categoria: x.partido ? (categorias.get(x.partido.categoriaId) ?? null) : null,
+      categoria: x.categoriaId
+        ? (categorias.get(x.categoriaId) ?? null)
+        : x.partido
+          ? (categorias.get(x.partido.categoriaId) ?? null)
+          : null,
     })),
   };
 }

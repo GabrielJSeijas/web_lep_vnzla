@@ -12,48 +12,81 @@ export type DatosResumen = {
   jugadoresPorRevisar: number;
   bolsaPendiente: number;
   hayGrilla: boolean;
-  /** TODO(back): hoy se cuentan partidos; con serieId serán series de 3 duelos. */
+  /** Series distintas con al menos un duelo pendiente hoy. */
   partidosHoyPendientes: number;
   proximaFecha: string | null;
+  /** Series distintas oficiales sin bloque horario asignado. */
   sinUbicar: number;
-  /** TODO(back): no existe un conteo de conflictos de horario; vale 0 hasta que el backend lo exponga. */
+  /** Series distintas con conflicto pendiente (`CONFLICTO_PENDIENTE`). */
   conflictos: number;
+  /** Partidos resueltos por W.O. vigentes y oficiales. */
+  partidosWO: number;
   movimientos24h: number;
   agendaHoy: { id: number; hora: string | null; cancha: string | null; local: string; visitante: string }[];
   ultimosTickets: { id: string; tipo: string; usuario: string; creadoEn: string; motivo: string }[];
   totalTickets: number;
   equiposParticipantes: number;
+  /** Series distintas con al menos un duelo disputado (`JUGADO` / `WO`). */
   partidosDisputados: number;
   campeones: { categoria: string; campeon: string | null; segundo: string | null }[];
 };
 
 const nombre = (e: { sufijo: string; empresa: { nombre: string; marca: string | null } }) => `${e.empresa.marca || e.empresa.nombre}${e.sufijo ? ` ${e.sufijo}` : ""}`;
+const contarSeries = (filas: { id: number; serieId: string | null }[]) =>
+  new Set(filas.map((f) => f.serieId ?? `p:${f.id}`)).size;
 
 /** Todo lo que necesita el Resumen, SIEMPRE filtrado por la parada activa. */
 export async function datosResumen(edicion: { id: number; estadoId: number; cupoEquipos: number | null }): Promise<DatosResumen> {
   const id = edicion.id;
   const hoy = new Date(`${hoyVE()}T00:00:00.000Z`);
   const vigentes = { edicionId: id, esVigente: true, situacion: { not: "ANULADO" as const } };
+  const oficiales = { ...vigentes, estadoLlave: "OFICIAL" as const };
 
-  const [preNuevas, ultimas, aprobados, bolsa, programados, hoyPend, proxima, sinUbicar, agenda, tickets, jugados, posiciones, porRevisar] = await Promise.all([
+  const [
+    preNuevas,
+    ultimas,
+    aprobados,
+    bolsa,
+    programados,
+    hoyPendFilas,
+    proxima,
+    sinUbicarFilas,
+    conflictoFilas,
+    agenda,
+    tickets,
+    jugadosFilas,
+    partidosWO,
+    posiciones,
+    porRevisar,
+    equiposParticipantes,
+  ] = await Promise.all([
     db.preinscripcion.count({ where: { edicionId: id, situacion: "NUEVA" } }),
     db.preinscripcion.findMany({ where: { edicionId: id, situacion: "NUEVA" }, orderBy: { creadaEn: "desc" }, take: 5, select: { id: true, empresa: true, categorias: true, creadaEn: true } }),
     db.equipo.count({ where: { edicionId: id, situacion: "APROBADO" } }),
-    db.publicacionBolsa.count({ where: { aprobada: false, caducaEn: { gt: new Date() }, estadoId: edicion.estadoId } }),
-    db.partido.count({ where: { ...vigentes, bloqueHorarioId: { not: null } } }),
-    db.partido.count({ where: { ...vigentes, fecha: hoy, situacion: "PROGRAMADO" } }),
-    db.partido.findFirst({ where: { ...vigentes, fecha: { gt: hoy }, situacion: "PROGRAMADO" }, orderBy: { fecha: "asc" }, select: { fecha: true } }),
-    db.partido.count({ where: { ...vigentes, estadoLlave: "OFICIAL", situacion: "PROGRAMADO", bloqueHorarioId: null } }),
+    db.publicacionBolsa.count({
+      where: {
+        aprobada: false,
+        caducaEn: { gt: new Date() },
+        OR: [{ edicionId: id }, { edicionId: null, estadoId: edicion.estadoId }],
+      },
+    }),
+    db.partido.count({ where: { ...oficiales, bloqueHorarioId: { not: null } } }),
+    db.partido.findMany({ where: { ...oficiales, fecha: hoy, situacion: "PROGRAMADO" }, select: { id: true, serieId: true } }),
+    db.partido.findFirst({ where: { ...oficiales, fecha: { gt: hoy }, situacion: "PROGRAMADO" }, orderBy: { fecha: "asc" }, select: { fecha: true } }),
+    db.partido.findMany({ where: { ...oficiales, situacion: "PROGRAMADO", bloqueHorarioId: null }, select: { id: true, serieId: true } }),
+    db.partido.findMany({ where: { ...oficiales, estadoConflicto: "CONFLICTO_PENDIENTE" }, select: { id: true, serieId: true } }),
     db.partido.findMany({
-      where: { ...vigentes, fecha: hoy },
+      where: { ...oficiales, fecha: hoy },
       orderBy: [{ hora: "asc" }, { cancha: "asc" }],
       take: 5,
       select: { id: true, hora: true, cancha: true, local: { select: { sufijo: true, empresa: { select: { nombre: true, marca: true } } } }, visitante: { select: { sufijo: true, empresa: { select: { nombre: true, marca: true } } } } },
     }),
     listarEventos({ edicionId: id, pagina: 1, porPagina: 5 }),
-    db.partido.count({ where: { edicionId: id, esVigente: true, situacion: "JUGADO" } }),
+    db.partido.findMany({ where: { edicionId: id, esVigente: true, estadoLlave: "OFICIAL", situacion: { in: ["JUGADO", "WO"] } }, select: { id: true, serieId: true } }),
+    db.partido.count({ where: { edicionId: id, esVigente: true, estadoLlave: "OFICIAL", situacion: "WO" } }),
     db.equipo.findMany({ where: { edicionId: id, posicionFinal: { in: [1, 2] } }, select: { posicionFinal: true, sufijo: true, empresa: { select: { nombre: true, marca: true } }, categoria: { select: { nombre: true, orden: true } } } }),
     jugadoresPorRevisar(id),
+    db.equipo.count({ where: { edicionId: id, situacion: { not: "RETIRADO" } } }),
   ]);
 
   const hace24h = Date.now() - 24 * 3600_000;
@@ -74,16 +107,17 @@ export async function datosResumen(edicion: { id: number; estadoId: number; cupo
     jugadoresPorRevisar: porRevisar,
     bolsaPendiente: bolsa,
     hayGrilla: programados > 0,
-    partidosHoyPendientes: hoyPend,
+    partidosHoyPendientes: contarSeries(hoyPendFilas),
     proximaFecha: proxima?.fecha ? proxima.fecha.toISOString().slice(0, 10) : null,
-    sinUbicar,
-    conflictos: 0,
+    sinUbicar: contarSeries(sinUbicarFilas),
+    conflictos: contarSeries(conflictoFilas),
+    partidosWO,
     movimientos24h: recientes.items.filter((e) => e.creadoEn.getTime() >= hace24h).length,
     agendaHoy: agenda.map((p) => ({ id: p.id, hora: p.hora, cancha: p.cancha, local: nombre(p.local), visitante: nombre(p.visitante) })),
     ultimosTickets: tickets.items.map((t) => ({ id: t.id, tipo: t.tipo, usuario: t.usuario, creadoEn: t.creadoEn.toISOString(), motivo: t.motivo })),
     totalTickets: tickets.total,
-    equiposParticipantes: await db.equipo.count({ where: { edicionId: id, situacion: { not: "RETIRADO" } } }),
-    partidosDisputados: jugados,
+    equiposParticipantes,
+    partidosDisputados: contarSeries(jugadosFilas),
     campeones: [...porCat.values()].sort((a, b) => a.orden - b.orden).map(({ categoria, campeon, segundo }) => ({ categoria, campeon, segundo })),
   };
 }

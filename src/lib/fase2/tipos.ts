@@ -68,6 +68,9 @@ export type PartidoFase2 = {
   id: number;
   edicionId: number;
   categoriaId: number;
+  grupo?: string;
+  serieId?: string | null;
+  ordenEnSerie?: number;
   fase: FasePartido;
   ronda: RondaEliminatoria | null;
   jornada: number;
@@ -77,6 +80,8 @@ export type PartidoFase2 = {
   siguientePartidoId: number | null;
   slotSiguiente: SlotSiguiente | null;
   bloqueHorarioId: number | null;
+  estadoConflicto?: "CONFLICTO_PENDIENTE" | "EXCEPCION_CONFIRMADA" | null;
+  excepcionMotivo?: string | null;
   fecha: Date | null;
   hora: string | null;
   cancha: string | null;
@@ -86,6 +91,8 @@ export type PartidoFase2 = {
   visitante: { id: number; nombre: string } | null;
   ganadorId: number | null;
   sets: { local: number; visitante: number }[];
+  jugadoresLocalIds?: number[];
+  jugadoresVisitanteIds?: number[];
 };
 
 export type VersionLlave = {
@@ -94,12 +101,14 @@ export type VersionLlave = {
   /** Verdadera para la versión que hoy es la vigente. */
   vigente: boolean;
   creadaEn: Date;
+  autor?: string;
+  motivo?: string;
 };
 
 export type TableroFase2 = {
   situacionEdicion: SituacionEdicion;
   categoria: { id: number; nombre: string };
-  equipos: { id: number; nombre: string }[];
+  equipos: { id: number; nombre: string; grupo?: string }[];
   /** Todas las versiones y estados; la interfaz filtra por fase, estadoLlave y esVigente. */
   partidos: PartidoFase2[];
   versiones: VersionLlave[];
@@ -107,6 +116,7 @@ export type TableroFase2 = {
 
 export type FiltroEventos = {
   edicionId?: number;
+  categoriaId?: number;
   partidoId?: number;
   tipo?: TipoEventoPartido;
   usuarioId?: number;
