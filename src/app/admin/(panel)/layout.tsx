@@ -1,44 +1,101 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
-import { cerrarSesion } from "@/server/actions/admin/acceso";
+import { cookies } from "next/headers";
+import { Suspense, type ReactNode } from "react";
+import { AdminShell } from "@/components/admin/AdminShell";
+import type { FaseParada, ParadaResumen } from "@/components/admin/SelectorParada";
+import { ToastProvider } from "@/components/admin/ToastProvider";
+import { UnsavedChangesProvider } from "@/components/admin/UnsavedChangesProvider";
+import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
 import { requirePanel } from "@/server/auth/guardas";
+import { db } from "@/server/db";
+import { listarEdiciones } from "@/server/queries/admin/panel";
 
-const ENLACES = [
-  ["/admin", "Resumen"],
-  ["/admin/resultados", "Resultados de hoy"],
-  ["/admin/preinscripciones", "Inscripciones"],
-  ["/admin/equipos", "Equipos"],
-  ["/admin/partidos", "Partidos"],
-  ["/admin/ediciones", "Ediciones"],
-  ["/admin/fase2", "Fase 2"],
-  ["/admin/historial", "Historial"],
-  ["/admin/sedes", "Sedes"],
-  ["/admin/bolsa", "Bolsa"],
-  ["/admin/patrocinio", "Patrocinantes"],
-  ["/admin/cifras", "Cifras"],
-  ["/admin/configuracion", "Configuración"],
-  ["/admin/avisos", "Avisos y solicitudes"],
-] as const;
+function mapearFase(situacion: string): FaseParada {
+  if (situacion === "EN_JUEGO") return "EN_JUEGO";
+  if (situacion === "FINALIZADA") return "FINALIZADA";
+  return "PRE_TORNEO";
+}
 
-export default async function PanelLayout({ children }: { children: ReactNode }) {
-  const sesion = await requirePanel();
+export default async function PanelLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const [sesion, ediciones, jar] = await Promise.all([
+    requirePanel(),
+    listarEdiciones(),
+    cookies(),
+  ]);
+
+  const paradas: ParadaResumen[] = ediciones.map((e) => ({
+    id: e.id,
+    ciudad: e.ciudad,
+    estadoNombre: e.estado.nombre,
+    situacion: e.situacion,
+    fase: mapearFase(e.situacion),
+  }));
+
+  const cookieId = Number(jar.get(COOKIE_PARADA_ACTIVA)?.value) || undefined;
+  const edicionActiva =
+    ediciones.find((e) => e.id === cookieId) ??
+    ediciones.find((e) => e.situacion === "EN_JUEGO") ??
+    ediciones[0] ??
+    null;
+
+  const paradaActiva = edicionActiva
+    ? paradas.find((p) => p.id === edicionActiva.id) ?? null
+    : null;
+
+  let bolsaPorRevisar = 0;
+  let tieneGrillaOficial = false;
+
+  if (edicionActiva) {
+    const [bolsaCount, partidosProgramados] = await Promise.all([
+      // TODO(back): confirmar si PublicacionBolsa debe filtrarse por edicionId en lugar de estadoId
+      db.publicacionBolsa.count({
+        where: {
+          aprobada: false,
+          caducaEn: { gt: new Date() },
+          estadoId: edicionActiva.estadoId,
+        },
+      }),
+      // TODO(back): exponer flag directo tieneGrillaOficial por edición en queries/fase2.ts
+      db.partido.count({
+        where: {
+          edicionId: edicionActiva.id,
+          esVigente: true,
+          situacion: { not: "ANULADO" },
+          bloqueHorarioId: { not: null },
+        },
+      }),
+    ]);
+    bolsaPorRevisar = bolsaCount;
+    tieneGrillaOficial = partidosProgramados > 0;
+  }
+
+  // TODO(back): cuando exista Jugador.estado (PENDIENTE/APROBADO/RECHAZADO),
+  // calcular aquí los jugadores PENDIENTE en equipos aprobados de la parada activa.
+  const badges = {
+    preinscripcionesNuevas: edicionActiva?._count.preinscripciones ?? 0,
+    jugadoresPendientes: 0,
+    bolsaPorRevisar,
+  };
+
   return (
-    <div className="min-h-dvh bg-gris text-texto">
-      <header className="bg-marino text-blanco">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/admin" className="inline-block py-2 text-lg font-extrabold">LEP · Panel</Link>
-          <form action={cerrarSesion} className="flex items-center gap-3 text-sm">
-            <span className="hidden sm:inline">{sesion.usuario}</span>
-            <button className="rounded-lg border border-blanco/40 px-3 py-2 font-bold hover:bg-blanco/10">Salir</button>
-          </form>
-        </div>
-        <nav aria-label="Panel" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-3 text-sm font-bold">
-          {[...ENLACES, ...(sesion.rol === "ADMIN" ? ([["/admin/usuarios", "Usuarios"]] as const) : [])].map(([href, texto]) => (
-            <Link key={href} href={href} className="shrink-0 rounded-lg px-3 py-2 hover:bg-blanco/15">{texto}</Link>
-          ))}
-        </nav>
-      </header>
-      <div className="mx-auto max-w-6xl px-4 py-6">{children}</div>
-    </div>
+    <ToastProvider>
+      <UnsavedChangesProvider>
+        <Suspense fallback={<div className="min-h-dvh bg-[#f5f7fa]" />}>
+          <AdminShell
+            usuario={sesion.usuario}
+            rol={sesion.rol === "ADMIN" ? "ADMIN" : "MESA_TECNICA"}
+            paradas={paradas}
+            paradaActiva={paradaActiva}
+            badges={badges}
+            tieneGrillaOficial={tieneGrillaOficial}
+          >
+            {children}
+          </AdminShell>
+        </Suspense>
+      </UnsavedChangesProvider>
+    </ToastProvider>
   );
 }
