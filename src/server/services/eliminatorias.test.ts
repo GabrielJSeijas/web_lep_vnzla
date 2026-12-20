@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluarEdicionResultadoDAG,
+  resumirSerieEliminatoria,
+  sugerirLlavesPorGrupos,
   sugerirLlavesPorRanking,
   validarEquiposSinDuplicados,
 } from "./eliminatorias";
@@ -75,5 +77,40 @@ describe("RF-07 · Reglas puras del DAG de eliminatorias", () => {
       hijo: { situacion: "PROGRAMADO" },
     });
     expect(d.accion).toBe("PERMITIR_DIRECTO");
+  });
+
+  it("resuelve una llave al ganar 2 de 3 (2-0) dejando D3 opcional", () => {
+    const r = resumirSerieEliminatoria(
+      [
+        { situacion: "JUGADO", ganadorId: 10 },
+        { situacion: "WO", ganadorId: 10 },
+        { situacion: "PROGRAMADO", ganadorId: null },
+      ],
+      10,
+      20,
+    );
+    expect(r).toEqual({
+      victoriasLocal: 2,
+      victoriasVisitante: 0,
+      ganadorId: 10,
+      resuelta: true,
+      d3Opcional: true,
+    });
+  });
+
+  it("sugiere cruces cruzados A/B cuando hay 2 grupos", () => {
+    const res = sugerirLlavesPorGrupos(
+      [
+        { grupo: "B", equipoIds: [21, 22] },
+        { grupo: "A", equipoIds: [11, 12] },
+      ],
+      "SEMIFINAL",
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.llaves).toEqual([
+      { orden: 1, localId: 11, visitanteId: 22 },
+      { orden: 2, localId: 21, visitanteId: 12 },
+    ]);
   });
 });

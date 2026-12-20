@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validarMarcador } from "./marcador";
+import { validarAlineacionSerie, validarMarcador } from "./marcador";
 
 const s = (local: number, visitante: number) => ({ local, visitante });
 
@@ -26,5 +26,68 @@ describe("validarMarcador", () => {
   });
   it("con 2-0 no hay tercer set", () => {
     expect(validarMarcador([s(6, 0), s(6, 0), s(10, 0)])).toMatchObject({ ok: false });
+  });
+});
+
+describe("validarAlineacionSerie", () => {
+  it("permite W.O. sin alineación sin marcar alerta", () => {
+    expect(
+      validarAlineacionSerie({
+        partidoId: 2,
+        ordenEnSerie: 2,
+        jugadoresLocalIds: [],
+        jugadoresVisitanteIds: [],
+        duelosPrevios: [],
+        esWO: true,
+      }),
+    ).toEqual({ ok: true, sinAlineacion: false });
+  });
+
+  it("en duelo normal sin alineación permite guardar con sinAlineacion: true", () => {
+    expect(
+      validarAlineacionSerie({
+        partidoId: 1,
+        ordenEnSerie: 1,
+        jugadoresLocalIds: [10],
+        jugadoresVisitanteIds: [20, 21],
+        duelosPrevios: [],
+      }),
+    ).toEqual({ ok: true, sinAlineacion: true });
+  });
+
+  it("bloquea repetir un jugador dentro de la misma serie (D1 -> D2)", () => {
+    const r = validarAlineacionSerie({
+      partidoId: 2,
+      ordenEnSerie: 2,
+      jugadoresLocalIds: [10, 12],
+      jugadoresVisitanteIds: [22, 23],
+      duelosPrevios: [{ partidoId: 1, ordenEnSerie: 1, jugadoresIds: [10, 11, 20, 21] }],
+    });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.jugadorConflictoId).toBe(10);
+    expect(r.dueloConflictoOrden).toBe(1);
+  });
+
+  it("bloquea duplicar un jugador en el mismo duelo o pasar de 2 por lado", () => {
+    expect(
+      validarAlineacionSerie({
+        partidoId: 1,
+        ordenEnSerie: 1,
+        jugadoresLocalIds: [10, 10],
+        jugadoresVisitanteIds: [20, 21],
+        duelosPrevios: [],
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validarAlineacionSerie({
+        partidoId: 1,
+        ordenEnSerie: 1,
+        jugadoresLocalIds: [10, 11, 12],
+        jugadoresVisitanteIds: [20, 21],
+        duelosPrevios: [],
+      }).ok,
+    ).toBe(false);
   });
 });

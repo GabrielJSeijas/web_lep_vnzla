@@ -51,6 +51,17 @@ export type PartidoTabla = {
   sets: { juegosLocal: number; juegosVisitante: number }[];
 };
 
+/** 1 Pts · 2 SG · 3 PG−PP · 4 SF−SC · 5 GF−GC · 6 Enfrentamiento directo · 7 Alfabético */
+export type CriterioDesempate = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export type DesempateExplicado = {
+  criterio: CriterioDesempate;
+  titulo: string;
+  detalle: string;
+  rivales: string[];
+  esTripleOMas: boolean;
+};
+
 export type FilaTabla = {
   equipoId: number;
   equipo: string;
@@ -64,6 +75,8 @@ export type FilaTabla = {
   juegosFavor: number;
   juegosContra: number;
   puntos: number;
+  /** Criterio de desempate oficial (2–7) cuando el equipo empata en puntos con uno o más rivales. */
+  desempateAplicado?: DesempateExplicado | null;
 };
 
 type Resultado = {
@@ -236,6 +249,87 @@ export function computeStandings(
     orden.push(...grupo);
     i = j;
   }
+
+  // Explicación oficial del desempate (criterios 2–7, incl. triple empate H2H: series → partidos → alfabético)
+  const hayPartidos = orden.some((f) => f.jugados > 0);
+  if (hayPartidos) {
+    const fmtSigned = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+    const titulos: Record<CriterioDesempate, string> = {
+      1: "Puntos totales",
+      2: "Series ganadas (SG)",
+      3: "Diferencia de partidos (PG−PP)",
+      4: "Diferencia de sets (SF−SC)",
+      5: "Diferencia de juegos (GF−GC)",
+      6: "Enfrentamiento directo (H2H)",
+      7: "Orden alfabético",
+    };
+
+    for (let i = 0; i < orden.length; ) {
+      let j = i + 1;
+      while (j < orden.length && orden[j].puntos === orden[i].puntos) j++;
+      const grupoPts = orden.slice(i, j);
+      if (grupoPts.length >= 2) {
+        const ids = new Set(grupoPts.map((f) => f.equipoId));
+        const esTripleOMas = grupoPts.length >= 3;
+        const distinto = (getter: (f: FilaTabla) => number) =>
+          new Set(grupoPts.map(getter)).size > 1;
+        const directasPts = (mapa: Map<number, Map<number, number>>, f: FilaTabla) =>
+          [...(mapa.get(f.equipoId) ?? [])]
+            .filter(([rival]) => ids.has(rival))
+            .reduce((s, [, n]) => s + n, 0);
+
+        let criterio: CriterioDesempate = 7;
+        let detalle = "";
+
+        if (distinto((f) => f.seriesGanadas)) {
+          criterio = 2;
+          detalle = `SG: ${grupoPts.map((f) => `${f.equipo} (${f.seriesGanadas})`).join(" vs ")}`;
+        } else if (distinto(difPartidos)) {
+          criterio = 3;
+          detalle = `PG−PP: ${grupoPts.map((f) => `${f.equipo} (${fmtSigned(difPartidos(f))})`).join(" vs ")}`;
+        } else if (distinto(difSets)) {
+          criterio = 4;
+          detalle = `SF−SC: ${grupoPts.map((f) => `${f.equipo} (${fmtSigned(difSets(f))})`).join(" vs ")}`;
+        } else if (distinto(difJuegos)) {
+          criterio = 5;
+          detalle = `GF−GC: ${grupoPts.map((f) => `${f.equipo} (${fmtSigned(difJuegos(f))})`).join(" vs ")}`;
+        } else if (distinto((f) => directasPts(victoriasSeries, f))) {
+          criterio = 6;
+          const prefijo = esTripleOMas ? "Mini-tabla H2H (series): " : "H2H (series): ";
+          detalle = `${prefijo}${grupoPts
+            .map((f) => `${f.equipo} (${directasPts(victoriasSeries, f)})`)
+            .join(" vs ")}`;
+        } else if (distinto((f) => directasPts(victorias, f))) {
+          criterio = 6;
+          const prefijo = esTripleOMas ? "Mini-tabla H2H (partidos): " : "H2H (partidos): ";
+          detalle = `${prefijo}${grupoPts
+            .map((f) => `${f.equipo} (${directasPts(victorias, f)})`)
+            .join(" vs ")}`;
+        } else {
+          criterio = 7;
+          detalle = `Igualdad total tras criterios 1–6; ordenado alfabéticamente (${grupoPts
+            .map((f) => f.equipo)
+            .join(", ")}).`;
+        }
+
+        for (const f of grupoPts) {
+          f.desempateAplicado = {
+            criterio,
+            titulo: titulos[criterio],
+            detalle,
+            rivales: grupoPts.filter((x) => x.equipoId !== f.equipoId).map((x) => x.equipo),
+            esTripleOMas,
+          };
+        }
+      } else {
+        grupoPts[0].desempateAplicado = null;
+      }
+      i = j;
+    }
+  } else {
+    for (const f of orden) f.desempateAplicado = null;
+  }
+
   return orden;
 }
 
