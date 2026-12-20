@@ -100,3 +100,7 @@ export const esquemaUsuario = z.object({
   rol: z.enum(["ADMIN", "MESA_TECNICA", "EQUIPO", "PATROCINANTE"], { error: "Elige el rol" }),
   correo: opcional(),
 });
+
+export const esquemaMinJugadores = z.object({
+  minJugadoresParaAprobar: entero("El mínimo debe ser un número entero desde 0", 0),
+});

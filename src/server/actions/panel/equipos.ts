@@ -45,19 +45,11 @@ export async function guardarDatosEquipo(equipoId: number, d: { capitan: string;
   return r;
 }
 
-/** Retirar exige motivo. El motivo queda en la auditoría administrativa. */
+/** Retirar exige motivo. Se ejecuta atómicamente con ticket `RETIRO_EQUIPO` y auditoría. */
 export async function retirarConMotivo(equipoId: number, motivo: string): Promise<Resultado> {
-  return accion(PANEL, async (sesion) => {
-    if (!motivo.trim()) return { ok: false, errores: { motivo: "Escribe el motivo" } };
-    const eq = await equipoDe(equipoId);
-    if (!eq) return { ok: false, mensaje: "No encontramos ese equipo." };
-    const bloqueo = await soloLectura(sesion, eq.edicionId);
-    if (bloqueo) return bloqueo;
-    const r = await retirarEquipo(equipoId);
-    // TODO(back): retirarEquipo no recibe motivo ni emite ticket; aquí solo queda en la auditoría administrativa.
-    if (r.ok) await registrar(sesion, "equipo.retirar.motivo", "Equipo", equipoId, { motivo: motivo.trim() });
-    return r;
-  });
+  const motivoLimpio = motivo.trim();
+  if (!motivoLimpio) return { ok: false, errores: { motivo: "Escribe el motivo" } };
+  return retirarEquipo(equipoId, motivoLimpio);
 }
 
 export async function resolverJugador(p: { equipoId: number; jugadorId: number; estado: EstadoJugador; nota: string; esAprobado: boolean }): Promise<Resultado> {

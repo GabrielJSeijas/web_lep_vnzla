@@ -19,11 +19,16 @@ import { puedeEditarEdicion, puedeTransicionarFaseEdicion } from "../services/ed
 import {
   evaluarEdicionResultadoDAG,
   generarBorradorEliminatoria,
+  publicarEliminatoria as publicarEliminatoriaService,
   reabrirLlaveEliminatoria,
   restaurarVersionLlave,
 } from "../services/eliminatorias";
 import { registrarEventoPartido } from "../services/eventos";
-import { generarBorradorGrupos, publicarGrupos } from "../services/grupos";
+import {
+  generarBorradorGrupos,
+  publicarGrupos,
+  reasignarCruceBorradorMismaJornada,
+} from "../services/grupos";
 import { validarMarcador } from "../services/marcador";
 import { computeStandings } from "../services/standings";
 
@@ -285,15 +290,8 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
     },
 
     async reasignarCruceBorrador({ partidoId, lado, equipoId }) {
-      const p = await db.partido.findUnique({ where: { id: partidoId } });
-      if (!p || p.estadoLlave !== "BORRADOR") {
-        return { ok: false, mensaje: "Solo se pueden editar partidos en borrador." };
-      }
-      const data = lado === "LOCAL" ? { localId: equipoId } : { visitanteId: equipoId };
-      if ((lado === "LOCAL" && equipoId === p.visitanteId) || (lado === "VISITANTE" && equipoId === p.localId)) {
-        return { ok: false, mensaje: "Un equipo no puede enfrentarse a sí mismo." };
-      }
-      await db.partido.update({ where: { id: partidoId }, data });
+      const res = await reasignarCruceBorradorMismaJornada({ partidoId, lado, equipoId, actor });
+      if (!res.ok) return { ok: false, mensaje: res.error };
       invalidar(TAGS.partidos);
       return { ok: true, mensaje: "Cruce actualizado." };
     },
@@ -307,7 +305,8 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
       });
       await registrarEventoPartido(db, {
         edicionId,
-        tipo: "INVALIDACION_CASCADA",
+        categoriaId,
+        tipo: "DESCARTE_BORRADOR",
         usuarioId: sesion.id,
         usuario: sesion.usuario,
         motivo: m,
@@ -459,13 +458,10 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
     },
 
     async publicarEliminatoria({ edicionId, categoriaId }) {
-      const res = await db.partido.updateMany({
-        where: { edicionId, categoriaId, fase: "ELIMINATORIA", estadoLlave: "BORRADOR", esVigente: true },
-        data: { estadoLlave: "OFICIAL" },
-      });
-      if (res.count === 0) return { ok: false, mensaje: "No hay borradores de eliminatoria para publicar." };
+      const res = await publicarEliminatoriaService({ edicionId, categoriaId, actor });
+      if (!res.ok) return { ok: false, mensaje: res.error };
       invalidar(TAGS.partidos, TAGS.tabla(edicionId));
-      return { ok: true, mensaje: `Se publicaron ${res.count} partidos de eliminatoria.` };
+      return { ok: true, mensaje: `Se publicaron ${res.publicados} duelos de eliminatoria.` };
     },
 
     async reabrirLlaveEliminatoria({ partidoId, motivo }) {
