@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CamposEdicion } from "@/components/admin/CamposEdicion";
 import { Tarjeta, Titulo } from "@/components/admin/ui";
@@ -9,7 +10,7 @@ import { getEdicion, listarCategorias, listarEstados, listarSedes } from "@/serv
 export const metadata = { title: "Edición" };
 
 export default async function EditarEdicion({ params }: PageProps<"/admin/ediciones/[id]">) {
-  await requirePanel();
+  await requirePanel(["ADMIN"]);
   const { id: crudo } = await params;
   const nueva = crudo === "nueva";
   const id = nueva ? 0 : Number(crudo);
@@ -25,7 +26,7 @@ export default async function EditarEdicion({ params }: PageProps<"/admin/edicio
 
   return (
     <>
-      <Titulo>{nueva ? "Nueva edición" : `Editar ${e!.ciudad}`}</Titulo>
+      <Titulo sub={<Link href="/admin/ediciones" className="font-bold underline">← Volver a Ediciones</Link>}>{nueva ? "Nueva edición" : `Editar ${e!.ciudad}`}</Titulo>
       <Tarjeta>
         <CamposEdicion
           nueva={nueva}
