@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ComponentType,
   type ReactNode,
 } from "react";
@@ -78,6 +79,36 @@ interface NavItemDef {
 }
 
 const STORAGE_COLLAPSED = "lep_sb_collapsed";
+const collapsedListeners = new Set<() => void>();
+
+function suscribirColapso(callback: () => void) {
+  collapsedListeners.add(callback);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === null || e.key === STORAGE_COLLAPSED) callback();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    collapsedListeners.delete(callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function leerColapso(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_COLLAPSED) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function escribirColapso(valor: boolean) {
+  try {
+    window.localStorage.setItem(STORAGE_COLLAPSED, valor ? "1" : "0");
+  } catch {
+    /* sin localStorage */
+  }
+  for (const listener of collapsedListeners) listener();
+}
 
 function vistaActualDesdeRuta(pathname: string): string {
   if (pathname === "/admin") return "Resumen";
@@ -168,7 +199,11 @@ export function AdminShell({
   const toast = useToast();
   const { confirmIfDirty } = useUnsavedChanges();
 
-  const [colapsadaPref, setColapsadaPref] = useState(false);
+  const colapsadaPref = useSyncExternalStore(
+    suscribirColapso,
+    leerColapso,
+    () => false,
+  );
   const [autoColapso, setAutoColapso] = useState(false);
   const [drawerMovil, setDrawerMovil] = useState(false);
   const [menuFaseAbierto, setMenuFaseAbierto] = useState(false);
@@ -179,15 +214,6 @@ export function AdminShell({
   const esRutaDensa =
     pathname.startsWith("/admin/fase2/horarios") ||
     pathname.startsWith("/admin/fase2/eliminatorias");
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_COLLAPSED);
-      if (saved === "1") setColapsadaPref(true);
-    } catch {
-      /* sin localStorage */
-    }
-  }, []);
 
   useEffect(() => {
     function evaluarAncho() {
@@ -209,24 +235,11 @@ export function AdminShell({
   const toggleColapsar = useCallback(() => {
     if (autoColapso) {
       setAutoColapso(false);
-      setColapsadaPref(false);
-      try {
-        window.localStorage.setItem(STORAGE_COLLAPSED, "0");
-      } catch {
-        /* ignore */
-      }
+      escribirColapso(false);
       return;
     }
-    setColapsadaPref((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(STORAGE_COLLAPSED, next ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, [autoColapso]);
+    escribirColapso(!colapsadaPref);
+  }, [autoColapso, colapsadaPref]);
 
   const enGlobal = esRutaGlobal(pathname);
   const historialTodas =

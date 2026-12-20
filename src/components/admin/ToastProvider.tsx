@@ -103,7 +103,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         role="region"
         aria-live="polite"
         aria-label="Notificaciones"
-        className="pointer-events-none fixed inset-x-3 z-[80] flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:w-[340px]"
+        className="pointer-events-none fixed inset-x-3 z-[80] flex flex-col gap-2 sm:inset-x-auto sm:right-[calc(20px+var(--lep-toast-offset-right,0px))] sm:w-[340px]"
         style={{
           bottom: "calc(16px + var(--lep-toast-offset-bottom, 0px))",
         }}

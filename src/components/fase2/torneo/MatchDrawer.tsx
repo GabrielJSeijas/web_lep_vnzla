@@ -231,6 +231,24 @@ function MatchDrawerInner({
     };
   }, []);
 
+  // En >= xl el Drawer se acopla a la derecha (424px): desplaza los toasts a la izquierda del Drawer.
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const aplicar = () => {
+      document.documentElement.style.setProperty(
+        "--lep-toast-offset-right",
+        mq.matches ? "424px" : "0px",
+      );
+    };
+    aplicar();
+    mq.addEventListener("change", aplicar);
+    return () => {
+      mq.removeEventListener("change", aplicar);
+      document.documentElement.style.setProperty("--lep-toast-offset-right", "0px");
+    };
+  }, []);
+
   const bloquesDeFecha = useMemo(
     () => bloques.filter((b) => !fechaSel || b.fecha === fechaSel),
     [bloques, fechaSel],
