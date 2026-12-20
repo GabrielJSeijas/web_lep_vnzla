@@ -254,6 +254,8 @@ export interface EstadoEliminatoriaCategoriaOverlay {
 export interface OverlayParada {
   edicionId: number;
   gruposPorCategoria: Record<number, EstadoGruposCategoriaOverlay>;
+  /** TODO(back): categorías cuyo borrador de BD fue descartado localmente mientras no exista export de `descartarBorrador`. */
+  categoriasDescartadas: number[];
   configHorarios: ConfigHorariosParada | null;
   bloquesOverlay: BloqueHorarioOverlay[];
   asignacionesOverlay: Record<string, AsignacionSerieOverlay>;

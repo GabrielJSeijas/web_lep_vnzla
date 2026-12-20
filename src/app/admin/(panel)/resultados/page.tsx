@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { EmptyState, Titulo } from "@/components/admin/ui";
+import { Suspense } from "react";
+import { EmptyState, SkeletonTabla, Titulo } from "@/components/admin/ui";
 import { ResultadosView } from "@/components/fase2/torneo/ResultadosView";
 import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
 import type { TableroFase2 } from "@/lib/fase2/tipos";
@@ -17,9 +18,9 @@ function strParam(v: string | string[] | undefined): string {
   return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
 }
 
-export default async function ResultadosHoy({
-  searchParams,
-}: PageProps<"/admin/resultados">) {
+type SearchParamsPromise = PageProps<"/admin/resultados">["searchParams"];
+
+async function ResultadosContenido({ searchParams }: { searchParams: SearchParamsPromise }) {
   await requirePanel();
   const modo = modoFase2();
 
@@ -95,5 +96,13 @@ export default async function ResultadosHoy({
         vistaInicial={vistaInicial}
       />
     </div>
+  );
+}
+
+export default function ResultadosHoy({ searchParams }: PageProps<"/admin/resultados">) {
+  return (
+    <Suspense fallback={<SkeletonTabla filas={6} />}>
+      <ResultadosContenido searchParams={searchParams} />
+    </Suspense>
   );
 }

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { EmptyState, Titulo } from "@/components/admin/ui";
+import { Suspense } from "react";
+import { EmptyState, SkeletonMatriz, Titulo } from "@/components/admin/ui";
 import { GrillaView } from "@/components/fase2/torneo/GrillaView";
 import type { JugadorNomina } from "@/components/fase2/torneo/tipos";
 import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
@@ -20,9 +21,9 @@ function strParam(v: string | string[] | undefined): string {
   return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
 }
 
-export default async function HorariosFase2({
-  searchParams,
-}: PageProps<"/admin/fase2/horarios">) {
+type SearchParamsPromise = PageProps<"/admin/fase2/horarios">["searchParams"];
+
+async function HorariosContenido({ searchParams }: { searchParams: SearchParamsPromise }) {
   const sesion = await requirePanel();
   const modo = modoFase2();
 
@@ -137,5 +138,13 @@ export default async function HorariosFase2({
         filtrosIniciales={filtrosIniciales}
       />
     </div>
+  );
+}
+
+export default function HorariosFase2({ searchParams }: PageProps<"/admin/fase2/horarios">) {
+  return (
+    <Suspense fallback={<SkeletonMatriz />}>
+      <HorariosContenido searchParams={searchParams} />
+    </Suspense>
   );
 }

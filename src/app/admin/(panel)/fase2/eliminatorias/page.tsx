@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { EmptyState, Titulo } from "@/components/admin/ui";
+import { Suspense } from "react";
+import { EmptyState, SkeletonCards, Titulo } from "@/components/admin/ui";
 import { EliminatoriasView } from "@/components/fase2/torneo/EliminatoriasView";
 import type { JugadorNomina } from "@/components/fase2/torneo/tipos";
 import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
@@ -20,9 +21,9 @@ function strParam(v: string | string[] | undefined): string {
   return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
 }
 
-export default async function EliminatoriasFase2({
-  searchParams,
-}: PageProps<"/admin/fase2/eliminatorias">) {
+type SearchParamsPromise = PageProps<"/admin/fase2/eliminatorias">["searchParams"];
+
+async function EliminatoriasContenido({ searchParams }: { searchParams: SearchParamsPromise }) {
   const sesion = await requirePanel();
   const modo = modoFase2();
 
@@ -122,5 +123,13 @@ export default async function EliminatoriasFase2({
         llaveInicial={llaveInicial}
       />
     </div>
+  );
+}
+
+export default function EliminatoriasFase2({ searchParams }: PageProps<"/admin/fase2/eliminatorias">) {
+  return (
+    <Suspense fallback={<SkeletonCards cantidad={3} />}>
+      <EliminatoriasContenido searchParams={searchParams} />
+    </Suspense>
   );
 }

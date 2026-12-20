@@ -211,6 +211,26 @@ function MatchDrawerInner({
     };
   }, [setHasUnsavedChanges]);
 
+  // Eleva los toasts para que no tapen "Guardar D1/D2/D3" ni "Ver historial →" en el Drawer.
+  // Si Tap-to-Move ya fijó un offset mayor (148px), lo respeta.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const prev = document.documentElement.style.getPropertyValue("--lep-toast-offset-bottom");
+    const prevPx = parseInt(prev, 10) || 0;
+    if (prevPx < 64) {
+      document.documentElement.style.setProperty("--lep-toast-offset-bottom", "64px");
+    }
+    return () => {
+      const actual = parseInt(
+        document.documentElement.style.getPropertyValue("--lep-toast-offset-bottom"),
+        10,
+      ) || 0;
+      if (actual <= 64) {
+        document.documentElement.style.setProperty("--lep-toast-offset-bottom", "0px");
+      }
+    };
+  }, []);
+
   const bloquesDeFecha = useMemo(
     () => bloques.filter((b) => !fechaSel || b.fecha === fechaSel),
     [bloques, fechaSel],

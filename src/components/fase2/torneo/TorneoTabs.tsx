@@ -71,7 +71,7 @@ export function TorneoTabs({
   return (
     <nav
       aria-label="Etapas del torneo"
-      className={`flex min-h-[44px] w-full items-end gap-1 overflow-x-auto border-b px-3 sm:gap-2 sm:px-6 ${className}`}
+      className={`flex min-h-[42px] w-full items-end justify-between gap-0.5 overflow-x-auto border-b px-1.5 sm:justify-start sm:gap-2 sm:px-6 ${className}`}
       style={{
         background: "var(--lep-surface, #ffffff)",
         borderBottomColor: "var(--lep-border, #e2e8f0)",
@@ -96,7 +96,7 @@ export function TorneoTabs({
                 router.push(tab.href);
               });
             }}
-            className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 border-b-[3px] px-2.5 text-[12px] font-bold whitespace-nowrap transition-colors sm:gap-2 sm:px-3.5 sm:text-[12.5px] ${
+            className={`inline-flex min-h-[40px] flex-1 shrink-0 items-center justify-center gap-1 border-b-[3px] px-1.5 text-[11.5px] font-bold whitespace-nowrap transition-colors sm:flex-none sm:justify-start sm:gap-2 sm:px-3.5 sm:text-[12.5px] ${
               esActiva ? "" : "hover:text-[#0f2147]"
             }`}
             style={{
@@ -109,7 +109,7 @@ export function TorneoTabs({
             }}
           >
             <span
-              className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border text-[10px] font-extrabold sm:h-[19px] sm:w-[19px] sm:text-[10.5px]"
+              className="hidden h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full border text-[10.5px] font-extrabold sm:inline-flex"
               style={
                 esActiva
                   ? {

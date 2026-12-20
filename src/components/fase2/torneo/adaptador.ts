@@ -43,6 +43,7 @@ export function overlayVacio(edicionId: number): OverlayParada {
   return {
     edicionId,
     gruposPorCategoria: {},
+    categoriasDescartadas: [],
     configHorarios: null,
     bloquesOverlay: [],
     asignacionesOverlay: {},
@@ -70,6 +71,9 @@ export function leerOverlayParada(edicionId: number): OverlayParada {
       ...parsed,
       edicionId,
       gruposPorCategoria: parsed.gruposPorCategoria ?? {},
+      categoriasDescartadas: Array.isArray(parsed.categoriasDescartadas)
+        ? parsed.categoriasDescartadas
+        : [],
       bloquesOverlay: parsed.bloquesOverlay ?? [],
       asignacionesOverlay: parsed.asignacionesOverlay ?? {},
       alineacionesPorDuelo: parsed.alineacionesPorDuelo ?? {},
@@ -452,9 +456,13 @@ export async function ejecutarGenerarGruposBloque(params: {
     };
   }
 
+  const incluidasSet = new Set(incluidas.map((c) => c.categoriaId));
   actualizarOverlayParada(params.edicionId, (prev) => ({
     ...prev,
     gruposPorCategoria: { ...prev.gruposPorCategoria, ...nuevosEstados },
+    categoriasDescartadas: prev.categoriasDescartadas.filter(
+      (id) => !incluidasSet.has(id),
+    ),
     tickets: [
       nuevoTicket(params.edicionId, {
         categoriaId: null,
@@ -566,9 +574,13 @@ export async function ejecutarDescartarGruposBloque(params: {
     for (const catId of params.categoriaIds) {
       delete next[catId];
     }
+    const descartadas = [
+      ...new Set([...prev.categoriasDescartadas, ...params.categoriaIds]),
+    ];
     return {
       ...prev,
       gruposPorCategoria: next,
+      categoriasDescartadas: descartadas,
       tickets: [
         nuevoTicket(params.edicionId, {
           categoriaId: null,
@@ -585,7 +597,8 @@ export async function ejecutarDescartarGruposBloque(params: {
 
   return {
     ok: true,
-    mensaje: "Borrador descartado y registrado en el historial local.",
+    mensaje:
+      "Borrador descartado en esta sesión (TODO(back): pendiente exportar descartarBorrador en BD).",
   };
 }
 

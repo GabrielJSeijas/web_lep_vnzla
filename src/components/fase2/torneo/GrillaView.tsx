@@ -855,7 +855,7 @@ export function GrillaView({
                       {canchas.map((cancha) => (
                         <th
                           key={cancha}
-                          className="sticky top-0 z-20 w-[78vw] min-w-[260px] border-b border-r px-3 py-2.5 text-center text-[11px] font-extrabold uppercase tracking-[0.04em] sm:w-[270px] sm:min-w-[250px]"
+                          className="sticky top-0 z-20 w-[78vw] min-w-[260px] border-b border-r px-3 py-2.5 text-center text-[11px] font-extrabold uppercase tracking-[0.04em] sm:w-auto sm:min-w-[215px]"
                           style={{
                             background: "var(--lep-surface-muted, #f8fafc)",
                             borderColor: "var(--lep-border, #e2e8f0)",

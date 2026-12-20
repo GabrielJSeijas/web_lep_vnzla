@@ -934,6 +934,38 @@ export function extraerPartidosDeSeries(series: SerieTorneo[]): PartidoParaTabla
 
 // ───────────────────── 5. Eliminatorias y cascada (5D) ─────────────────────
 
+/**
+ * Devuelve la mayor ronda eliminatoria elegible para `numEquipos`.
+ * Evita preseleccionar una ronda deshabilitada en 5D Estado A.
+ */
+export function mayorRondaElegible(numEquipos: number): RondaEliminatoria {
+  if (numEquipos >= 8) return "CUARTOS";
+  if (numEquipos >= 4) return "SEMIFINAL";
+  return "FINAL";
+}
+
+/**
+ * Devuelve únicamente los equipos que participan en `series` (manteniendo consistencia
+ * exacta entre 5C Tablas y 5D Eliminatorias cuando existen series oficiales).
+ */
+export function equiposParticipantesDeSeries(
+  series: SerieTorneo[],
+  todosEquipos: { id: number; nombre: string }[],
+): { id: number; nombre: string }[] {
+  if (series.length === 0) return todosEquipos;
+  const nombrePorId = new Map(todosEquipos.map((e) => [e.id, e.nombre]));
+  const ids = new Set<number>();
+  for (const s of series) {
+    if (s.local && !s.local.placeholder) ids.add(s.local.id);
+    if (s.visitante && !s.visitante.placeholder) ids.add(s.visitante.id);
+  }
+  if (ids.size === 0) return todosEquipos;
+  return [...ids].map((id) => ({
+    id,
+    nombre: nombrePorId.get(id) ?? `Equipo ${id}`,
+  }));
+}
+
 export interface CruceEliminatoriaSugerido {
   etiqueta: string; // QF1, SF1, FINAL
   local: { id: number; nombre: string; seedLabel: string };

@@ -6,7 +6,9 @@ import {
   calcularTablaExplicada,
   calcularVistaPreviaGrupos,
   detectarConflictosEnGrilla,
+  equiposParticipantesDeSeries,
   evaluarImpactoCascada,
+  mayorRondaElegible,
   obtenerCorteClasificacion,
   obtenerJugadoresUsadosEnOtrosDuelos,
   resumirSerie,
@@ -391,5 +393,26 @@ describe("utilidades · grupos (5A), horarios (5B), marcador y eliminatorias (5D
     const impacto = evaluarImpactoCascada([qf1, sf1, final], "qf1", 2);
     expect(impacto.requiereCascada).toBe(true);
     expect(impacto.nodosAfectados.map((n) => n.serieId)).toEqual(["sf1", "final"]);
+  });
+
+  it("selecciona la mayor ronda elegible y filtra equipos participantes de series (5C↔5D)", () => {
+    expect(mayorRondaElegible(8)).toBe("CUARTOS");
+    expect(mayorRondaElegible(6)).toBe("SEMIFINAL");
+    expect(mayorRondaElegible(3)).toBe("FINAL");
+    expect(mayorRondaElegible(1)).toBe("FINAL");
+
+    const s = makeSerie({
+      local: { id: 1, nombre: "Alpha" },
+      visitante: { id: 2, nombre: "Beta" },
+    });
+    const participantes = equiposParticipantesDeSeries(
+      [s],
+      [
+        { id: 1, nombre: "Alpha" },
+        { id: 2, nombre: "Beta" },
+        { id: 99, nombre: "SinPartidos" },
+      ],
+    );
+    expect(participantes.map((e) => e.id)).toEqual([1, 2]);
   });
 });

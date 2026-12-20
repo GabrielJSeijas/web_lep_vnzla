@@ -108,6 +108,8 @@ export function GruposView({
       }
     >();
 
+    const descartadasSet = new Set(overlay.categoriasDescartadas);
+
     for (const cat of categorias) {
       const tablero = tablerosPorCat.get(cat.id);
       const equipos = tablero?.equipos ?? [];
@@ -115,6 +117,7 @@ export function GruposView({
         (p) => p.fase === "GRUPOS" && p.esVigente,
       );
       const ovCat = overlay.gruposPorCategoria[cat.id];
+      const fueDescartada = descartadasSet.has(cat.id);
 
       if (ovCat && ovCat.grupos.length > 0) {
         const estadoBD: EstadoLlave | null = partidosGrp.some((p) => p.estadoLlave === "OFICIAL")
@@ -131,7 +134,7 @@ export function GruposView({
           series: ovCat.seriesDraft,
           numJornadas: ovCat.numJornadas,
         });
-      } else if (partidosGrp.length > 0) {
+      } else if (partidosGrp.length > 0 && !(fueDescartada && partidosGrp.every((p) => p.estadoLlave === "BORRADOR"))) {
         const estadoBD: EstadoLlave = partidosGrp.some((p) => p.estadoLlave === "OFICIAL")
           ? "OFICIAL"
           : "BORRADOR";
@@ -195,7 +198,7 @@ export function GruposView({
     }
 
     return mapa;
-  }, [categorias, edicionId, overlay.gruposPorCategoria, tablerosPorCat]);
+  }, [categorias, edicionId, overlay.categoriasDescartadas, overlay.gruposPorCategoria, tablerosPorCat]);
 
   const categoriasConGrupos = useMemo(
     () => [...estadoPorCategoria.values()].filter((c) => c.estado !== null),
@@ -221,6 +224,19 @@ export function GruposView({
   }, [categoriasConGrupos]);
 
   const editableBorrador = hayBorrador && !soloLectura;
+
+  // Eleva los toasts por encima de la barra fija inferior de 5A en BORRADOR.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (editableBorrador) {
+      document.documentElement.style.setProperty("--lep-toast-offset-bottom", "84px");
+    } else {
+      document.documentElement.style.setProperty("--lep-toast-offset-bottom", "0px");
+    }
+    return () => {
+      document.documentElement.style.setProperty("--lep-toast-offset-bottom", "0px");
+    };
+  }, [editableBorrador]);
 
   const drag = useArrastreSerie({
     deshabilitado: !editableBorrador || esMovil,

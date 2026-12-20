@@ -36,7 +36,9 @@ import type {
 import {
   calcularTablaExplicada,
   detectarConflictosEnGrilla,
+  equiposParticipantesDeSeries,
   extraerPartidosDeSeries,
+  mayorRondaElegible,
   resumirSerie,
   sugerirCrucesEliminatoria,
   validarCrucesEliminatoria,
@@ -466,9 +468,16 @@ export function EliminatoriasView({
       );
     }
 
+    const seriesOficialesGrp = seriesGrp.filter((s) => s.estadoLlave === "OFICIAL");
+    const baseSeriesRanking =
+      seriesOficialesGrp.length > 0 ? seriesOficialesGrp : seriesGrp;
+    const equiposRanking = equiposParticipantesDeSeries(
+      baseSeriesRanking,
+      tableroActivo.equipos,
+    );
     const rankingGeneral = calcularTablaExplicada(
-      tableroActivo.equipos.map((e) => ({ id: e.id, nombre: e.nombre })),
-      extraerPartidosDeSeries(seriesGrp),
+      equiposRanking,
+      extraerPartidosDeSeries(baseSeriesRanking),
     );
 
     return {
@@ -478,14 +487,19 @@ export function EliminatoriasView({
     };
   }, [bloquesIniciales, catActiva.id, edicionId, overlay, tableroActivo]);
 
+  const rondaElegidaValida: RondaEliminatoria =
+    datosRanking.rankingGeneral.length >= REQUERIDOS[rondaElegida]
+      ? rondaElegida
+      : mayorRondaElegible(datosRanking.rankingGeneral.length);
+
   const sugerencia = useMemo(
     () =>
       sugerirCrucesEliminatoria({
-        ronda: rondaElegida,
+        ronda: rondaElegidaValida,
         tablasPorGrupo: datosRanking.tablasPorGrupo,
         rankingGeneral: datosRanking.rankingGeneral,
       }),
-    [datosRanking, rondaElegida],
+    [datosRanking, rondaElegidaValida],
   );
 
   // Determina si estamos viendo la versión vigente o una ARCHIVADA
@@ -609,21 +623,21 @@ export function EliminatoriasView({
         edicionId,
         categoriaId: catActiva.id,
         categoriaNombre: catActiva.nombre,
-        rondaInicial: rondaElegida,
+        rondaInicial: rondaElegidaValida,
         cruces: sugerencia.cruces,
         version: nextVer,
       });
       const res = await ejecutarGenerarEliminatoria({
         edicionId,
         categoriaId: catActiva.id,
-        ronda: rondaElegida,
+        ronda: rondaElegidaValida,
         rankingEquipoIds: datosRanking.rankingGeneral.map((f) => f.equipoId),
         seriesIniciales: arbol,
         usuario,
       });
       refrescarOverlay();
       setVersionVista(null);
-      setRondaMovil(rondaElegida);
+      setRondaMovil(rondaElegidaValida);
       if (res.ok) toast.ok(res.mensaje ?? "Borrador de eliminatorias creado.");
       else toast.error(res.mensaje ?? "No se pudo generar el borrador.");
     } finally {
@@ -1045,7 +1059,7 @@ export function EliminatoriasView({
                   setVersionVista(v === infoElim.versionVigente ? null : v);
                   setLlaveSelId(null);
                 }}
-                className="h-8 rounded-[7px] border bg-white px-2.5 text-[11.5px] font-bold"
+                className="h-8 shrink-0 whitespace-nowrap rounded-[7px] border bg-white px-2.5 text-[11.5px] font-bold leading-none"
                 style={{
                   borderColor: "var(--lep-border-strong, #cbd5e1)",
                   color: "var(--lep-navy, #0f2147)",
@@ -1053,7 +1067,7 @@ export function EliminatoriasView({
               >
                 {infoElim.versiones.map((v) => (
                   <option key={v.version} value={v.version}>
-                    Versión: v{v.version} ({v.vigente ? "vigente" : "archivada"})
+                    v{v.version} ({v.vigente ? "vigente" : "archivada"})
                   </option>
                 ))}
               </select>
@@ -1115,7 +1129,7 @@ export function EliminatoriasView({
                   const req = REQUERIDOS[r];
                   const disp = datosRanking.rankingGeneral.length;
                   const disabled = disp < req;
-                  const activa = rondaElegida === r;
+                  const activa = rondaElegidaValida === r;
                   return (
                     <button
                       key={r}
