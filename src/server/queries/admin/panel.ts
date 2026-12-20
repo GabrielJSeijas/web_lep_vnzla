@@ -155,4 +155,4 @@ export const listarUsuarios = () =>
   });
 
 export const ultimaAuditoria = () =>
-  db.auditoria.findMany({ orderBy: { creadaEn: "desc" }, take: 30 });
+  db.auditoria.findMany({ orderBy: { creadaEn: "desc" }, take: 100 });
