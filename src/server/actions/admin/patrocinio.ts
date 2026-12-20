@@ -9,7 +9,7 @@ import { db } from "../../db";
 import { registrar } from "../../services/auditoria";
 import { accion, formAObjeto, invalidar, MENSAJE_GUARDADO, validar } from "./base";
 
-const PANEL = ["ADMIN", "MESA_TECNICA"] as const;
+const PANEL = ["ADMIN"] as const; // Circuito global: solo administrador.
 
 const esquemaEmpresa = z.object({
   nombre: texto("Falta el nombre de la empresa", 2),
@@ -99,6 +99,22 @@ export async function borrarCifra(id: number): Promise<Resultado> {
     await registrar(sesion, "cifra.borrar", "Cifra", id);
     invalidar(TAGS.cifras, TAGS.portada);
     return { ok: true, mensaje: "Cifra eliminada." };
+  });
+}
+
+/** Sube o baja una cifra intercambiando su orden con la vecina. */
+export async function moverCifra(id: number, sentido: "subir" | "bajar"): Promise<Resultado> {
+  return accion(["ADMIN"], async (sesion) => {
+    const todas = await db.cifra.findMany({ orderBy: [{ orden: "asc" }, { id: "asc" }], select: { id: true } });
+    const i = todas.findIndex((c) => c.id === id);
+    const j = sentido === "subir" ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= todas.length) return { ok: true };
+    const nuevo = todas.map((c) => c.id);
+    [nuevo[i], nuevo[j]] = [nuevo[j], nuevo[i]];
+    await db.$transaction(nuevo.map((cid, k) => db.cifra.update({ where: { id: cid }, data: { orden: k + 1 } })));
+    await registrar(sesion, "cifra.orden", "Cifra", id, { sentido });
+    invalidar(TAGS.cifras, TAGS.portada);
+    return { ok: true, mensaje: "Orden actualizado." };
   });
 }
 

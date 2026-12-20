@@ -1,15 +1,18 @@
-import { BotonAccion, FormAdmin } from "@/components/admin/FormAdmin";
+import { FormAdmin } from "@/components/admin/FormAdmin";
 import { PH } from "@/lib/placeholders";
-import { Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
+import { Tarjeta, Titulo, StatusBadge } from "@/components/admin/ui";
+import { BotonEliminarSede } from "@/components/admin/globales/BotonEliminarSede";
 import { Lista, Texto } from "@/components/formularios/campos";
-import { borrarSede, guardarSede } from "@/server/actions/admin/sedes";
+import { guardarSede } from "@/server/actions/admin/sedes";
 import { requirePanel } from "@/server/auth/guardas";
 import { listarEstados, listarSedes } from "@/server/queries/admin/panel";
 
 export const metadata = { title: "Sedes" };
 
+const ESTACIONAMIENTO = [{ valor: "Sí", etiqueta: "Sí" }, { valor: "No", etiqueta: "No" }];
+
 export default async function Sedes() {
-  await requirePanel();
+  await requirePanel(["ADMIN"]);
   const [sedes, estados] = await Promise.all([listarSedes(), listarEstados()]);
   const opcionesEstado = estados.map((e) => ({ valor: String(e.id), etiqueta: e.nombre }));
 
@@ -25,33 +28,38 @@ export default async function Sedes() {
       <Texto etiqueta="Longitud" nombre="lng" filtro="decimal" placeholder={PH.longitud} defaultValue={s?.lng?.toString() ?? ""} />
       <Texto etiqueta="Contacto" nombre="contacto" placeholder={PH.contactoSede} defaultValue={s?.contacto ?? ""} />
       <Texto etiqueta="Sitio web o Instagram" nombre="url" type="url" placeholder={PH.url} defaultValue={s?.url ?? ""} ayuda="Dirección completa, con https://" />
-      <Texto etiqueta="Estacionamiento" nombre="estacionamiento" placeholder={PH.estacionamiento} defaultValue={s?.estacionamiento ?? ""} />
+      <Lista etiqueta="Estacionamiento" nombre="estacionamiento" vacio="Sin confirmar" opciones={ESTACIONAMIENTO.concat(s?.estacionamiento && !ESTACIONAMIENTO.some((o) => o.valor === s.estacionamiento) ? [{ valor: s.estacionamiento, etiqueta: s.estacionamiento }] : [])} defaultValue={s?.estacionamiento ?? ""} />
     </div>
   );
 
   return (
     <>
       <Titulo sub="Asignar una sede a una edición (en Ediciones) quita «Sede por confirmar».">Sedes</Titulo>
+      <div className="mx-auto max-w-[1120px]">
       <Tarjeta className="mb-6">
-        <Subtitulo>Nueva sede</Subtitulo>
-        <FormAdmin accion={guardarSede.bind(null, 0)} enviar="Crear sede" limpiar validacion="sede">{campos()}</FormAdmin>
+        <details>
+          <summary className="min-h-11 cursor-pointer text-lg font-extrabold text-marino">+ Nueva sede</summary>
+          <div className="mt-4"><FormAdmin accion={guardarSede.bind(null, 0)} enviar="Crear sede" limpiar validacion="sede">{campos()}</FormAdmin></div>
+        </details>
       </Tarjeta>
       <div className="grid gap-4">
         {sedes.map((s) => (
           <Tarjeta key={s.id}>
             <details>
-              <summary className="cursor-pointer text-lg font-extrabold text-marino">
-                {s.nombre} <span className="text-sm font-semibold text-texto">· {s.ciudad}, {s.estado.nombre} · {s._count.ediciones} edición(es)</span>
+              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 text-lg font-extrabold text-marino">
+                {s.nombre}
+                <span className="text-sm font-semibold text-texto">{s.ciudad}, {s.estado.nombre}</span>
+                <StatusBadge tono={s.canchas ? "activo" : "borrador"}>{s.canchas ? `${s.canchas} canchas` : "Canchas sin confirmar"}</StatusBadge>
+                <StatusBadge tono="neutro">{s._count.ediciones} {s._count.ediciones === 1 ? "edición" : "ediciones"}</StatusBadge>
               </summary>
               <div className="mt-4 flex flex-col gap-4">
                 <FormAdmin accion={guardarSede.bind(null, s.id)} validacion="sede">{campos(s)}</FormAdmin>
-                <BotonAccion accion={borrarSede.bind(null, s.id)} variante="peligro" confirmar={`¿Eliminar la sede ${s.nombre}?`}>
-                  Eliminar sede
-                </BotonAccion>
+                <div><BotonEliminarSede id={s.id} nombre={s.nombre} ediciones={s._count.ediciones} /></div>
               </div>
             </details>
           </Tarjeta>
         ))}
+      </div>
       </div>
     </>
   );
