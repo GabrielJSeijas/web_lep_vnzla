@@ -23,7 +23,6 @@ export interface JugadorNomina {
   categoriaDeclaradaId: number | null;
   categoriaDeclaradaNombre?: string | null;
   posicion: PosicionJugador | null;
-  /** TODO(back): Jugador.estado aún no existe en schema.prisma (se asume APROBADO por defecto). */
   estado: EstadoJugadorNomina;
   notaRechazo?: string | null;
   altaExpress?: boolean;
@@ -40,12 +39,8 @@ export interface ResultadoDueloSnapshot {
   ganadorId: number | null;
 }
 
-export interface ResultadoDueloOverlay extends ResultadoDueloSnapshot {
-  resultadoAnterior?: ResultadoDueloSnapshot | null;
-}
-
 export interface DueloSerie {
-  /** ID real de Partido (> 0) o ID sintético negativo (< 0) cuando es overlay TODO(back). */
+  /** ID real de Partido en PostgreSQL (> 0). */
   id: number;
   /** Orden dentro de la serie inseparable (1 = D1, 2 = D2, 3 = D3). */
   orden: 1 | 2 | 3;
@@ -53,9 +48,7 @@ export interface DueloSerie {
   situacion: SituacionDuelo;
   ganadorId: number | null;
   sets: SetMarcador[];
-  /** TODO(back): alineación por duelo pendiente en schema.prisma. */
   jugadoresLocalIds: number[];
-  /** TODO(back): alineación por duelo pendiente en schema.prisma. */
   jugadoresVisitanteIds: number[];
   sinAlineacion?: boolean;
   resultadoAnterior?: ResultadoDueloSnapshot | null;
@@ -74,7 +67,6 @@ export interface SerieTorneo {
   categoriaId: number;
   categoriaNombre: string;
   fase: FasePartido;
-  /** TODO(back): Equipo.grupo pendiente de migración 20261219215343_f2_grupos_y_series. */
   grupo: string | null;
   jornada: number;
   ronda: RondaEliminatoria | null;
@@ -92,7 +84,6 @@ export interface SerieTorneo {
   horaFin: string | null; // HH:mm
   cancha: string | null;
   duelos: DueloSerie[];
-  /** TODO(back): estado persistido de conflicto pendiente vs excepción confirmada. */
   estadoConflicto: EstadoConflictoSerie;
   excepcionMotivo?: string | null;
 }
@@ -183,7 +174,6 @@ export interface FilaTablaExplicada {
   difJuegos: number;
   puntos: number;
   posicion: number;
-  /** TODO(back): mover el cálculo de `desempateAplicado` a src/server/services/standings.ts. */
   desempateAplicado: DesempateExplicado | null;
 }
 
@@ -192,78 +182,8 @@ export interface VersionLlaveUI {
   estado: EstadoLlave;
   vigente: boolean;
   creadaEn: string;
-  /** TODO(back): VersionLlave aún no expone autor ni motivo por versión. */
   autor?: string;
   motivo?: string;
-}
-
-export interface TicketOverlay {
-  id: string;
-  edicionId: number;
-  categoriaId: number | null;
-  serieId: string | null;
-  tipo: string;
-  mensaje: string;
-  motivo: string;
-  creadoEn: string;
-  usuario: string;
-}
-
-export interface EstadoGruposCategoriaOverlay {
-  grupos: GrupoBorrador[];
-  numJornadas: number;
-  estadoBorrador: EstadoLlave;
-  seriesDraft: SerieTorneo[];
-  ultimaModificacion: string;
-}
-
-export interface AsignacionSerieOverlay {
-  bloqueHorarioId: number | null;
-  fecha: string | null;
-  horaInicio: string | null;
-  horaFin: string | null;
-  cancha: string | null;
-  estadoConflicto: EstadoConflictoSerie;
-  excepcionMotivo: string | null;
-}
-
-export interface AlineacionDueloOverlay {
-  jugadoresLocalIds: number[];
-  jugadoresVisitanteIds: number[];
-  sinAlineacion?: boolean;
-}
-
-export interface VersionEliminatoriaMetaOverlay {
-  autor: string;
-  motivo: string;
-  creadaEn: string;
-}
-
-export interface EstadoEliminatoriaCategoriaOverlay {
-  estado?: EstadoLlave;
-  versionVigente?: number;
-  versionesMeta: Record<number, VersionEliminatoriaMetaOverlay>;
-  /** Snapshot UI para versiones/reaperturas y cruces 2/3 cuando la BD no modela serieId. */
-  seriesPorVersion: Record<number, SerieTorneo[]>;
-}
-
-/**
- * Estado temporal estrictamente indexado por `edicionId` en `sessionStorage`.
- * Cubre exclusivamente brechas `TODO(back)` sin fugas entre paradas.
- */
-export interface OverlayParada {
-  edicionId: number;
-  gruposPorCategoria: Record<number, EstadoGruposCategoriaOverlay>;
-  /** TODO(back): categorías cuyo borrador de BD fue descartado localmente mientras no exista export de `descartarBorrador`. */
-  categoriasDescartadas: number[];
-  configHorarios: ConfigHorariosParada | null;
-  bloquesOverlay: BloqueHorarioOverlay[];
-  asignacionesOverlay: Record<string, AsignacionSerieOverlay>;
-  alineacionesPorDuelo: Record<string, AlineacionDueloOverlay>;
-  resultadosOverlay: Record<string, ResultadoDueloOverlay>;
-  jugadoresExpress: JugadorNomina[];
-  eliminatoriasPorCategoria: Record<number, EstadoEliminatoriaCategoriaOverlay>;
-  tickets: TicketOverlay[];
 }
 
 export interface ResumenSerie {

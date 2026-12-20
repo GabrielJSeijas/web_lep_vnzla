@@ -10,25 +10,22 @@ import { CategoryChip, StatusBadge } from "@/components/admin/ui";
 import { rutaGrilla, rutaHistorial } from "@/lib/admin/rutas";
 import type { EstadoLlave, SituacionEdicion, TableroFase2 } from "@/lib/fase2/tipos";
 import {
-  actualizarOverlayParada,
+  construirSeriesDesdeTablero,
   ejecutarDescartarGruposBloque,
   ejecutarGenerarGruposBloque,
   ejecutarPublicarGruposBloque,
-  leerOverlayParada,
-  overlayVacio,
+  ejecutarReasignarCruceBorrador,
+  ejecutarRecalcularGruposAfectados,
 } from "./adaptador";
 import { ModalGenerarGrupos } from "./ModalGenerarGrupos";
 import { TorneoTabs } from "./TorneoTabs";
 import type {
   ConfigGrupoCategoria,
-  EstadoGruposCategoriaOverlay,
   GrupoBorrador,
-  OverlayParada,
   SerieTorneo,
 } from "./tipos";
 import { useArrastreSerie } from "./useArrastreSerie";
 import {
-  generarCrucesSubgrupo,
   gruposTienenErrorParaPublicar,
   validarIntercambioCruceMismaJornada,
 } from "./utilidades";
@@ -57,8 +54,7 @@ export function GruposView({
   const router = useRouter();
   const toast = useToast();
 
-  const [overlay, setOverlay] = useState<OverlayParada>(() => overlayVacio(edicionId));
-  const [hidratado, setHidratado] = useState(false);
+  const [gruposEditados, setGruposEditados] = useState<Record<number, GrupoBorrador[]>>({});
   const [modalGenerar, setModalGenerar] = useState(false);
   const [generando, setGenerando] = useState(false);
   const [publicando, setPublicando] = useState(false);
@@ -75,11 +71,6 @@ export function GruposView({
   const [esMovil, setEsMovil] = useState(false);
 
   useEffect(() => {
-    setOverlay(leerOverlayParada(edicionId));
-    setHidratado(true);
-  }, [edicionId]);
-
-  useEffect(() => {
     function evaluar() {
       setEsMovil(window.innerWidth < 640);
     }
@@ -93,7 +84,7 @@ export function GruposView({
     [tableros],
   );
 
-  // Construye vista unificada por categoría combinando datos reales BD + overlay por edicionId
+  // Construye vista unificada por categoría desde PostgreSQL (+ cambios locales en borrador antes de recalcular)
   const estadoPorCategoria = useMemo(() => {
     const mapa = new Map<
       number,
@@ -108,79 +99,50 @@ export function GruposView({
       }
     >();
 
-    const descartadasSet = new Set(overlay.categoriasDescartadas);
-
     for (const cat of categorias) {
       const tablero = tablerosPorCat.get(cat.id);
       const equipos = tablero?.equipos ?? [];
       const partidosGrp = (tablero?.partidos ?? []).filter(
         (p) => p.fase === "GRUPOS" && p.esVigente,
       );
-      const ovCat = overlay.gruposPorCategoria[cat.id];
-      const fueDescartada = descartadasSet.has(cat.id);
 
-      if (ovCat && ovCat.grupos.length > 0) {
-        const estadoBD: EstadoLlave | null = partidosGrp.some((p) => p.estadoLlave === "OFICIAL")
-          ? "OFICIAL"
-          : partidosGrp.some((p) => p.estadoLlave === "BORRADOR")
-            ? "BORRADOR"
-            : null;
-        mapa.set(cat.id, {
-          catId: cat.id,
-          catNombre: cat.nombre,
-          equipos,
-          estado: estadoBD ?? ovCat.estadoBorrador,
-          grupos: ovCat.grupos,
-          series: ovCat.seriesDraft,
-          numJornadas: ovCat.numJornadas,
-        });
-      } else if (partidosGrp.length > 0 && !(fueDescartada && partidosGrp.every((p) => p.estadoLlave === "BORRADOR"))) {
+      if (tablero && partidosGrp.length > 0) {
         const estadoBD: EstadoLlave = partidosGrp.some((p) => p.estadoLlave === "OFICIAL")
           ? "OFICIAL"
           : "BORRADOR";
-        const seriesBD: SerieTorneo[] = partidosGrp.map((p) => ({
-          id: `grp-${cat.id}-p${p.id}`,
+        const seriesBD = construirSeriesDesdeTablero({
           edicionId,
-          categoriaId: cat.id,
-          categoriaNombre: cat.nombre,
-          fase: "GRUPOS",
-          grupo: "A", // TODO(back): leer Equipo.grupo cuando exista la migración.
-          jornada: p.jornada,
-          ronda: null,
-          etiquetaLlave: null,
-          siguienteSerieId: null,
-          slotSiguiente: null,
-          versionLlave: p.versionLlave,
-          estadoLlave: p.estadoLlave,
-          esVigente: p.esVigente,
-          local: p.local,
-          visitante: p.visitante,
-          bloqueHorarioId: p.bloqueHorarioId,
-          fecha: p.fecha ? new Date(p.fecha).toISOString().slice(0, 10) : null,
-          horaInicio: p.hora,
-          horaFin: null,
-          cancha: p.cancha,
-          duelos: [
-            {
-              id: p.id,
-              orden: 1,
-              horaEstimada: p.hora,
-              situacion: p.situacion,
-              ganadorId: p.ganadorId,
-              sets: p.sets,
-              jugadoresLocalIds: [],
-              jugadoresVisitanteIds: [],
-            },
-          ],
-          estadoConflicto: "NINGUNO",
-        }));
+          tablero,
+          bloques: [],
+        }).filter((s) => s.fase === "GRUPOS" && s.esVigente);
+
+        const letras = [
+          ...new Set([
+            ...equipos.map((e) => e.grupo ?? "A"),
+            ...seriesBD.map((s) => s.grupo ?? "A"),
+          ]),
+        ].sort();
+        const gruposBD: GrupoBorrador[] = letras.map((letra) => {
+          const ids = new Set<number>();
+          for (const e of equipos) {
+            if ((e.grupo ?? "A") === letra) ids.add(e.id);
+          }
+          for (const s of seriesBD) {
+            if ((s.grupo ?? "A") === letra) {
+              if (s.local) ids.add(s.local.id);
+              if (s.visitante) ids.add(s.visitante.id);
+            }
+          }
+          return { letra, equipoIds: [...ids], desactualizado: false };
+        });
+
         const maxJ = partidosGrp.reduce((m, p) => Math.max(m, p.jornada), 1);
         mapa.set(cat.id, {
           catId: cat.id,
           catNombre: cat.nombre,
           equipos,
           estado: estadoBD,
-          grupos: [{ letra: "A", equipoIds: equipos.map((e) => e.id), desactualizado: false }],
+          grupos: estadoBD === "BORRADOR" && gruposEditados[cat.id] ? gruposEditados[cat.id] : gruposBD,
           series: seriesBD,
           numJornadas: maxJ,
         });
@@ -198,7 +160,7 @@ export function GruposView({
     }
 
     return mapa;
-  }, [categorias, edicionId, overlay.categoriasDescartadas, overlay.gruposPorCategoria, tablerosPorCat]);
+  }, [categorias, edicionId, gruposEditados, tablerosPorCat]);
 
   const categoriasConGrupos = useMemo(
     () => [...estadoPorCategoria.values()].filter((c) => c.estado !== null),
@@ -242,79 +204,24 @@ export function GruposView({
     deshabilitado: !editableBorrador || esMovil,
   });
 
-  function actualizarEstadoCategoria(
-    catId: number,
-    updater: (prev: EstadoGruposCategoriaOverlay) => EstadoGruposCategoriaOverlay,
-    ticketMensaje: string,
-  ) {
-    const actual = estadoPorCategoria.get(catId);
-    if (!actual) return;
-    const base: EstadoGruposCategoriaOverlay = overlay.gruposPorCategoria[catId] ?? {
-      grupos: actual.grupos,
-      numJornadas: actual.numJornadas,
-      estadoBorrador: "BORRADOR",
-      seriesDraft: actual.series,
-      ultimaModificacion: new Date().toISOString(),
-    };
-    const siguiente = updater(base);
-    const nextOv = actualizarOverlayParada(edicionId, (prev) => ({
-      ...prev,
-      gruposPorCategoria: {
-        ...prev.gruposPorCategoria,
-        [catId]: { ...siguiente, ultimaModificacion: new Date().toISOString() },
-      },
-      tickets: [
-        {
-          id: `ov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          edicionId,
-          categoriaId: catId,
-          serieId: null,
-          tipo: "CREACION_CRUCE",
-          mensaje: ticketMensaje,
-          motivo: "Ajuste en BORRADOR (5A)",
-          creadoEn: new Date().toISOString(),
-          usuario,
-        },
-        ...prev.tickets,
-      ],
-    }));
-    setOverlay(nextOv);
-  }
-
   function ejecutarSwapEquipos(catId: number, equipoAId: number, equipoBId: number) {
     if (equipoAId === equipoBId) return;
     const actual = estadoPorCategoria.get(catId);
     if (!actual) return;
-    const nombrePorId = new Map(actual.equipos.map((e) => [e.id, e.nombre]));
 
-    actualizarEstadoCategoria(
-      catId,
-      (prev) => {
-        const nuevosGrupos = prev.grupos.map((gr) => ({
-          ...gr,
-          equipoIds: gr.equipoIds.map((id) =>
-            id === equipoAId ? equipoBId : id === equipoBId ? equipoAId : id,
-          ),
-        }));
-        const nuevasSeries = prev.seriesDraft.map((s) => {
-          const cambiar = (eq: SerieTorneo["local"]) => {
-            if (!eq) return null;
-            if (eq.id === equipoAId) {
-              return { id: equipoBId, nombre: nombrePorId.get(equipoBId) ?? eq.nombre };
-            }
-            if (eq.id === equipoBId) {
-              return { id: equipoAId, nombre: nombrePorId.get(equipoAId) ?? eq.nombre };
-            }
-            return eq;
-          };
-          return { ...s, local: cambiar(s.local), visitante: cambiar(s.visitante) };
-        });
-        return { ...prev, grupos: nuevosGrupos, seriesDraft: nuevasSeries };
-      },
-      `Swap realizado: ${nombrePorId.get(equipoAId) ?? equipoAId} ↔ ${nombrePorId.get(equipoBId) ?? equipoBId}.`,
-    );
+    const nuevosGrupos = actual.grupos.map((gr) => ({
+      ...gr,
+      equipoIds: gr.equipoIds.map((id) =>
+        id === equipoAId ? equipoBId : id === equipoBId ? equipoAId : id,
+      ),
+      desactualizado:
+        gr.equipoIds.includes(equipoAId) || gr.equipoIds.includes(equipoBId)
+          ? true
+          : gr.desactualizado,
+    }));
+    setGruposEditados((prev) => ({ ...prev, [catId]: nuevosGrupos }));
     setMenuMoverEquipoId(null);
-    toast.ok("Equipos intercambiados y cruces actualizados (ticket registrado).");
+    toast.ok("Equipos intercambiados. Pulsa «Recalcular cruces» para guardar en BD.");
   }
 
   function ejecutarTrasladoLibre(catId: number, equipoId: number, grupoDestino: string) {
@@ -324,120 +231,56 @@ export function GruposView({
     if (!origen || origen.letra === grupoDestino) return;
     const nombreEq = actual.equipos.find((e) => e.id === equipoId)?.nombre ?? `Equipo ${equipoId}`;
 
-    actualizarEstadoCategoria(
-      catId,
-      (prev) => {
-        const nuevosGrupos = prev.grupos.map((gr) => {
-          if (gr.letra === origen.letra) {
-            return {
-              ...gr,
-              equipoIds: gr.equipoIds.filter((id) => id !== equipoId),
-              desactualizado: true,
-            };
-          }
-          if (gr.letra === grupoDestino) {
-            return {
-              ...gr,
-              equipoIds: [...gr.equipoIds, equipoId],
-              desactualizado: true,
-            };
-          }
-          return gr;
-        });
-        return { ...prev, grupos: nuevosGrupos };
-      },
-      `Traslado libre: ${nombreEq} de Grupo ${origen.letra} → Grupo ${grupoDestino}.`,
-    );
+    const nuevosGrupos = actual.grupos.map((gr) => {
+      if (gr.letra === origen.letra) {
+        return {
+          ...gr,
+          equipoIds: gr.equipoIds.filter((id) => id !== equipoId),
+          desactualizado: true,
+        };
+      }
+      if (gr.letra === grupoDestino) {
+        return {
+          ...gr,
+          equipoIds: [...gr.equipoIds, equipoId],
+          desactualizado: true,
+        };
+      }
+      return gr;
+    });
+    setGruposEditados((prev) => ({ ...prev, [catId]: nuevosGrupos }));
     setMenuMoverEquipoId(null);
     toast.ok(
       `${nombreEq} movido al Grupo ${grupoDestino}. Recalcula los grupos afectados antes de publicar.`,
     );
   }
 
-  function recalcularGruposAfectados(catId: number) {
+  async function recalcularGruposAfectados(catId: number) {
     const actual = estadoPorCategoria.get(catId);
     if (!actual) return;
-    const nombrePorId = new Map(actual.equipos.map((e) => [e.id, e.nombre]));
     const afectados = actual.grupos.filter((gr) => gr.desactualizado);
     if (afectados.length === 0) return;
 
-    const letrasAfectadas = new Set(afectados.map((g) => g.letra));
-
-    actualizarEstadoCategoria(
-      catId,
-      (prev) => {
-        // Conserva intactas las series de los grupos NO afectados.
-        const conservadas = prev.seriesDraft.filter(
-          (s) => !s.grupo || !letrasAfectadas.has(s.grupo),
-        );
-        const nuevas: SerieTorneo[] = [];
-        for (const gr of afectados) {
-          if (gr.equipoIds.length < 2) continue;
-          const { cruces } = generarCrucesSubgrupo(gr.equipoIds, prev.numJornadas);
-          for (const c of cruces) {
-            const serieId = `draft-${edicionId}-${catId}-${gr.letra}-j${c.jornada}-${c.localId}-${c.visitanteId}`;
-            nuevas.push({
-              id: serieId,
-              edicionId,
-              categoriaId: catId,
-              categoriaNombre: actual.catNombre,
-              fase: "GRUPOS",
-              grupo: gr.letra,
-              jornada: c.jornada,
-              ronda: null,
-              etiquetaLlave: null,
-              siguienteSerieId: null,
-              slotSiguiente: null,
-              versionLlave: 1,
-              estadoLlave: "BORRADOR",
-              esVigente: true,
-              local: {
-                id: c.localId,
-                nombre: nombrePorId.get(c.localId) ?? `Equipo ${c.localId}`,
-              },
-              visitante: {
-                id: c.visitanteId,
-                nombre: nombrePorId.get(c.visitanteId) ?? `Equipo ${c.visitanteId}`,
-              },
-              bloqueHorarioId: null,
-              fecha: null,
-              horaInicio: null,
-              horaFin: null,
-              cancha: null,
-              duelos: ([1, 2, 3] as const).map((orden) => ({
-                id: -(Math.abs(catId * 10000 + c.jornada * 1000 + c.localId * 10 + orden)),
-                orden,
-                horaEstimada: null,
-                situacion: "PROGRAMADO",
-                ganadorId: null,
-                sets: [],
-                jugadoresLocalIds: [],
-                jugadoresVisitanteIds: [],
-              })),
-              estadoConflicto: "NINGUNO",
-            });
-          }
-        }
-        return {
-          ...prev,
-          grupos: prev.grupos.map((gr) =>
-            letrasAfectadas.has(gr.letra) ? { ...gr, desactualizado: false } : gr,
-          ),
-          seriesDraft: [...conservadas, ...nuevas].sort(
-            (a, b) =>
-              a.jornada - b.jornada ||
-              (a.grupo ?? "").localeCompare(b.grupo ?? ""),
-          ),
-        };
-      },
-      `Recálculo parcial de cruces en grupos ${[...letrasAfectadas].join(", ")} (${actual.catNombre}).`,
-    );
-    toast.ok(
-      `Cruces recalculados solo para Grupo ${[...letrasAfectadas].join(" y ")}.`,
-    );
+    const res = await ejecutarRecalcularGruposAfectados({
+      edicionId,
+      categoriaId: catId,
+      gruposAfectados: afectados,
+      jornadas: actual.numJornadas,
+    });
+    if (!res.ok) {
+      toast.error(res.mensaje ?? "No se pudieron recalcular los grupos.");
+      return;
+    }
+    setGruposEditados((prev) => {
+      const next = { ...prev };
+      delete next[catId];
+      return next;
+    });
+    toast.ok(res.mensaje ?? "Cruces recalculados en BD.");
+    router.refresh();
   }
 
-  function clickSwapCruce(serie: SerieTorneo, lado: "LOCAL" | "VISITANTE") {
+  async function clickSwapCruce(serie: SerieTorneo, lado: "LOCAL" | "VISITANTE") {
     if (!ajusteManual || !catActiva) return;
     if (!seleccionSwapCruce) {
       setSeleccionSwapCruce({ serieId: serie.id, lado, jornada: serie.jornada });
@@ -450,24 +293,46 @@ export function GruposView({
       setSeleccionSwapCruce(null);
       return;
     }
-    const res = validarIntercambioCruceMismaJornada(
+    const resVal = validarIntercambioCruceMismaJornada(
       catActiva.series,
       seleccionSwapCruce.serieId,
       seleccionSwapCruce.lado,
       serie.id,
       lado,
     );
+    const origen = seleccionSwapCruce;
     setSeleccionSwapCruce(null);
-    if (!res.ok) {
-      toast.error(res.error);
+    if (!resVal.ok) {
+      toast.error(resVal.error);
       return;
     }
-    actualizarEstadoCategoria(
-      catActiva.catId,
-      (prev) => ({ ...prev, seriesDraft: res.series }),
-      `Ajuste manual de cruce en Jornada ${serie.jornada} (${catActiva.catNombre}).`,
-    );
+    const sA = catActiva.series.find((x) => x.id === origen.serieId);
+    const sB = serie;
+    if (!sA?.duelos[0] || !sB.duelos[0]) return;
+    const eqA = origen.lado === "LOCAL" ? sA.local?.id : sA.visitante?.id;
+    const eqB = lado === "LOCAL" ? sB.local?.id : sB.visitante?.id;
+    if (!eqA || !eqB) return;
+
+    const [r1, r2] = await Promise.all([
+      ejecutarReasignarCruceBorrador({
+        partidoId: sA.duelos[0].id,
+        lado: origen.lado,
+        equipoId: eqB,
+        jornadaEsperada: sA.jornada,
+      }),
+      ejecutarReasignarCruceBorrador({
+        partidoId: sB.duelos[0].id,
+        lado,
+        equipoId: eqA,
+        jornadaEsperada: sB.jornada,
+      }),
+    ]);
+    if (!r1.ok || !r2.ok) {
+      toast.error(r1.mensaje ?? r2.mensaje ?? "No se pudo intercambiar el cruce.");
+      return;
+    }
     toast.ok("Cruce intercambiado dentro de la misma jornada.");
+    router.refresh();
   }
 
   async function handleConfirmarGenerar(configs: ConfigGrupoCategoria[]) {
@@ -483,9 +348,9 @@ export function GruposView({
         equiposPorCategoria,
         usuario,
       });
-      setOverlay(leerOverlayParada(edicionId));
       setModalGenerar(false);
       if (res.ok) {
+        setGruposEditados({});
         const primera = configs.find((x) => x.incluir && x.equiposAprobados >= 2);
         if (primera) setCatActivaId(primera.categoriaId);
         toast.ok(res.mensaje ?? "Borradores generados.");
@@ -502,16 +367,12 @@ export function GruposView({
     if (errorGlobalPublicar) return;
     setPublicando(true);
     try {
-      const ids = categoriasConGrupos
-        .filter((c) => c.estado === "BORRADOR")
-        .map((c) => c.catId);
       const res = await ejecutarPublicarGruposBloque({
         edicionId,
-        categoriaIds: ids,
         usuario,
       });
-      setOverlay(leerOverlayParada(edicionId));
       if (res.ok) {
+        setGruposEditados({});
         toast.ok(res.mensaje ?? "Grupos publicados oficialmente.");
         router.refresh();
       } else {
@@ -525,18 +386,14 @@ export function GruposView({
   async function handleDescartarBloque(motivo: string) {
     setDescartando(true);
     try {
-      const ids = categoriasConGrupos
-        .filter((c) => c.estado === "BORRADOR")
-        .map((c) => c.catId);
       const res = await ejecutarDescartarGruposBloque({
         edicionId,
-        categoriaIds: ids,
         motivo,
         usuario,
       });
-      setOverlay(leerOverlayParada(edicionId));
       setDialogoDescartar(false);
       if (res.ok) {
+        setGruposEditados({});
         toast.ok(res.mensaje ?? "Borrador descartado.");
         router.refresh();
       } else {
@@ -573,17 +430,6 @@ export function GruposView({
 
   const gruposDesactualizadosCat =
     catActiva?.grupos.filter((gr) => gr.desactualizado) ?? [];
-
-  if (!hidratado) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <TorneoTabs activa="grupos" edicionId={edicionId} />
-        <div className="p-6">
-          <div className="h-56 animate-pulse rounded-[14px] bg-[#e2e8f0]" />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-1 flex-col">

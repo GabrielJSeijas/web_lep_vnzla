@@ -9,7 +9,6 @@ import type { CredencialGenerada } from "./tipos";
  * (`crearUsuarioEquipo` y `cambiarClave`). La clave en claro solo existe en la
  * respuesta que se muestra una vez en <CredentialsModal />: no se guarda, no se
  * registra en logs ni en auditoría.
- * TODO(back): una acción propia de «aprobar y generar credenciales» en una sola transacción.
  */
 export async function crearCredencialEquipo(e: {
   equipoId: number;

@@ -330,7 +330,7 @@ function MatchDrawerInner({
         horaInicio: bloque.horaInicio,
         horaFin: bloque.horaFin,
         cancha: nuevaCancha,
-        tieneConflicto: choca,
+        hayConflicto: choca,
         usuario,
       });
       if (res.ok) {
@@ -375,8 +375,9 @@ function MatchDrawerInner({
         horaInicio: serie.horaInicio ?? "",
         horaFin: serie.horaFin ?? "",
         cancha: serie.cancha,
-        tieneConflicto: true,
-        excepcionMotivo: motivo,
+        hayConflicto: true,
+        permitirExcepcion: true,
+        motivo,
         usuario,
       });
       if (res.ok) {
@@ -497,12 +498,11 @@ function MatchDrawerInner({
         edicionId: serie.edicionId,
         serie,
         duelo: d,
-        situacion: validacion.situacion,
         sets,
+        wo: validacion.situacion === "WO",
         ganadorId: validacion.ganadorId,
         jugadoresLocalIds: jLocal,
         jugadoresVisitanteIds: jVis,
-        sinAlineacion,
         motivo: esCorreccion ? f.motivoCorreccion.trim() : undefined,
         usuario,
       });

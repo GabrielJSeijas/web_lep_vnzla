@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { IconoCerrar, IconoHistorial } from "@/components/admin/Iconos";
@@ -13,15 +14,13 @@ import type {
 } from "@/lib/fase2/tipos";
 import { ETIQUETA_RONDA, fechaHoraVE } from "@/lib/fase2/ui";
 import {
-  actualizarOverlayParada,
   construirSeriesDesdeTablero,
   ejecutarDescartarEliminatoria,
   ejecutarGenerarEliminatoria,
   ejecutarPublicarEliminatoria,
   ejecutarReabrirLlave,
+  ejecutarReasignarCruceBorrador,
   ejecutarRestaurarVersion,
-  leerOverlayParada,
-  overlayVacio,
 } from "./adaptador";
 import { MatchDrawer } from "./MatchDrawer";
 import { TorneoTabs } from "./TorneoTabs";
@@ -29,7 +28,6 @@ import type {
   BloqueHorarioOverlay,
   DueloSerie,
   JugadorNomina,
-  OverlayParada,
   SerieTorneo,
   VersionLlaveUI,
 } from "./tipos";
@@ -42,7 +40,6 @@ import {
   resumirSerie,
   sugerirCrucesEliminatoria,
   validarCrucesEliminatoria,
-  type CruceEliminatoriaSugerido,
 } from "./utilidades";
 
 export interface EliminatoriasViewProps {
@@ -65,174 +62,6 @@ const REQUERIDOS: Record<RondaEliminatoria, number> = {
   SEMIFINAL: 4,
   FINAL: 2,
 };
-
-function duelosVacios(serieId: string, baseSeed: number): DueloSerie[] {
-  return ([1, 2, 3] as const).map((orden) => ({
-    id: -(Math.abs(baseSeed * 10 + orden)),
-    orden,
-    horaEstimada: null,
-    situacion: "PROGRAMADO",
-    ganadorId: null,
-    sets: [],
-    jugadoresLocalIds: [],
-    jugadoresVisitanteIds: [],
-  }));
-}
-
-/**
- * Construye el árbol completo de series de 3 duelos (`D1`, `D2`, `D3`).
- * Ignora `partidosFinal` (2/6) heredado de Fase 1: toda llave avanza al ganar 2 de 3.
- */
-function construirArbolEliminatoria(params: {
-  edicionId: number;
-  categoriaId: number;
-  categoriaNombre: string;
-  rondaInicial: RondaEliminatoria;
-  cruces: CruceEliminatoriaSugerido[];
-  version: number;
-}): SerieTorneo[] {
-  const { edicionId, categoriaId, categoriaNombre, rondaInicial, cruces, version } = params;
-  const baseId = `elim-${edicionId}-${categoriaId}-v${version}`;
-  const out: SerieTorneo[] = [];
-
-  const mk = (
-    clave: string,
-    ronda: RondaEliminatoria,
-    local: SerieTorneo["local"],
-    visitante: SerieTorneo["visitante"],
-    siguienteSerieId: string | null,
-    slotSiguiente: SerieTorneo["slotSiguiente"],
-    seed: number,
-  ): SerieTorneo => ({
-    id: `${baseId}-${clave}`,
-    edicionId,
-    categoriaId,
-    categoriaNombre,
-    fase: "ELIMINATORIA",
-    grupo: null,
-    jornada: ronda === "CUARTOS" ? 1 : ronda === "SEMIFINAL" ? 2 : 3,
-    ronda,
-    etiquetaLlave: clave,
-    siguienteSerieId,
-    slotSiguiente,
-    versionLlave: version,
-    estadoLlave: "BORRADOR",
-    esVigente: true,
-    local,
-    visitante,
-    bloqueHorarioId: null,
-    fecha: null,
-    horaInicio: null,
-    horaFin: null,
-    cancha: null,
-    duelos: duelosVacios(`${baseId}-${clave}`, seed),
-    estadoConflicto: "NINGUNO",
-  });
-
-  if (rondaInicial === "FINAL") {
-    const c = cruces[0];
-    if (c) {
-      out.push(
-        mk(
-          "FINAL",
-          "FINAL",
-          { id: c.local.id, nombre: c.local.nombre },
-          { id: c.visitante.id, nombre: c.visitante.nombre },
-          null,
-          null,
-          categoriaId * 1000 + version * 100 + 1,
-        ),
-      );
-    }
-    return out;
-  }
-
-  if (rondaInicial === "SEMIFINAL") {
-    const finalId = `${baseId}-FINAL`;
-    cruces.slice(0, 2).forEach((c, idx) => {
-      const clave = idx === 0 ? "SF1" : "SF2";
-      out.push(
-        mk(
-          clave,
-          "SEMIFINAL",
-          { id: c.local.id, nombre: c.local.nombre },
-          { id: c.visitante.id, nombre: c.visitante.nombre },
-          finalId,
-          idx === 0 ? "LOCAL" : "VISITANTE",
-          categoriaId * 1000 + version * 100 + idx + 1,
-        ),
-      );
-    });
-    out.push(
-      mk(
-        "FINAL",
-        "FINAL",
-        { id: -101, nombre: "Gan. SF1", placeholder: true },
-        { id: -102, nombre: "Gan. SF2", placeholder: true },
-        null,
-        null,
-        categoriaId * 1000 + version * 100 + 10,
-      ),
-    );
-    return out;
-  }
-
-  // CUARTOS → SF1, SF2 → FINAL
-  const sf1Id = `${baseId}-SF1`;
-  const sf2Id = `${baseId}-SF2`;
-  const finalId = `${baseId}-FINAL`;
-
-  cruces.slice(0, 4).forEach((c, idx) => {
-    const clave = `QF${idx + 1}`;
-    const targetSf = idx < 2 ? sf1Id : sf2Id;
-    const slot = idx % 2 === 0 ? "LOCAL" : "VISITANTE";
-    out.push(
-      mk(
-        clave,
-        "CUARTOS",
-        { id: c.local.id, nombre: c.local.nombre },
-        { id: c.visitante.id, nombre: c.visitante.nombre },
-        targetSf,
-        slot,
-        categoriaId * 1000 + version * 100 + idx + 1,
-      ),
-    );
-  });
-  out.push(
-    mk(
-      "SF1",
-      "SEMIFINAL",
-      { id: -201, nombre: "Gan. QF1", placeholder: true },
-      { id: -202, nombre: "Gan. QF2", placeholder: true },
-      finalId,
-      "LOCAL",
-      categoriaId * 1000 + version * 100 + 11,
-    ),
-  );
-  out.push(
-    mk(
-      "SF2",
-      "SEMIFINAL",
-      { id: -203, nombre: "Gan. QF3", placeholder: true },
-      { id: -204, nombre: "Gan. QF4", placeholder: true },
-      finalId,
-      "VISITANTE",
-      categoriaId * 1000 + version * 100 + 12,
-    ),
-  );
-  out.push(
-    mk(
-      "FINAL",
-      "FINAL",
-      { id: -205, nombre: "Gan. SF1", placeholder: true },
-      { id: -206, nombre: "Gan. SF2", placeholder: true },
-      null,
-      null,
-      categoriaId * 1000 + version * 100 + 20,
-    ),
-  );
-  return out;
-}
 
 /** Propaga ganadores 2/3 de rondas anteriores hacia nodos placeholder en el árbol. */
 function propagarGanadoresEnArbol(series: SerieTorneo[]): SerieTorneo[] {
@@ -280,10 +109,8 @@ export function EliminatoriasView({
   catInicial,
   llaveInicial,
 }: EliminatoriasViewProps) {
+  const router = useRouter();
   const toast = useToast();
-
-  const [overlay, setOverlay] = useState<OverlayParada>(() => overlayVacio(edicionId));
-  const [hidratado, setHidratado] = useState(false);
 
   const [catActivaId, setCatActivaId] = useState<number>(() => {
     const parsed = Number(catInicial);
@@ -304,13 +131,8 @@ export function EliminatoriasView({
   const [restaurandoVer, setRestaurandoVer] = useState<number | null>(null);
   const [procesandoRestaurar, setProcesandoRestaurar] = useState(false);
 
-  useEffect(() => {
-    setOverlay(leerOverlayParada(edicionId));
-    setHidratado(true);
-  }, [edicionId]);
-
-  const refrescarOverlay = () => {
-    setOverlay(leerOverlayParada(edicionId));
+  const refrescar = () => {
+    router.refresh();
   };
 
   const tablerosPorCat = useMemo(
@@ -318,24 +140,23 @@ export function EliminatoriasView({
     [tableros],
   );
 
-  // Bloques y canchas compartidos con 5B
-  const bloques: BloqueHorarioOverlay[] = useMemo(() => {
-    if (overlay.bloquesOverlay.length > 0) return overlay.bloquesOverlay;
-    return bloquesIniciales.map((b) => ({
-      ...b,
-      fecha: new Date(b.fecha).toISOString().slice(0, 10),
-    }));
-  }, [bloquesIniciales, overlay.bloquesOverlay]);
+  // Bloques y canchas reales de PostgreSQL
+  const bloques: BloqueHorarioOverlay[] = useMemo(
+    () =>
+      bloquesIniciales.map((b) => ({
+        ...b,
+        fecha: new Date(b.fecha).toISOString().slice(0, 10),
+      })),
+    [bloquesIniciales],
+  );
 
   const canchas = useMemo(() => {
-    const n = overlay.configHorarios?.numCanchas ?? canchasSedeDefault;
+    const maxBloque = bloques.reduce((m, b) => Math.max(m, b.partidosPorBloque), 0);
+    const n = maxBloque > 0 ? maxBloque : canchasSedeDefault;
     return Array.from({ length: Math.max(1, n) }, (_, i) => `Cancha ${i + 1}`);
-  }, [canchasSedeDefault, overlay.configHorarios?.numCanchas]);
+  }, [bloques, canchasSedeDefault]);
 
-  const nominaGlobal = useMemo(
-    () => [...nominaInicial, ...overlay.jugadoresExpress],
-    [nominaInicial, overlay.jugadoresExpress],
-  );
+  const nominaGlobal = nominaInicial;
   const nominaPorEquipo = useMemo(() => {
     const mapa: Record<number, JugadorNomina[]> = {};
     for (const j of nominaGlobal) {
@@ -345,7 +166,7 @@ export function EliminatoriasView({
     return mapa;
   }, [nominaGlobal]);
 
-  // Todas las series de la parada (para detectar conflictos reales con 5B!)
+  // Todas las series vigentes de la parada (para detectar conflictos reales con 5B!)
   const todasSeriesParada = useMemo(() => {
     const out: SerieTorneo[] = [];
     for (const t of tableros) {
@@ -354,14 +175,13 @@ export function EliminatoriasView({
           edicionId,
           tablero: t,
           bloques: bloquesIniciales,
-          overlay,
         }),
       );
     }
     return out;
-  }, [bloquesIniciales, edicionId, overlay, tableros]);
+  }, [bloquesIniciales, edicionId, tableros]);
 
-  // Estado de cada categoría (Sin abrir / BORRADOR / OFICIAL)
+  // Estado de cada categoría directo de PostgreSQL (incl. autor/motivo reales en VersionLlave)
   const estadoPorCat = useMemo(() => {
     const mapa = new Map<
       number,
@@ -369,28 +189,10 @@ export function EliminatoriasView({
     >();
 
     for (const cat of categorias) {
-      const ov = overlay.eliminatoriasPorCategoria[cat.id];
       const tablero = tablerosPorCat.get(cat.id);
       const elimReal = (tablero?.partidos ?? []).filter((p) => p.fase === "ELIMINATORIA");
 
-      if (ov && ov.versionVigente && ov.seriesPorVersion[ov.versionVigente]?.length) {
-        const versiones: VersionLlaveUI[] = Object.keys(ov.seriesPorVersion)
-          .map(Number)
-          .sort((a, b) => b - a)
-          .map((v) => ({
-            version: v,
-            estado: v === ov.versionVigente ? (ov.estado ?? "OFICIAL") : "ARCHIVADA",
-            vigente: v === ov.versionVigente,
-            creadaEn: ov.versionesMeta[v]?.creadaEn ?? new Date().toISOString(),
-            autor: ov.versionesMeta[v]?.autor,
-            motivo: ov.versionesMeta[v]?.motivo,
-          }));
-        mapa.set(cat.id, {
-          estado: ov.estado ?? "OFICIAL",
-          versionVigente: ov.versionVigente,
-          versiones,
-        });
-      } else if (elimReal.some((p) => p.esVigente)) {
+      if (elimReal.some((p) => p.esVigente)) {
         const vigentes = elimReal.filter((p) => p.esVigente);
         const ver = Math.max(...vigentes.map((p) => p.versionLlave));
         const versiones: VersionLlaveUI[] = (tablero?.versiones ?? []).map((v) => ({
@@ -398,6 +200,8 @@ export function EliminatoriasView({
           estado: v.estado,
           vigente: v.vigente,
           creadaEn: new Date(v.creadaEn).toISOString(),
+          autor: v.autor,
+          motivo: v.motivo,
         }));
         mapa.set(cat.id, {
           estado: vigentes[0].estadoLlave,
@@ -410,7 +214,7 @@ export function EliminatoriasView({
     }
 
     return mapa;
-  }, [categorias, overlay.eliminatoriasPorCategoria, tablerosPorCat]);
+  }, [categorias, tablerosPorCat]);
 
   const catActiva = categorias.find((c) => c.id === catActivaId) ?? categorias[0];
   const tableroActivo = tablerosPorCat.get(catActiva.id);
@@ -420,7 +224,7 @@ export function EliminatoriasView({
     versiones: [],
   };
 
-  // Ranking real de 5C (overlay + BD) para sugerencia automática en Estado A
+  // Ranking real de 5C directo de PostgreSQL para sugerencia automática en Estado A
   const datosRanking = useMemo(() => {
     if (!tableroActivo) {
       return { tablasPorGrupo: {}, rankingGeneral: [], numGrupos: 1 };
@@ -429,23 +233,15 @@ export function EliminatoriasView({
       edicionId,
       tablero: tableroActivo,
       bloques: bloquesIniciales,
-      overlay,
     }).filter((s) => s.fase === "GRUPOS" && s.esVigente);
 
-    const ovGrp = overlay.gruposPorCategoria[catActiva.id];
-    const letras =
-      ovGrp && ovGrp.grupos.length > 0
-        ? ovGrp.grupos.map((g) => g.letra)
-        : [...new Set(seriesGrp.map((s) => s.grupo ?? "A"))].sort();
-
+    const letras = [...new Set(seriesGrp.map((s) => s.grupo ?? "A"))].sort();
     const nombrePorId = new Map(tableroActivo.equipos.map((e) => [e.id, e.nombre]));
     const tablasPorGrupo: Record<string, ReturnType<typeof calcularTablaExplicada>> = {};
 
     for (const letra of letras.length > 0 ? letras : ["A"]) {
       const sGrp = seriesGrp.filter((s) => (s.grupo ?? "A") === letra);
-      const ids = new Set<number>(
-        ovGrp?.grupos.find((g) => g.letra === letra)?.equipoIds ?? [],
-      );
+      const ids = new Set<number>();
       for (const s of sGrp) {
         if (s.local) ids.add(s.local.id);
         if (s.visitante) ids.add(s.visitante.id);
@@ -457,11 +253,13 @@ export function EliminatoriasView({
               nombre: nombrePorId.get(id) ?? `Equipo ${id}`,
               grupo: letra,
             }))
-          : tableroActivo.equipos.map((e) => ({
-              id: e.id,
-              nombre: e.nombre,
-              grupo: letra,
-            }));
+          : tableroActivo.equipos
+              .filter((e) => (e.grupo ?? "A") === letra)
+              .map((e) => ({
+                id: e.id,
+                nombre: e.nombre,
+                grupo: letra,
+              }));
       tablasPorGrupo[letra] = calcularTablaExplicada(
         equipos,
         extraerPartidosDeSeries(sGrp),
@@ -485,7 +283,7 @@ export function EliminatoriasView({
       rankingGeneral,
       numGrupos: Math.max(1, letras.length),
     };
-  }, [bloquesIniciales, catActiva.id, edicionId, overlay, tableroActivo]);
+  }, [bloquesIniciales, edicionId, tableroActivo]);
 
   const rondaElegidaValida: RondaEliminatoria =
     datosRanking.rankingGeneral.length >= REQUERIDOS[rondaElegida]
@@ -512,64 +310,17 @@ export function EliminatoriasView({
     infoElim.versiones.length > 0 && versionActivaNum !== infoElim.versionVigente;
   const soloLecturaVista = soloLectura || viendoArchivada;
 
-  // Series de la versión visible (con propagación de ganadores y resultados de overlay)
+  // Series de la versión visible (directo de PostgreSQL, con propagación de ganadores)
   const seriesVersionVisible: SerieTorneo[] = useMemo(() => {
-    const ov = overlay.eliminatoriasPorCategoria[catActiva.id];
-    const baseRaw =
-      ov && ov.seriesPorVersion[versionActivaNum]?.length
-        ? ov.seriesPorVersion[versionActivaNum]
-        : tableroActivo
-          ? construirSeriesDesdeTablero({
-              edicionId,
-              tablero: tableroActivo,
-              bloques: bloquesIniciales,
-              overlay,
-            }).filter((s) => s.fase === "ELIMINATORIA" && s.versionLlave === versionActivaNum)
-          : [];
-
-    // Rehidrata resultados/alineación/ubicación desde overlay global (sincronía con 5B)
-    const hidratadas = baseRaw.map((s) => {
-      const asig = overlay.asignacionesOverlay[s.id];
-      const duelos = s.duelos.map((d) => {
-        const k = `${s.id}:D${d.orden}`;
-        const r = overlay.resultadosOverlay[k];
-        const a = overlay.alineacionesPorDuelo[k];
-        return {
-          ...d,
-          situacion: r?.situacion ?? d.situacion,
-          ganadorId: r?.ganadorId ?? d.ganadorId,
-          sets: r?.sets ?? d.sets,
-          jugadoresLocalIds: a?.jugadoresLocalIds ?? d.jugadoresLocalIds,
-          jugadoresVisitanteIds: a?.jugadoresVisitanteIds ?? d.jugadoresVisitanteIds,
-          sinAlineacion: a?.sinAlineacion ?? d.sinAlineacion,
-          resultadoAnterior: r?.resultadoAnterior ?? d.resultadoAnterior,
-        };
-      });
-      return {
-        ...s,
-        estadoLlave: viendoArchivada ? ("ARCHIVADA" as const) : (infoElim.estado ?? s.estadoLlave),
-        bloqueHorarioId: asig ? asig.bloqueHorarioId : s.bloqueHorarioId,
-        fecha: asig ? asig.fecha : s.fecha,
-        horaInicio: asig ? asig.horaInicio : s.horaInicio,
-        horaFin: asig ? asig.horaFin : s.horaFin,
-        cancha: asig ? asig.cancha : s.cancha,
-        estadoConflicto: asig?.estadoConflicto ?? s.estadoConflicto,
-        excepcionMotivo: asig?.excepcionMotivo ?? s.excepcionMotivo,
-        duelos,
-      };
-    });
-
-    return propagarGanadoresEnArbol(hidratadas);
-  }, [
-    bloquesIniciales,
-    catActiva.id,
-    edicionId,
-    infoElim.estado,
-    overlay,
-    tableroActivo,
-    versionActivaNum,
-    viendoArchivada,
-  ]);
+    if (!tableroActivo || versionActivaNum <= 0) return [];
+    const baseRaw = construirSeriesDesdeTablero({
+      edicionId,
+      tablero: tableroActivo,
+      bloques: bloquesIniciales,
+      versionEliminatoria: versionActivaNum,
+    }).filter((s) => s.fase === "ELIMINATORIA");
+    return propagarGanadoresEnArbol(baseRaw);
+  }, [bloquesIniciales, edicionId, tableroActivo, versionActivaNum]);
 
   const rondasPresentes = useMemo(
     () => RONDAS_ORDEN.filter((r) => seriesVersionVisible.some((s) => s.ronda === r)),
@@ -586,14 +337,14 @@ export function EliminatoriasView({
     [todasSeriesParada],
   );
 
-  // Abrir llave desde ?llaveId= al hidratar
+  // Abrir llave desde ?llaveId=
   useEffect(() => {
-    if (!hidratado || !llaveInicial) return;
+    if (!llaveInicial) return;
     const match = seriesVersionVisible.find(
       (s) => s.id === llaveInicial || s.duelos.some((d) => String(d.id) === llaveInicial),
     );
     if (match) setLlaveSelId(match.id);
-  }, [hidratado, llaveInicial, seriesVersionVisible]);
+  }, [llaveInicial, seriesVersionVisible]);
 
   const serieSeleccionada = useMemo(
     () => seriesVersionVisible.find((s) => s.id === llaveSelId) ?? null,
@@ -618,77 +369,56 @@ export function EliminatoriasView({
     }
     setGenerando(true);
     try {
-      const nextVer = infoElim.versionVigente + 1;
-      const arbol = construirArbolEliminatoria({
-        edicionId,
-        categoriaId: catActiva.id,
-        categoriaNombre: catActiva.nombre,
-        rondaInicial: rondaElegidaValida,
-        cruces: sugerencia.cruces,
-        version: nextVer,
-      });
+      const equiposPorGrupo = Object.entries(datosRanking.tablasPorGrupo).map(
+        ([grupo, filas]) => ({
+          grupo,
+          equipoIds: filas.map((f) => f.equipoId),
+        }),
+      );
       const res = await ejecutarGenerarEliminatoria({
         edicionId,
         categoriaId: catActiva.id,
         ronda: rondaElegidaValida,
         rankingEquipoIds: datosRanking.rankingGeneral.map((f) => f.equipoId),
-        seriesIniciales: arbol,
+        equiposPorGrupo,
+        llavesPersonalizadas: sugerencia.cruces.map((c) => ({
+          localId: c.local.id,
+          visitanteId: c.visitante.id,
+        })),
         usuario,
       });
-      refrescarOverlay();
       setVersionVista(null);
       setRondaMovil(rondaElegidaValida);
-      if (res.ok) toast.ok(res.mensaje ?? "Borrador de eliminatorias creado.");
-      else toast.error(res.mensaje ?? "No se pudo generar el borrador.");
+      if (res.ok) {
+        toast.ok(res.mensaje ?? "Borrador de eliminatorias creado.");
+        refrescar();
+      } else {
+        toast.error(res.mensaje ?? "No se pudo generar el borrador.");
+      }
     } finally {
       setGenerando(false);
     }
   }
 
-  function actualizarEquipoBorrador(
+  async function actualizarEquipoBorrador(
     serieId: string,
     lado: "LOCAL" | "VISITANTE",
     nuevoEquipoId: number,
   ) {
-    const equipo = tableroActivo?.equipos.find((e) => e.id === nuevoEquipoId);
-    if (!equipo) return;
-    const nextOv = actualizarOverlayParada(edicionId, (prev) => {
-      const cat = prev.eliminatoriasPorCategoria[catActiva.id];
-      if (!cat || !cat.versionVigente) return prev;
-      const ver = cat.versionVigente;
-      const actualizadas = (cat.seriesPorVersion[ver] ?? []).map((s) =>
-        s.id === serieId
-          ? lado === "LOCAL"
-            ? { ...s, local: { id: equipo.id, nombre: equipo.nombre } }
-            : { ...s, visitante: { id: equipo.id, nombre: equipo.nombre } }
-          : s,
-      );
-      return {
-        ...prev,
-        eliminatoriasPorCategoria: {
-          ...prev.eliminatoriasPorCategoria,
-          [catActiva.id]: {
-            ...cat,
-            seriesPorVersion: { ...cat.seriesPorVersion, [ver]: actualizadas },
-          },
-        },
-        tickets: [
-          {
-            id: `ov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            edicionId,
-            categoriaId: catActiva.id,
-            serieId,
-            tipo: "CREACION_CRUCE",
-            mensaje: `Ajuste en borrador de eliminatoria: ${equipo.nombre}.`,
-            motivo: "Edición de cruce en BORRADOR (5D)",
-            creadoEn: new Date().toISOString(),
-            usuario,
-          },
-          ...prev.tickets,
-        ],
-      };
+    const serie = seriesVersionVisible.find((s) => s.id === serieId);
+    const partidoBase = serie?.duelos[0];
+    if (!partidoBase) return;
+    const res = await ejecutarReasignarCruceBorrador({
+      partidoId: partidoBase.id,
+      lado,
+      equipoId: nuevoEquipoId,
     });
-    setOverlay(nextOv);
+    if (!res.ok) {
+      toast.error(res.mensaje ?? "No se pudo actualizar el cruce.");
+      return;
+    }
+    toast.ok("Cruce actualizado en borrador.");
+    refrescar();
   }
 
   async function handlePublicar() {
@@ -700,9 +430,12 @@ export function EliminatoriasView({
         categoriaId: catActiva.id,
         usuario,
       });
-      refrescarOverlay();
-      if (res.ok) toast.ok(res.mensaje ?? "Eliminatorias publicadas.");
-      else toast.error(res.mensaje ?? "No se pudieron publicar.");
+      if (res.ok) {
+        toast.ok(res.mensaje ?? "Eliminatorias publicadas.");
+        refrescar();
+      } else {
+        toast.error(res.mensaje ?? "No se pudieron publicar.");
+      }
     } finally {
       setPublicando(false);
     }
@@ -718,11 +451,14 @@ export function EliminatoriasView({
         motivo,
         usuario,
       });
-      refrescarOverlay();
       setDialogoDescartar(false);
       setLlaveSelId(null);
-      if (res.ok) toast.ok(res.mensaje ?? "Borrador descartado.");
-      else toast.error(res.mensaje ?? "No se pudo descartar.");
+      if (res.ok) {
+        toast.ok(res.mensaje ?? "Borrador descartado.");
+        refrescar();
+      } else {
+        toast.error(res.mensaje ?? "No se pudo descartar.");
+      }
     } finally {
       setDescartando(false);
     }
@@ -733,56 +469,21 @@ export function EliminatoriasView({
     duelo: DueloSerie;
     motivo: string;
   }) {
-    // Clona el árbol actual en una nueva versión limpia desde la serie reabierta hacia abajo
-    const nextVer = infoElim.versionVigente + 1;
-    const baseOld = `elim-${edicionId}-${catActiva.id}-v${infoElim.versionVigente}`;
-    const baseNew = `elim-${edicionId}-${catActiva.id}-v${nextVer}`;
-    const mapId = (oldId: string | null) =>
-      oldId ? oldId.replace(baseOld, baseNew) : null;
-
-    // Descendientes a resetear (sin resultados)
-    const descendientes = new Set<string>();
-    let cursor: SerieTorneo | undefined = params.serie;
-    while (cursor?.siguienteSerieId) {
-      descendientes.add(cursor.siguienteSerieId);
-      cursor = seriesVersionVisible.find((x) => x.id === cursor!.siguienteSerieId);
-    }
-
-    const nuevasSeries: SerieTorneo[] = seriesVersionVisible.map((s) => {
-      const resetear = descendientes.has(s.id);
-      const idNuevo = mapId(s.id) ?? `${baseNew}-${s.etiquetaLlave}`;
-      return {
-        ...s,
-        id: idNuevo,
-        siguienteSerieId: mapId(s.siguienteSerieId),
-        versionLlave: nextVer,
-        estadoLlave: "OFICIAL",
-        duelos: resetear
-          ? duelosVacios(idNuevo, nextVer * 100 + s.jornada * 10)
-          : s.duelos.map((d) => ({ ...d, id: -(Math.abs(d.id) + nextVer * 1000) })),
-        ...(resetear && s.etiquetaLlave === "FINAL"
-          ? {
-              local: { id: -301, nombre: "Gan. SF1", placeholder: true },
-              visitante: { id: -302, nombre: "Gan. SF2", placeholder: true },
-            }
-          : {}),
-      };
-    });
-
     const res = await ejecutarReabrirLlave({
       edicionId,
       categoriaId: catActiva.id,
-      serieId: params.serie.id,
-      partidoD1Id: params.serie.duelos[0]?.id ?? -1,
+      serie: params.serie,
       motivo: params.motivo,
-      seriesNuevas: nuevasSeries,
       usuario,
     });
-    refrescarOverlay();
     setVersionVista(null);
     setLlaveSelId(null);
-    if (res.ok) toast.ok(res.mensaje ?? `Llave reabierta → v${nextVer}.`);
-    else toast.error(res.mensaje ?? "No se pudo reabrir la llave.");
+    if (res.ok) {
+      toast.ok(res.mensaje ?? "Llave reabierta.");
+      refrescar();
+    } else {
+      toast.error(res.mensaje ?? "No se pudo reabrir la llave.");
+    }
   }
 
   async function handleRestaurar(motivo: string) {
@@ -796,12 +497,15 @@ export function EliminatoriasView({
         motivo,
         usuario,
       });
-      refrescarOverlay();
       setRestaurandoVer(null);
       setVersionVista(null);
       setPanelHistorial(false);
-      if (res.ok) toast.ok(res.mensaje ?? "Versión restaurada.");
-      else toast.error(res.mensaje ?? "No se pudo restaurar.");
+      if (res.ok) {
+        toast.ok(res.mensaje ?? "Versión restaurada.");
+        refrescar();
+      } else {
+        toast.error(res.mensaje ?? "No se pudo restaurar.");
+      }
     } finally {
       setProcesandoRestaurar(false);
     }
@@ -933,17 +637,6 @@ export function EliminatoriasView({
               Pasa a → {targetLabel}
             </button>
           )}
-        </div>
-      </div>
-    );
-  }
-
-  if (!hidratado) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <TorneoTabs activa="eliminatorias" edicionId={edicionId} />
-        <div className="p-6">
-          <div className="h-64 animate-pulse rounded-[14px] bg-[#e2e8f0]" />
         </div>
       </div>
     );
@@ -1569,9 +1262,9 @@ export function EliminatoriasView({
               usuario={usuario}
               soloLectura={soloLecturaVista}
               onCerrar={() => setLlaveSelId(null)}
-              onActualizado={refrescarOverlay}
+              onActualizado={refrescar}
               onConfirmarCascada={handleConfirmarCascada}
-              onJugadorExpressCreado={refrescarOverlay}
+              onJugadorExpressCreado={refrescar}
             />
           )}
         </div>

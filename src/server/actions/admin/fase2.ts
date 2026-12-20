@@ -4,7 +4,12 @@ import type { Posicion, RondaEliminatoria, SituacionEdicion } from "@prisma/clie
 import type { Resultado } from "@/lib/resultado";
 import { TAGS } from "@/lib/tags";
 import { db } from "../../db";
-import { asignarBloqueYCancha } from "../../services/bloques-horarios";
+import {
+  asignarBloqueYCancha,
+  calcularHorasSerie,
+  planificarAsignacionSeries,
+  type SeriePlanificable,
+} from "../../services/bloques-horarios";
 import { puedeEditarEdicion, puedeTransicionarFaseEdicion } from "../../services/ediciones-fase";
 import {
   archivarBorradorEliminatoria,
@@ -606,6 +611,172 @@ export async function guardarBloqueHorario(entrada: {
     invalidar(TAGS.partidos);
     return { ok: true, mensaje: "Bloque horario guardado." };
   });
+}
+
+/**
+ * Persiste atómicamente la configuración de bloques horarios y planifica todas las
+ * series oficiales vigentes sobre `(bloqueHorarioId, cancha)` en PostgreSQL.
+ * Conserva resultados (`JUGADO`/`WO`) intactos si se regenera la grilla.
+ */
+export async function planificarGrillaAction(params: {
+  edicionId: number;
+  sedeId: number;
+  bloques: {
+    jornada: number;
+    fecha: string;
+    horaInicio: string;
+    horaFin: string;
+    partidosPorBloque: number;
+    orden: number;
+  }[];
+  canchas: string[];
+  duracionPartidoMin: number;
+  motivo?: string;
+}): Promise<Resultado & { bloquesCreados?: number; seriesAsignadas?: number; seriesSinAsignar?: number }> {
+  const res = await accion(ROLES_OPERATIVOS, async (sesion): Promise<Resultado> => {
+    const ed = await db.edicion.findUnique({
+      where: { id: params.edicionId },
+      select: { id: true, situacion: true },
+    });
+    if (!ed) return { ok: false, mensaje: "La edición no existe." };
+    if (!puedeEditarEdicion(sesion.rol, ed.situacion)) {
+      return { ok: false, mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica." };
+    }
+    if (params.bloques.length === 0 || params.canchas.length === 0) {
+      return { ok: false, mensaje: "Define al menos un bloque horario y una cancha." };
+    }
+
+    const resumen = await db.$transaction(async (tx) => {
+      // Desvincular FK de bloques previos en toda la edición para poder reemplazarlos limpiamente.
+      await tx.partido.updateMany({
+        where: { edicionId: params.edicionId, bloqueHorarioId: { not: null } },
+        data: { bloqueHorarioId: null },
+      });
+      await tx.partido.updateMany({
+        where: { edicionId: params.edicionId, esVigente: true, situacion: "PROGRAMADO" },
+        data: { cancha: null, fecha: null, hora: null, estadoConflicto: null },
+      });
+
+      await tx.bloqueHorario.deleteMany({ where: { edicionId: params.edicionId } });
+
+      const bloquesPlan: { id: number; jornada: number; partidosPorBloque: number; orden: number; fecha: Date; horaInicio: string }[] = [];
+      const horasPorBloque = new Map<number, string>();
+      const fechaPorBloque = new Map<number, Date>();
+
+      for (const b of params.bloques) {
+        const fechaDate = new Date(`${b.fecha}T00:00:00.000Z`);
+        const creado = await tx.bloqueHorario.create({
+          data: {
+            edicionId: params.edicionId,
+            sedeId: params.sedeId,
+            jornada: b.jornada,
+            fecha: fechaDate,
+            horaInicio: b.horaInicio,
+            horaFin: b.horaFin,
+            partidosPorBloque: b.partidosPorBloque,
+            orden: b.orden,
+          },
+          select: { id: true, jornada: true, partidosPorBloque: true, orden: true, fecha: true, horaInicio: true },
+        });
+        bloquesPlan.push(creado);
+        horasPorBloque.set(creado.id, creado.horaInicio);
+        fechaPorBloque.set(creado.id, creado.fecha);
+      }
+
+      const partidos = await tx.partido.findMany({
+        where: {
+          edicionId: params.edicionId,
+          esVigente: true,
+          estadoLlave: "OFICIAL",
+          situacion: { not: "ANULADO" },
+        },
+        orderBy: [{ jornada: "asc" }, { ordenEnSerie: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          serieId: true,
+          ordenEnSerie: true,
+          jornada: true,
+          localId: true,
+          visitanteId: true,
+        },
+      });
+
+      const mapaSeries = new Map<string, SeriePlanificable>();
+      for (const p of partidos) {
+        const sid = p.serieId ?? `p:${p.id}`;
+        const existente = mapaSeries.get(sid);
+        if (existente) {
+          existente.duelos.push({ id: p.id, ordenEnSerie: p.ordenEnSerie });
+        } else {
+          mapaSeries.set(sid, {
+            serieId: sid,
+            jornada: p.jornada,
+            localId: p.localId,
+            visitanteId: p.visitanteId,
+            duelos: [{ id: p.id, ordenEnSerie: p.ordenEnSerie }],
+          });
+        }
+      }
+
+      const plan = planificarAsignacionSeries(
+        [...mapaSeries.values()],
+        bloquesPlan,
+        params.canchas,
+        [],
+        { horasPorBloque, duracionPartidoMin: params.duracionPartidoMin },
+      );
+
+      for (const a of plan.asignaciones) {
+        const fecha = fechaPorBloque.get(a.bloqueHorarioId) ?? null;
+        const horaBase = horasPorBloque.get(a.bloqueHorarioId) ?? "10:30";
+        const serie = mapaSeries.get(a.serieId);
+        if (!serie) continue;
+        for (const d of serie.duelos) {
+          await tx.partido.update({
+            where: { id: d.id },
+            data: {
+              bloqueHorarioId: a.bloqueHorarioId,
+              cancha: a.cancha,
+              fecha,
+              hora: calcularHorasSerie(horaBase, params.duracionPartidoMin, d.ordenEnSerie),
+              estadoConflicto: null,
+            },
+          });
+        }
+      }
+
+      await registrarEventoPartido(tx, {
+        edicionId: params.edicionId,
+        partidoId: null,
+        tipo: "ASIGNACION_HORARIO",
+        version: 1,
+        usuarioId: sesion.id,
+        usuario: sesion.usuario,
+        motivo: params.motivo?.trim() || "Configuración y planificación automática de grilla",
+        valorNuevo: {
+          bloques: bloquesPlan.length,
+          canchas: params.canchas.length,
+          seriesAsignadas: plan.asignaciones.length,
+          seriesSinAsignar: plan.sinAsignar.length,
+        },
+      });
+
+      return {
+        bloquesCreados: bloquesPlan.length,
+        seriesAsignadas: plan.asignaciones.length,
+        seriesSinAsignar: plan.sinAsignar.length,
+      };
+    });
+
+    invalidar(TAGS.partidos, TAGS.tabla(params.edicionId));
+    return {
+      ok: true,
+      mensaje: `Grilla guardada: ${resumen.seriesAsignadas} series ubicadas${resumen.seriesSinAsignar > 0 ? `, ${resumen.seriesSinAsignar} sin ubicar` : ""}.`,
+      ...resumen,
+    } as Resultado;
+  });
+
+  return res as Resultado & { bloquesCreados?: number; seriesAsignadas?: number; seriesSinAsignar?: number };
 }
 
 export async function asignarBloqueYCanchaAction(params: {

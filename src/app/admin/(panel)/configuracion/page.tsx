@@ -30,7 +30,7 @@ export default async function Configuracion() {
       <Titulo sub="Lo que cambia aquí se refleja en la web pública al instante.">Ajustes del sitio</Titulo>
       <AjustesTabs activa="configuracion" />
       <Tarjeta className="mb-6">
-        <FormConfiguracion publicos={cfg.resultadosPublicos} minimoGuardado={minimo} minimoDisponible={modoFase2() === "mock"} ultimoCambio={cambio} />
+        <FormConfiguracion publicos={cfg.resultadosPublicos} minimoGuardado={minimo} minimoDisponible={modoFase2() === "mock" || modoFase2() === "real"} ultimoCambio={cambio} />
       </Tarjeta>
       {/* TODO(back): la etapa global del sitio es heredada de Fase 1; cuando las etapas pasen a ser por parada este bloque se retira. */}
       <Tarjeta>

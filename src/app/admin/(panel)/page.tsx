@@ -94,7 +94,7 @@ export default async function Resumen({ searchParams }: PageProps<"/admin">) {
           </p>
         )}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi href={rutaGrilla({ fecha: hoy, estado: "programado" })} valor={d.partidosHoyPendientes} titulo="Series hoy pendientes" nota="TODO(back): hoy cuenta partidos" />
+          <Kpi href={rutaGrilla({ fecha: hoy, estado: "programado" })} valor={d.partidosHoyPendientes} titulo="Series hoy pendientes" />
           <Kpi href={rutaGrilla({ fecha: d.proximaFecha ?? undefined })} valor={d.proximaFecha ? new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d.proximaFecha}T00:00:00Z`)) : "—"} titulo="Próxima jornada" />
           <Kpi href={rutaGrilla({ sinUbicar: true })} valor={d.sinUbicar} titulo="Sin ubicar" nota={d.conflictos > 0 ? `${d.conflictos} en conflicto` : undefined} />
           <Kpi href={rutaHistorial()} valor={d.movimientos24h} titulo="Movimientos recientes" nota="Últimas 24 horas" />
@@ -125,8 +125,8 @@ export default async function Resumen({ searchParams }: PageProps<"/admin">) {
         </Protagonista>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi href={rutaEquipos()} valor={d.equiposParticipantes} titulo="Equipos participantes" />
-          <Kpi href={rutaTablas()} valor={d.partidosDisputados} titulo="Series disputadas" nota="TODO(back): hoy cuenta partidos" />
-          <Kpi href={rutaHistorial()} valor="—" titulo="Partidos (W.O.)" nota="Disponible cuando el backend lo integre" />
+          <Kpi href={rutaTablas()} valor={d.partidosDisputados} titulo="Series disputadas" />
+          <Kpi href={rutaHistorial()} valor={d.partidosWO} titulo="Partidos (W.O.)" />
           <Kpi href={rutaHistorial()} valor={d.totalTickets} titulo="Tickets en historial" />
         </div>
         <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">

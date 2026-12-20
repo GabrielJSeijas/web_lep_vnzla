@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconoAjustes, IconoAlerta, IconoTorneo } from "@/components/admin/Iconos";
 import { useToast } from "@/components/admin/ToastProvider";
@@ -12,8 +13,6 @@ import {
   ejecutarAsignarSerie,
   ejecutarConfigurarHorarios,
   ejecutarDesasignarSerie,
-  leerOverlayParada,
-  overlayVacio,
 } from "./adaptador";
 import { MatchDrawer } from "./MatchDrawer";
 import { ModalConfigurarHorarios } from "./ModalConfigurarHorarios";
@@ -24,7 +23,6 @@ import type {
   BloqueHorarioOverlay,
   ConfigHorariosParada,
   JugadorNomina,
-  OverlayParada,
   SerieTorneo,
 } from "./tipos";
 import { useArrastreSerie } from "./useArrastreSerie";
@@ -80,11 +78,9 @@ export function GrillaView({
   nominaInicial,
   filtrosIniciales,
 }: GrillaViewProps) {
+  const router = useRouter();
   const toast = useToast();
   const matrixScrollRef = useRef<HTMLDivElement | null>(null);
-
-  const [overlay, setOverlay] = useState<OverlayParada>(() => overlayVacio(edicionId));
-  const [hidratado, setHidratado] = useState(false);
 
   // Filtros instantáneos (cero botón "Aplicar" / "VER")
   const [filtroFecha, setFiltroFecha] = useState(filtrosIniciales.fecha);
@@ -105,11 +101,6 @@ export function GrillaView({
   const [serieMoviendoToque, setSerieMoviendoToque] = useState<SerieTorneo | null>(null);
   const [idxConflictoSalto, setIdxConflictoSalto] = useState(0);
   const [esMovil, setEsMovil] = useState(false);
-
-  useEffect(() => {
-    setOverlay(leerOverlayParada(edicionId));
-    setHidratado(true);
-  }, [edicionId]);
 
   useEffect(() => {
     function evaluar() {
@@ -134,20 +125,21 @@ export function GrillaView({
     };
   }, [serieMoviendoToque]);
 
-  const refrescarOverlay = () => {
-    setOverlay(leerOverlayParada(edicionId));
+  const refrescar = () => {
+    router.refresh();
   };
 
-  // Bloques combinados (BD real + overlay)
-  const bloques: BloqueHorarioOverlay[] = useMemo(() => {
-    if (overlay.bloquesOverlay.length > 0) return overlay.bloquesOverlay;
-    return bloquesIniciales.map((b) => ({
-      ...b,
-      fecha: new Date(b.fecha).toISOString().slice(0, 10),
-    }));
-  }, [bloquesIniciales, overlay.bloquesOverlay]);
+  // Bloques reales de PostgreSQL
+  const bloques: BloqueHorarioOverlay[] = useMemo(
+    () =>
+      bloquesIniciales.map((b) => ({
+        ...b,
+        fecha: new Date(b.fecha).toISOString().slice(0, 10),
+      })),
+    [bloquesIniciales],
+  );
 
-  // Todas las series de la parada (multi-categoría)
+  // Todas las series de la parada (multi-categoría, directo de PostgreSQL)
   const todasLasSeries = useMemo(() => {
     const out: SerieTorneo[] = [];
     for (const tablero of tableros) {
@@ -156,12 +148,11 @@ export function GrillaView({
           edicionId,
           tablero,
           bloques: bloquesIniciales,
-          overlay,
         }),
       );
     }
     return out;
-  }, [bloquesIniciales, edicionId, overlay, tableros]);
+  }, [bloquesIniciales, edicionId, tableros]);
 
   // Estado previo de grupos en toda la parada
   const seriesGrupos = useMemo(
@@ -196,14 +187,15 @@ export function GrillaView({
   );
 
   const canchas = useMemo(() => {
-    const n = overlay.configHorarios?.numCanchas ?? canchasSedeDefault;
+    const maxBloque = bloques.reduce((m, b) => Math.max(m, b.partidosPorBloque), 0);
+    const n = maxBloque > 0 ? maxBloque : canchasSedeDefault;
     const base = Array.from({ length: Math.max(1, n) }, (_, i) => `Cancha ${i + 1}`);
     const extras = new Set<string>();
     for (const s of seriesOficiales) {
       if (s.cancha && !base.includes(s.cancha)) extras.add(s.cancha);
     }
     return [...base, ...extras];
-  }, [canchasSedeDefault, overlay.configHorarios?.numCanchas, seriesOficiales]);
+  }, [bloques, canchasSedeDefault, seriesOficiales]);
 
   // Detectar conflictos globales (cancha y equipo)
   const conflictosMap = useMemo(
@@ -220,9 +212,8 @@ export function GrillaView({
     [conflictosMap, seriesOficiales],
   );
 
-  // Abrir serie desde ?partidoId= o ?serieId= o ?conflictos=1 al hidratar
+  // Abrir serie desde ?partidoId= o ?serieId= o ?conflictos=1
   useEffect(() => {
-    if (!hidratado) return;
     if (filtrosIniciales.partidoId && !serieSelId) {
       const pid = Number(filtrosIniciales.partidoId);
       const match = seriesOficiales.find((s) => s.duelos.some((d) => d.id === pid));
@@ -236,7 +227,6 @@ export function GrillaView({
     filtrosIniciales.conflictos,
     filtrosIniciales.partidoId,
     filtrosIniciales.sinUbicar,
-    hidratado,
     serieSelId,
     seriesConConflicto,
     seriesOficiales,
@@ -248,11 +238,8 @@ export function GrillaView({
     [seriesOficiales],
   );
 
-  // Nómina global (BD + altas express)
-  const nominaGlobal = useMemo(
-    () => [...nominaInicial, ...overlay.jugadoresExpress],
-    [nominaInicial, overlay.jugadoresExpress],
-  );
+  // Nómina global (BD real)
+  const nominaGlobal = nominaInicial;
   const nominaPorEquipo = useMemo(() => {
     const mapa: Record<number, JugadorNomina[]> = {};
     for (const j of nominaGlobal) {
@@ -329,10 +316,10 @@ export function GrillaView({
       horaInicio: bloque.horaInicio,
       horaFin: bloque.horaFin,
       cancha,
-      tieneConflicto: choca,
+      hayConflicto: choca,
       usuario,
     });
-    refrescarOverlay();
+    refrescar();
     setSerieMoviendoToque(null);
 
     if (!res.ok) {
@@ -354,12 +341,12 @@ export function GrillaView({
             horaInicio: prevInicio,
             horaFin: prevFin,
             cancha: prevCancha,
-            tieneConflicto: false,
+            hayConflicto: false,
             usuario,
-          }).then(() => refrescarOverlay());
+          }).then(() => refrescar());
         } else {
           void ejecutarDesasignarSerie({ edicionId, serie, usuario }).then(() =>
-            refrescarOverlay(),
+            refrescar(),
           );
         }
       },
@@ -374,7 +361,7 @@ export function GrillaView({
     const prevCancha = serie.cancha;
 
     const res = await ejecutarDesasignarSerie({ edicionId, serie, usuario });
-    refrescarOverlay();
+    refrescar();
     if (!res.ok) return;
 
     toast.undo('Enviada a "Sin ubicar"', () => {
@@ -387,9 +374,9 @@ export function GrillaView({
           horaInicio: prevInicio,
           horaFin: prevFin,
           cancha: prevCancha,
-          tieneConflicto: false,
+          hayConflicto: false,
           usuario,
-        }).then(() => refrescarOverlay());
+        }).then(() => refrescar());
       }
     });
   }
@@ -413,15 +400,17 @@ export function GrillaView({
       const res = await ejecutarConfigurarHorarios({
         edicionId,
         sedeId,
-        sedeNombre,
         config,
-        series: seriesOficiales,
+        seriesAPlanificar: seriesOficiales,
         usuario,
       });
-      refrescarOverlay();
       setModalHorarios(false);
-      if (res.ok) toast.ok(res.mensaje);
-      else toast.error(res.mensaje);
+      if (res.ok) {
+        toast.ok(res.mensaje ?? "Grilla guardada.");
+        refrescar();
+      } else {
+        toast.error(res.mensaje ?? "No se pudo configurar la grilla.");
+      }
     } finally {
       setGenerandoGrilla(false);
     }
@@ -463,17 +452,6 @@ export function GrillaView({
       ),
     [seriesOficiales],
   );
-
-  if (!hidratado) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <TorneoTabs activa="horarios" edicionId={edicionId} />
-        <div className="p-6">
-          <div className="h-64 animate-pulse rounded-[14px] bg-[#e2e8f0]" />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-1 flex-col">
@@ -1057,8 +1035,8 @@ export function GrillaView({
                 soloLectura={soloLectura}
                 onIniciarReubicacion={(s) => setSerieMoviendoToque(s)}
                 onCerrar={() => setSerieSelId(null)}
-                onActualizado={refrescarOverlay}
-                onJugadorExpressCreado={refrescarOverlay}
+                onActualizado={refrescar}
+                onJugadorExpressCreado={refrescar}
               />
             )}
           </div>
@@ -1103,7 +1081,7 @@ export function GrillaView({
       {/* Modal Configurar horarios y canchas */}
       <ModalConfigurarHorarios
         abierto={modalHorarios}
-        configInicial={overlay.configHorarios}
+        configInicial={null}
         fechaInicioEdicion={fechaInicioEdicion}
         fechaFinEdicion={fechaFinEdicion}
         canchasSedeDefault={canchasSedeDefault}

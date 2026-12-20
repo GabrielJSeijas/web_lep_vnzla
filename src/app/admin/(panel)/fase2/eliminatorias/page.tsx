@@ -81,6 +81,8 @@ async function EliminatoriasContenido({ searchParams }: { searchParams: SearchPa
           cedula: true,
           categoriaDeclaradaId: true,
           posicion: true,
+          estado: true,
+          notaRechazo: true,
           categoriaDeclarada: { select: { nombre: true } },
         },
         orderBy: { nombre: "asc" },
@@ -99,8 +101,8 @@ async function EliminatoriasContenido({ searchParams }: { searchParams: SearchPa
     categoriaDeclaradaId: j.categoriaDeclaradaId,
     categoriaDeclaradaNombre: j.categoriaDeclarada?.nombre ?? null,
     posicion: j.posicion,
-    // TODO(back): leer Jugador.estado real cuando exista la migración correspondiente.
-    estado: "APROBADO",
+    estado: j.estado,
+    notaRechazo: j.notaRechazo,
   }));
 
   const catInicial = strParam(q.cat) || strParam(q.categoria);

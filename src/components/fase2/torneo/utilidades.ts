@@ -690,10 +690,8 @@ function resolverPartidoTabla(p: PartidoParaTabla): {
 
 /**
  * Calcula la tabla oficial LEP con paridad exacta respecto a `src/server/services/standings.ts`
- * y explica el criterio exacto de desempate (1–7) para equipos empatados en puntos.
- *
- * TODO(back): mover el cálculo de `desempateAplicado` a `src/server/services/standings.ts`
- * para que sea única fuente de verdad entre cliente y servidor.
+ * y explica el criterio exacto de desempate (1–7) para vistas previas locales (Tabla en vivo 5B).
+ * En 5C (`/admin/resultados`) las tablas se calculan directamente en servidor con `standings.ts`.
  */
 export function calcularTablaExplicada(
   equipos: EquipoParaTabla[],
