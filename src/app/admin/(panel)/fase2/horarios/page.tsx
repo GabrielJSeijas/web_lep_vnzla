@@ -1,97 +1,141 @@
-import { Etiqueta, Subtitulo, Tarjeta, Titulo, Vacio } from "@/components/admin/ui";
-import { AsignarHorario, FormBloque } from "@/components/fase2/Controles";
-import { AvisoDatosDePrueba, AvisoSoloLectura, EncabezadoFase2, EtiquetaLlave, NoDisponible } from "@/components/fase2/Visuales";
+import { cookies } from "next/headers";
+import { EmptyState, Titulo } from "@/components/admin/ui";
+import { GrillaView } from "@/components/fase2/torneo/GrillaView";
+import type { JugadorNomina } from "@/components/fase2/torneo/tipos";
+import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
+import type { TableroFase2 } from "@/lib/fase2/tipos";
+import { soloLecturaParaMesa } from "@/lib/fase2/ui";
 import { requirePanel } from "@/server/auth/guardas";
-import { listarSedes } from "@/server/queries/admin/panel";
-import { listarBloques } from "@/server/queries/fase2";
-import { contextoFase2 } from "../contexto";
+import { db } from "@/server/db";
+import {
+  listarCategorias,
+  listarEdiciones,
+  listarSedes,
+} from "@/server/queries/admin/panel";
+import { getTableroFase2, listarBloques, modoFase2 } from "@/server/queries/fase2";
 
-export const metadata = { title: "Fase 2 · Bloques y canchas" };
+export const metadata = { title: "Torneo · Grilla y resultados" };
 
-const dia = (d: Date) => new Intl.DateTimeFormat("es-VE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(d);
+function strParam(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
+}
 
-export default async function HorariosFase2({ searchParams }: PageProps<"/admin/fase2/horarios">) {
-  await requirePanel();
-  const c = await contextoFase2(await searchParams);
-  if (c.modo === "no-disponible") return <><Titulo>Fase 2 · Bloques y canchas</Titulo><NoDisponible /></>;
-  if ("vacio" in c) return <><Titulo>Fase 2 · Bloques y canchas</Titulo><Vacio>No hay ediciones o categorías para mostrar.</Vacio></>;
-  const { edicionId, categoriaId, tablero, soloLectura } = c;
+export default async function HorariosFase2({
+  searchParams,
+}: PageProps<"/admin/fase2/horarios">) {
+  const sesion = await requirePanel();
+  const modo = modoFase2();
 
-  const [bloques, sedes] = await Promise.all([listarBloques(edicionId), listarSedes()]);
-  const opcionesSede = sedes.map((s) => ({ valor: String(s.id), etiqueta: `${s.nombre} · ${s.ciudad}` }));
-  const oficiales = tablero.partidos.filter((p) => p.esVigente && p.estadoLlave === "OFICIAL");
-  const sinPublicar = tablero.partidos.some((p) => p.esVigente && p.estadoLlave === "BORRADOR");
-  const porJornada = Map.groupBy(bloques, (b) => b.jornada);
+  if (modo === "no-disponible") {
+    return (
+      <>
+        <Titulo>Torneo · Grilla y resultados</Titulo>
+        <EmptyState
+          titulo="Módulo de Torneo no disponible"
+          descripcion="Esta sección se activa cuando se integre el entorno de Fase 2."
+        />
+      </>
+    );
+  }
+
+  const [q, ediciones, categorias, sedes, jar] = await Promise.all([
+    searchParams,
+    listarEdiciones(),
+    listarCategorias(),
+    listarSedes(),
+    cookies(),
+  ]);
+
+  const uno = (v: string | string[] | undefined) =>
+    Number(Array.isArray(v) ? v[0] : v) || undefined;
+  const cookieEdicion = Number(jar.get(COOKIE_PARADA_ACTIVA)?.value) || undefined;
+  const edicionCandidata = uno(q.edicion) ?? cookieEdicion;
+  const edicion =
+    ediciones.find((e) => e.id === edicionCandidata) ??
+    ediciones.find((e) => e.situacion === "EN_JUEGO") ??
+    ediciones[0];
+
+  if (!edicion || categorias.length === 0) {
+    return (
+      <>
+        <Titulo>Torneo · Grilla y resultados</Titulo>
+        <EmptyState
+          titulo="Sin ediciones o categorías"
+          descripcion="Crea primero una parada y habilita sus categorías."
+        />
+      </>
+    );
+  }
+
+  const [tablerosRaw, bloques, jugadoresDb] = await Promise.all([
+    Promise.all(categorias.map((cat) => getTableroFase2(edicion.id, cat.id))),
+    listarBloques(edicion.id),
+    db.jugador
+      .findMany({
+        where: { equipo: { edicionId: edicion.id } },
+        select: {
+          id: true,
+          equipoId: true,
+          nombre: true,
+          cedula: true,
+          categoriaDeclaradaId: true,
+          posicion: true,
+          categoriaDeclarada: { select: { nombre: true } },
+        },
+        orderBy: { nombre: "asc" },
+      })
+      .catch(() => []),
+  ]);
+
+  const tableros = tablerosRaw.filter((t): t is TableroFase2 => t !== null);
+  const sede = sedes.find((s) => s.id === edicion.sedeId) ?? sedes[0] ?? null;
+
+  const nominaBD: JugadorNomina[] = jugadoresDb.map((j) => ({
+    id: j.id,
+    equipoId: j.equipoId,
+    nombre: j.nombre,
+    cedula: j.cedula,
+    categoriaDeclaradaId: j.categoriaDeclaradaId,
+    categoriaDeclaradaNombre: j.categoriaDeclarada?.nombre ?? null,
+    posicion: j.posicion,
+    // TODO(back): leer Jugador.estado real cuando exista la migración correspondiente.
+    estado: "APROBADO",
+  }));
+
+  const filtrosIniciales = {
+    fecha: strParam(q.fecha),
+    cat: strParam(q.cat) || strParam(q.categoria),
+    grp: strParam(q.grp),
+    estado: strParam(q.estado),
+    serieId: strParam(q.serieId),
+    partidoId: strParam(q.partidoId),
+    sinUbicar: strParam(q.sinUbicar) === "1",
+    conflictos: strParam(q.conflictos) === "1",
+    equipoId: strParam(q.equipoId),
+  };
+
+  const fechaInicioIso = edicion.fechaInicio.toISOString().slice(0, 10);
+  const fechaFinIso = edicion.fechaFin.toISOString().slice(0, 10);
 
   return (
-    <>
-      <Titulo sub="Carga los bloques de la sede y mueve cada partido a un bloque y una cancha. Si chocan, el sistema avisa y puedes registrar una excepción.">Fase 2 · Bloques y canchas</Titulo>
-      <AvisoDatosDePrueba />
-      <EncabezadoFase2 ruta="horarios" edicionId={edicionId} categoriaId={categoriaId} ediciones={c.ediciones} categorias={c.categorias} situacion={tablero.situacionEdicion} />
-      {soloLectura && <AvisoSoloLectura />}
-
-      <Tarjeta className="mb-6">
-        <Subtitulo>Bloques de la edición</Subtitulo>
-        {bloques.length === 0 ? (
-          <Vacio>Todavía no hay bloques. Crea el primero abajo.</Vacio>
-        ) : (
-          [...porJornada].sort(([a], [b]) => a - b).map(([jornada, lista]) => (
-            <section key={jornada} className="mb-4">
-              <h3 className="mb-2 font-extrabold text-marino">Jornada {jornada}</h3>
-              <ul className="grid gap-2">
-                {lista.map((b) => (
-                  <li key={b.id} className="rounded-lg bg-gris p-3 text-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold">{dia(b.fecha)} · {b.horaInicio}–{b.horaFin}</span>
-                      <span className="flex flex-wrap gap-2"><Etiqueta>{b.sedeNombre}</Etiqueta><Etiqueta>{b.partidosPorBloque} partidos por bloque</Etiqueta></span>
-                    </div>
-                    {!soloLectura && (
-                      <details className="mt-2">
-                        <summary className="inline-block min-h-11 cursor-pointer py-3 font-bold text-real underline underline-offset-2">Editar bloque</summary>
-                        <div className="mt-2"><FormBloque edicionId={edicionId} sedes={opcionesSede} bloque={b} /></div>
-                      </details>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))
-        )}
-        {!soloLectura && (
-          <details className="mt-2" open={bloques.length === 0}>
-            <summary className="min-h-11 cursor-pointer py-3 font-bold text-real underline underline-offset-2">Nuevo bloque</summary>
-            <div className="mt-2"><FormBloque edicionId={edicionId} sedes={opcionesSede} /></div>
-          </details>
-        )}
-      </Tarjeta>
-
-      <Tarjeta>
-        <Subtitulo>Partidos de {tablero.categoria.nombre}</Subtitulo>
-        {sinPublicar && <p className="mb-3 text-sm">Los cruces en borrador no se asignan: publícalos primero en Grupos o Eliminatorias.</p>}
-        {oficiales.length === 0 ? (
-          <Vacio>No hay partidos oficiales para asignar.</Vacio>
-        ) : (
-          <ul className="grid gap-3">
-            {oficiales.map((p) => (
-              <li key={p.id} className="rounded-lg bg-gris p-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-marino">{p.local?.nombre ?? "Por definir"} vs {p.visitante?.nombre ?? "Por definir"}</span>
-                  <span className="flex items-center gap-2">
-                    <EtiquetaLlave estado={p.estadoLlave} />
-                    <Etiqueta tono={p.bloqueHorarioId ? "lima" : "gris"}>{p.bloqueHorarioId ? `${p.hora} · ${p.cancha}` : "Sin horario"}</Etiqueta>
-                  </span>
-                </div>
-                {!soloLectura && bloques.length > 0 && p.local && p.visitante && (
-                  <details className="mt-2">
-                    <summary className="inline-block min-h-11 cursor-pointer py-3 font-bold text-real underline underline-offset-2">{p.bloqueHorarioId ? "Mover" : "Asignar horario"}</summary>
-                    <div className="mt-2"><AsignarHorario partido={p} bloques={bloques} /></div>
-                  </details>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Tarjeta>
-    </>
+    <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-52px)] flex-col sm:-mx-7 sm:-my-6">
+      <GrillaView
+        key={edicion.id}
+        edicionId={edicion.id}
+        edicionNombre={edicion.ciudad}
+        fechaInicioEdicion={fechaInicioIso}
+        fechaFinEdicion={fechaFinIso}
+        sedeId={sede?.id ?? 1}
+        sedeNombre={sede?.nombre ?? "Sede principal"}
+        canchasSedeDefault={sede?.canchas && sede.canchas > 0 ? sede.canchas : 4}
+        usuario={sesion.usuario}
+        soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
+        categorias={categorias}
+        tableros={tableros}
+        bloquesIniciales={bloques}
+        nominaInicial={nominaBD}
+        filtrosIniciales={filtrosIniciales}
+      />
+    </div>
   );
 }
