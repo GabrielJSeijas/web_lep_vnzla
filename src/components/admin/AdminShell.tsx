@@ -1,0 +1,935 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
+import type { SituacionEdicion } from "@prisma/client";
+import { cerrarSesion } from "@/server/actions/admin/acceso";
+import { cambiarFaseEdicion } from "@/server/actions/admin/fase2";
+import { LogoPanelPlaceholder } from "@/components/Logo";
+import {
+  COOKIE_PARADA_ACTIVA,
+  esRutaGlobal,
+  rutaTorneoInteligente,
+} from "@/lib/admin/rutas";
+import { ConfirmDialog } from "./ConfirmDialog";
+import {
+  IconoAjustes,
+  IconoBolsa,
+  IconoCerrar,
+  IconoChevronAbajo,
+  IconoColapsar,
+  IconoComercial,
+  IconoEdiciones,
+  IconoEquipos,
+  IconoExpandir,
+  IconoHistorial,
+  IconoMasPuntos,
+  IconoMenu,
+  IconoPatrocinantes,
+  IconoPreinscripciones,
+  IconoResumen,
+  IconoSedes,
+  IconoTorneo,
+  IconoUsuarios,
+  type IconoProps,
+} from "./Iconos";
+import {
+  SelectorParada,
+  etiquetaFase,
+  tonoFase,
+  type ParadaResumen,
+} from "./SelectorParada";
+import { useToast } from "./ToastProvider";
+import { EmptyState, ProtectedBanner, StatusBadge } from "./ui";
+import { useUnsavedChanges } from "./UnsavedChangesProvider";
+
+export interface BadgesParada {
+  preinscripcionesNuevas: number;
+  jugadoresPendientes: number;
+  bolsaPorRevisar: number;
+}
+
+export interface AdminShellProps {
+  usuario: string;
+  rol: "ADMIN" | "MESA_TECNICA";
+  paradas: ParadaResumen[];
+  paradaActiva: ParadaResumen | null;
+  badges: BadgesParada;
+  tieneGrillaOficial: boolean;
+  children: ReactNode;
+}
+
+interface NavItemDef {
+  id: string;
+  label: string;
+  href: string;
+  icono: ComponentType<IconoProps>;
+  badge?: number;
+  badgeDestacado?: boolean;
+  activo: (pathname: string) => boolean;
+}
+
+const STORAGE_COLLAPSED = "lep_sb_collapsed";
+
+function vistaActualDesdeRuta(pathname: string): string {
+  if (pathname === "/admin") return "Resumen";
+  if (pathname.startsWith("/admin/preinscripciones")) return "Preinscripciones";
+  if (pathname.startsWith("/admin/equipos")) return "Equipos";
+  if (pathname.startsWith("/admin/fase2/grupos")) return "Torneo / Grupos y cruces";
+  if (pathname.startsWith("/admin/fase2/horarios")) return "Torneo / Grilla y resultados";
+  if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Torneo / Eliminatorias";
+  if (pathname.startsWith("/admin/resultados")) return "Torneo / Tablas de posiciones";
+  if (pathname.startsWith("/admin/fase2")) return "Torneo";
+  if (pathname.startsWith("/admin/bolsa")) return "Bolsa de jugadores";
+  if (pathname.startsWith("/admin/historial")) return "Historial de auditoría";
+  if (pathname.startsWith("/admin/ediciones")) return "Ediciones";
+  if (pathname.startsWith("/admin/sedes")) return "Sedes";
+  if (pathname.startsWith("/admin/patrocinio")) return "Patrocinantes";
+  if (pathname.startsWith("/admin/avisos")) return "Comercial";
+  if (pathname.startsWith("/admin/usuarios")) return "Usuarios y bitácora";
+  if (pathname.startsWith("/admin/cifras") || pathname.startsWith("/admin/configuracion")) {
+    return "Ajustes del sitio";
+  }
+  return "Panel";
+}
+
+interface TransicionFaseOpt {
+  label: string;
+  hacia: SituacionEdicion;
+  titulo: string;
+  descripcion: string;
+  riesgo: boolean;
+}
+
+function transicionesPermitidas(
+  rol: "ADMIN" | "MESA_TECNICA",
+  parada: ParadaResumen | null,
+): TransicionFaseOpt[] {
+  if (!parada) return [];
+  if (parada.fase === "PRE_TORNEO" && rol === "ADMIN") {
+    return [
+      {
+        label: "Iniciar parada (En juego)…",
+        hacia: "EN_JUEGO",
+        titulo: `Iniciar parada: ${parada.ciudad}`,
+        descripcion:
+          "La parada pasará a fase EN JUEGO para operación deportiva activa. Se registrará un ticket inmutable en Historial.",
+        riesgo: false,
+      },
+    ];
+  }
+  if (parada.fase === "EN_JUEGO") {
+    return [
+      {
+        label: "Finalizar parada…",
+        hacia: "FINALIZADA",
+        titulo: `Finalizar parada: ${parada.ciudad}`,
+        descripcion:
+          "La parada pasará a SOLO LECTURA para Mesa Técnica. Se registrará un ticket inmutable en Historial.",
+        riesgo: true,
+      },
+    ];
+  }
+  if (parada.fase === "FINALIZADA" && rol === "ADMIN") {
+    return [
+      {
+        label: "Reabrir parada…",
+        hacia: "EN_JUEGO",
+        titulo: `Reabrir parada: ${parada.ciudad}`,
+        descripcion:
+          "Reapertura excepcional exclusiva de Administrador. La parada volverá a EN JUEGO y quedará ticket en Historial.",
+        riesgo: true,
+      },
+    ];
+  }
+  return [];
+}
+
+export function AdminShell({
+  usuario,
+  rol,
+  paradas,
+  paradaActiva,
+  badges,
+  tieneGrillaOficial,
+  children,
+}: AdminShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const toast = useToast();
+  const { confirmIfDirty } = useUnsavedChanges();
+
+  const [colapsadaPref, setColapsadaPref] = useState(false);
+  const [autoColapso, setAutoColapso] = useState(false);
+  const [drawerMovil, setDrawerMovil] = useState(false);
+  const [menuFaseAbierto, setMenuFaseAbierto] = useState(false);
+  const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
+  const [transicionPend, setTransicionPend] = useState<TransicionFaseOpt | null>(null);
+  const [cambiandoFase, setCambiandoFase] = useState(false);
+
+  const esRutaDensa =
+    pathname.startsWith("/admin/fase2/horarios") ||
+    pathname.startsWith("/admin/fase2/eliminatorias");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_COLLAPSED);
+      if (saved === "1") setColapsadaPref(true);
+    } catch {
+      /* sin localStorage */
+    }
+  }, []);
+
+  useEffect(() => {
+    function evaluarAncho() {
+      const w = window.innerWidth;
+      if (esRutaDensa && w > 1024 && w <= 1280) {
+        setAutoColapso(true);
+      } else {
+        setAutoColapso(false);
+      }
+      if (w > 1024) setDrawerMovil(false);
+    }
+    evaluarAncho();
+    window.addEventListener("resize", evaluarAncho);
+    return () => window.removeEventListener("resize", evaluarAncho);
+  }, [esRutaDensa]);
+
+  const colapsada = colapsadaPref || autoColapso;
+
+  const toggleColapsar = useCallback(() => {
+    if (autoColapso) {
+      setAutoColapso(false);
+      setColapsadaPref(false);
+      try {
+        window.localStorage.setItem(STORAGE_COLLAPSED, "0");
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    setColapsadaPref((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(STORAGE_COLLAPSED, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, [autoColapso]);
+
+  const enGlobal = esRutaGlobal(pathname);
+  const historialTodas =
+    rol === "ADMIN" &&
+    pathname.startsWith("/admin/historial") &&
+    searchParams.get("parada") === "todas";
+  const mostrarAlcanceGlobal = enGlobal || historialTodas;
+
+  const opcionesFase = useMemo(
+    () => (mostrarAlcanceGlobal ? [] : transicionesPermitidas(rol, paradaActiva)),
+    [mostrarAlcanceGlobal, rol, paradaActiva],
+  );
+
+  const soloLecturaFinalizada =
+    rol === "MESA_TECNICA" &&
+    paradaActiva?.fase === "FINALIZADA" &&
+    !enGlobal;
+
+  const navParada = useMemo<NavItemDef[]>(
+    () => [
+      {
+        id: "resumen",
+        label: "Resumen",
+        href: "/admin",
+        icono: IconoResumen,
+        activo: (p) => p === "/admin",
+      },
+      {
+        id: "preinscripciones",
+        label: "Preinscripciones",
+        href: "/admin/preinscripciones",
+        icono: IconoPreinscripciones,
+        badge: badges.preinscripcionesNuevas,
+        badgeDestacado: true,
+        activo: (p) => p.startsWith("/admin/preinscripciones"),
+      },
+      {
+        id: "equipos",
+        label: "Equipos",
+        href: "/admin/equipos",
+        icono: IconoEquipos,
+        badge: badges.jugadoresPendientes,
+        activo: (p) => p.startsWith("/admin/equipos"),
+      },
+      {
+        id: "torneo",
+        label: "Torneo",
+        href: rutaTorneoInteligente(tieneGrillaOficial),
+        icono: IconoTorneo,
+        activo: (p) => p.startsWith("/admin/fase2") || p.startsWith("/admin/resultados"),
+      },
+      {
+        id: "bolsa",
+        label: "Bolsa",
+        href: "/admin/bolsa",
+        icono: IconoBolsa,
+        badge: badges.bolsaPorRevisar,
+        activo: (p) => p.startsWith("/admin/bolsa"),
+      },
+      {
+        id: "historial",
+        label: "Historial",
+        href: "/admin/historial",
+        icono: IconoHistorial,
+        activo: (p) => p.startsWith("/admin/historial"),
+      },
+    ],
+    [badges, tieneGrillaOficial],
+  );
+
+  const navGlobal = useMemo<NavItemDef[]>(
+    () => [
+      {
+        id: "ediciones",
+        label: "Ediciones",
+        href: "/admin/ediciones",
+        icono: IconoEdiciones,
+        activo: (p) => p.startsWith("/admin/ediciones"),
+      },
+      {
+        id: "sedes",
+        label: "Sedes",
+        href: "/admin/sedes",
+        icono: IconoSedes,
+        activo: (p) => p.startsWith("/admin/sedes"),
+      },
+      {
+        id: "patrocinantes",
+        label: "Patrocinantes",
+        href: "/admin/patrocinio",
+        icono: IconoPatrocinantes,
+        activo: (p) => p.startsWith("/admin/patrocinio"),
+      },
+      {
+        id: "comercial",
+        label: "Comercial",
+        href: "/admin/avisos",
+        icono: IconoComercial,
+        activo: (p) => p.startsWith("/admin/avisos"),
+      },
+      {
+        id: "usuarios",
+        label: "Usuarios",
+        href: "/admin/usuarios",
+        icono: IconoUsuarios,
+        activo: (p) => p.startsWith("/admin/usuarios"),
+      },
+      {
+        id: "ajustes",
+        label: "Ajustes del sitio",
+        href: "/admin/cifras",
+        icono: IconoAjustes,
+        activo: (p) =>
+          p.startsWith("/admin/cifras") || p.startsWith("/admin/configuracion"),
+      },
+    ],
+    [],
+  );
+
+  const seleccionarParada = useCallback(
+    (edicionId: number) => {
+      confirmIfDirty(() => {
+        document.cookie = `${COOKIE_PARADA_ACTIVA}=${edicionId}; path=/; SameSite=Lax`;
+        setDrawerMovil(false);
+        if (esRutaGlobal(pathname)) {
+          router.push("/admin");
+        } else {
+          router.push(pathname);
+        }
+        router.refresh();
+      });
+    },
+    [confirmIfDirty, pathname, router],
+  );
+
+  async function confirmarTransicion(motivo: string) {
+    if (!transicionPend || !paradaActiva) return;
+    setCambiandoFase(true);
+    try {
+      const res = await cambiarFaseEdicion({
+        edicionId: paradaActiva.id,
+        hacia: transicionPend.hacia,
+        motivo,
+      });
+      if (res.ok) {
+        toast.ok(res.mensaje ?? "Fase de la parada actualizada.");
+        setTransicionPend(null);
+        router.refresh();
+      } else {
+        toast.error(res.mensaje ?? "No se pudo cambiar la fase de la parada.");
+      }
+    } catch {
+      toast.error("No se pudo cambiar la fase de la parada.");
+    } finally {
+      setCambiandoFase(false);
+    }
+  }
+
+  const vistaLabel = vistaActualDesdeRuta(pathname);
+  const breadcrumbRaiz = enGlobal
+    ? "Circuito Global"
+    : historialTodas
+      ? "Todas las paradas"
+      : paradaActiva
+        ? paradaActiva.ciudad
+        : "Panel";
+  const rolTexto = rol === "ADMIN" ? "Admin" : "Mesa";
+  const rolSub = rol === "ADMIN" ? "Administrador" : "Mesa Técnica";
+
+  function renderNavLink(item: NavItemDef, compacto: boolean) {
+    const activo = item.activo(pathname);
+    const Icono = item.icono;
+    const tieneBadge = (item.badge ?? 0) > 0;
+
+    return (
+      <Link
+        key={item.id}
+        href={item.href}
+        onClick={() => setDrawerMovil(false)}
+        title={
+          compacto
+            ? tieneBadge
+              ? `${item.label} (${item.badge})`
+              : item.label
+            : undefined
+        }
+        className={`group relative mb-0.5 flex items-center rounded-[8px] text-[13px] transition-colors ${compacto
+          ? "mx-auto h-10 w-10 justify-center"
+          : "justify-between px-2.5 py-1.5"
+          } ${activo
+            ? "bg-white/[0.11] font-bold text-white"
+            : "font-medium text-[#cbd5e1] hover:bg-white/[0.06] hover:text-white"
+          }`}
+        style={
+          activo && !compacto
+            ? { boxShadow: "inset 3px 0 0 var(--lep-lime, #c4f200)" }
+            : undefined
+        }
+      >
+        <span className={`flex items-center ${compacto ? "" : "gap-2.5"}`}>
+          <Icono
+            size={17}
+            className={
+              activo
+                ? "shrink-0 text-[#c4f200]"
+                : "shrink-0 opacity-80 group-hover:opacity-100"
+            }
+          />
+          {!compacto && <span className="truncate">{item.label}</span>}
+        </span>
+
+        {!compacto && tieneBadge && (
+          <span
+            className="rounded-full px-1.5 py-0.5 text-[11px] font-extrabold leading-none"
+            style={
+              item.badgeDestacado
+                ? {
+                  background: "var(--lep-lime, #c4f200)",
+                  color: "var(--lep-navy, #0f2147)",
+                }
+                : {
+                  background: "rgba(255,255,255,0.14)",
+                  color: "#e2e8f0",
+                }
+            }
+          >
+            {item.badge}
+          </span>
+        )}
+
+        {compacto && tieneBadge && (
+          <span
+            className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full"
+            style={{
+              background: item.badgeDestacado
+                ? "var(--lep-lime, #c4f200)"
+                : "#cbd5e1",
+            }}
+          />
+        )}
+      </Link>
+    );
+  }
+
+  return (
+    <div
+      className="flex min-h-dvh w-full"
+      style={{
+        background: "var(--lep-bg, #f5f7fa)",
+        color: "var(--lep-text, #0f172a)",
+      }}
+    >
+      {/* Sidebar Desktop (>1024px) */}
+      <aside
+        className="sticky top-0 hidden h-dvh shrink-0 flex-col lg:flex"
+        style={{
+          width: colapsada ? "64px" : "240px",
+          background: "var(--lep-navy, #0f2147)",
+        }}
+      >
+        <div
+          className={`flex h-[54px] shrink-0 items-center border-b border-white/[0.08] ${colapsada ? "justify-center px-2" : "gap-2.5 px-4"
+            }`}
+        >
+          <LogoPanelPlaceholder compacto={colapsada} />
+          {!colapsada && (
+            <div className="min-w-0">
+              <div className="truncate text-[14px] font-extrabold text-white">
+                LEP Panel
+              </div>
+              <div className="-mt-0.5 truncate text-[11px] text-[#94a3b8]">
+                {rolSub}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <SelectorParada
+          paradas={paradas}
+          paradaActiva={paradaActiva}
+          enRutaGlobal={enGlobal}
+          colapsada={colapsada}
+          onSeleccionar={seleccionarParada}
+        />
+
+        <nav
+          aria-label="Navegación principal del panel"
+          className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
+        >
+          {navParada.map((item) => renderNavLink(item, colapsada))}
+
+          {rol === "ADMIN" && (
+            <>
+              <div className="mx-1.5 my-2 h-px bg-white/10" />
+              {!colapsada && (
+                <div className="px-2 pb-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-[#6f82a3]">
+                  Circuito global
+                </div>
+              )}
+              {navGlobal.map((item) => renderNavLink(item, colapsada))}
+            </>
+          )}
+        </nav>
+
+        <button
+          type="button"
+          onClick={toggleColapsar}
+          className={`flex h-11 shrink-0 cursor-pointer items-center border-t border-white/[0.08] text-[12px] font-semibold text-[#94a3b8] hover:bg-white/[0.05] hover:text-white ${colapsada ? "justify-center px-2" : "gap-2 px-4"
+            }`}
+        >
+          {colapsada ? <IconoExpandir size={16} /> : <IconoColapsar size={16} />}
+          {!colapsada && <span>Colapsar menú</span>}
+        </button>
+      </aside>
+
+      {/* Drawer móvil / tablet (<=1024px) */}
+      {drawerMovil && (
+        <div
+          className="fixed inset-0 z-[60] flex lg:hidden"
+          style={{ background: "rgba(9, 21, 48, 0.54)" }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDrawerMovil(false);
+          }}
+        >
+          <aside
+            className="flex h-full w-[276px] max-w-[85vw] flex-col"
+            style={{ background: "var(--lep-navy, #0f2147)" }}
+          >
+            <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
+              <div className="flex items-center gap-2.5">
+                <LogoPanelPlaceholder />
+                <div>
+                  <div className="text-[14px] font-extrabold text-white">
+                    LEP Panel
+                  </div>
+                  <div className="-mt-0.5 text-[11px] text-[#94a3b8]">
+                    {rolSub}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerMovil(false)}
+                aria-label="Cerrar menú"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] text-[#cbd5e1] hover:bg-white/10"
+              >
+                <IconoCerrar size={18} />
+              </button>
+            </div>
+
+            <SelectorParada
+              paradas={paradas}
+              paradaActiva={paradaActiva}
+              enRutaGlobal={enGlobal}
+              colapsada={false}
+              onSeleccionar={seleccionarParada}
+            />
+
+            <nav
+              aria-label="Menú móvil"
+              className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
+            >
+              {navParada.map((item) => renderNavLink(item, false))}
+              {rol === "ADMIN" && (
+                <>
+                  <div className="mx-1.5 my-3 h-px bg-white/10" />
+                  <div className="px-2 pb-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-[#6f82a3]">
+                    Circuito global
+                  </div>
+                  {navGlobal.map((item) => renderNavLink(item, false))}
+                </>
+              )}
+            </nav>
+
+            <div className="flex flex-col gap-2.5 border-t border-white/[0.08] p-4">
+              {!mostrarAlcanceGlobal && paradaActiva && (
+                <div className="flex items-center justify-between text-[12px] text-[#cbd5e1]">
+                  <span>Fase:</span>
+                  {opcionesFase.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerMovil(false);
+                        setTransicionPend(opcionesFase[0]);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      <StatusBadge tono={tonoFase(paradaActiva.fase)}>
+                        {etiquetaFase(paradaActiva.fase)} ▾
+                      </StatusBadge>
+                    </button>
+                  ) : (
+                    <StatusBadge tono={tonoFase(paradaActiva.fase)}>
+                      {etiquetaFase(paradaActiva.fase)}
+                    </StatusBadge>
+                  )}
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-[12.5px] font-bold text-white">
+                  {usuario} · {rolTexto}
+                </span>
+                <form action={cerrarSesion}>
+                  <button
+                    type="submit"
+                    className="h-9 cursor-pointer rounded-[8px] border border-white/25 px-3 text-[12px] font-bold text-white hover:bg-white/10"
+                  >
+                    Salir
+                  </button>
+                </form>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Columna principal */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Topbar fija */}
+        <header
+          className={`sticky top-0 z-40 flex items-center justify-between gap-3 border-b px-4 sm:px-5 ${esRutaDensa ? "h-[52px]" : "h-[58px]"
+            }`}
+          style={{
+            background: "var(--lep-surface, #ffffff)",
+            borderBottomColor: "var(--lep-border, #e2e8f0)",
+          }}
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setDrawerMovil(true)}
+              aria-label="Abrir menú"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border lg:hidden"
+              style={{
+                borderColor: "var(--lep-border, #e2e8f0)",
+                color: "var(--lep-navy, #0f2147)",
+              }}
+            >
+              <IconoMenu size={18} />
+            </button>
+
+            <div className="flex min-w-0 items-center gap-2 truncate text-[13px] sm:text-[13.5px]">
+              <span
+                className="hidden truncate sm:inline"
+                style={{ color: "var(--lep-text-muted, #5b677c)" }}
+              >
+                {breadcrumbRaiz}
+              </span>
+              <span
+                className="hidden sm:inline"
+                style={{ color: "var(--lep-text-soft, #8592a6)" }}
+              >
+                /
+              </span>
+              <strong
+                className="truncate font-extrabold"
+                style={{ color: "var(--lep-navy, #0f2147)" }}
+              >
+                {vistaLabel}
+              </strong>
+            </div>
+          </div>
+
+          {/* Controles derecha desktop/tablet */}
+          <div className="hidden items-center gap-3 sm:flex">
+            {mostrarAlcanceGlobal ? (
+              <span
+                className="inline-flex h-7 items-center rounded-full border px-3 text-[11.5px] font-extrabold whitespace-nowrap"
+                style={{
+                  background: "#eef2f6",
+                  borderColor: "var(--lep-border-strong, #cbd5e1)",
+                  color: "var(--lep-navy, #0f2147)",
+                }}
+              >
+                Alcance: Todo el circuito
+              </span>
+            ) : (
+              paradaActiva && (
+                <div className="relative">
+                  {opcionesFase.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setMenuFaseAbierto((v) => !v)}
+                      aria-expanded={menuFaseAbierto}
+                      className="inline-flex cursor-pointer items-center gap-1"
+                    >
+                      <StatusBadge tono={tonoFase(paradaActiva.fase)}>
+                        <span className="inline-flex items-center gap-1">
+                          {etiquetaFase(paradaActiva.fase)}
+                          <IconoChevronAbajo size={12} />
+                        </span>
+                      </StatusBadge>
+                    </button>
+                  ) : (
+                    <StatusBadge tono={tonoFase(paradaActiva.fase)}>
+                      {etiquetaFase(paradaActiva.fase)}
+                    </StatusBadge>
+                  )}
+
+                  {menuFaseAbierto && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-40"
+                        onClick={() => setMenuFaseAbierto(false)}
+                      />
+                      <div
+                        className="absolute right-0 top-[calc(100%+6px)] z-50 w-[240px] overflow-hidden rounded-[10px] border p-1.5 shadow-[0_14px_30px_rgba(9,21,48,0.18)]"
+                        style={{
+                          background: "#ffffff",
+                          borderColor: "var(--lep-border-strong, #cbd5e1)",
+                        }}
+                      >
+                        <div
+                          className="border-b px-2.5 py-1.5 text-[11px] font-semibold"
+                          style={{
+                            borderBottomColor: "var(--lep-border, #e2e8f0)",
+                            color: "var(--lep-text-muted, #5b677c)",
+                          }}
+                        >
+                          Fase actual: {etiquetaFase(paradaActiva.fase)}
+                        </div>
+                        {opcionesFase.map((opt) => (
+                          <button
+                            key={opt.hacia}
+                            type="button"
+                            onClick={() => {
+                              setMenuFaseAbierto(false);
+                              setTransicionPend(opt);
+                            }}
+                            className="mt-1 flex w-full cursor-pointer items-center rounded-[7px] px-2.5 py-2 text-left text-[12.5px] font-bold hover:bg-[#f1f5f9]"
+                            style={{
+                              color: opt.riesgo
+                                ? "var(--lep-danger, #c81e1e)"
+                                : "var(--lep-navy, #0f2147)",
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )
+            )}
+
+            <span
+              className="border-l pl-3 text-[12.5px] font-semibold whitespace-nowrap"
+              style={{
+                borderLeftColor: "var(--lep-border, #e2e8f0)",
+                color: "var(--lep-navy, #0f2147)",
+              }}
+            >
+              {usuario} · {rolTexto}
+            </span>
+
+            <form action={cerrarSesion}>
+              <button
+                type="submit"
+                className="cursor-pointer text-[12px] font-bold hover:underline"
+                style={{ color: "var(--lep-text-muted, #5b677c)" }}
+              >
+                Salir
+              </button>
+            </form>
+          </div>
+
+          {/* Botón compacto móvil 390px */}
+          <div className="relative sm:hidden">
+            <button
+              type="button"
+              onClick={() => setMenuMovilAbierto((v) => !v)}
+              aria-label="Más opciones"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] border"
+              style={{
+                borderColor: "var(--lep-border, #e2e8f0)",
+                color: "var(--lep-navy, #0f2147)",
+              }}
+            >
+              <IconoMasPuntos size={18} />
+            </button>
+            {menuMovilAbierto && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setMenuMovilAbierto(false)}
+                />
+                <div
+                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[220px] flex-col gap-2 rounded-[10px] border p-3 shadow-[0_14px_30px_rgba(9,21,48,0.18)]"
+                  style={{
+                    background: "#ffffff",
+                    borderColor: "var(--lep-border-strong, #cbd5e1)",
+                  }}
+                >
+                  <div
+                    className="text-[12px] font-bold"
+                    style={{ color: "var(--lep-navy, #0f2147)" }}
+                  >
+                    {usuario} · {rolTexto}
+                  </div>
+                  {mostrarAlcanceGlobal ? (
+                    <StatusBadge tono="neutro">Todo el circuito</StatusBadge>
+                  ) : (
+                    paradaActiva && (
+                      <div className="flex flex-col gap-1.5">
+                        <StatusBadge tono={tonoFase(paradaActiva.fase)}>
+                          {etiquetaFase(paradaActiva.fase)}
+                        </StatusBadge>
+                        {opcionesFase.map((opt) => (
+                          <button
+                            key={opt.hacia}
+                            type="button"
+                            onClick={() => {
+                              setMenuMovilAbierto(false);
+                              setTransicionPend(opt);
+                            }}
+                            className="h-9 cursor-pointer rounded-[7px] border text-[12px] font-bold"
+                            style={{
+                              borderColor: opt.riesgo
+                                ? "var(--lep-danger-border, #f5c2c2)"
+                                : "var(--lep-border-strong, #cbd5e1)",
+                              color: opt.riesgo
+                                ? "var(--lep-danger, #c81e1e)"
+                                : "var(--lep-navy, #0f2147)",
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  )}
+                  <form action={cerrarSesion} className="border-t pt-2" style={{ borderTopColor: "var(--lep-border, #e2e8f0)" }}>
+                    <button
+                      type="submit"
+                      className="h-9 w-full cursor-pointer rounded-[7px] border text-[12px] font-bold"
+                      style={{
+                        borderColor: "var(--lep-border-strong, #cbd5e1)",
+                        color: "var(--lep-navy, #0f2147)",
+                      }}
+                    >
+                      Salir
+                    </button>
+                  </form>
+                </div>
+              </>
+            )}
+          </div>
+        </header>
+
+        {/* Banner persistente de solo lectura */}
+        {soloLecturaFinalizada && (
+          <ProtectedBanner variante="finalizada">
+            Parada finalizada — Modo solo lectura. Puedes consultar datos, tablas e historial.
+          </ProtectedBanner>
+        )}
+
+        {/* Lienzo principal */}
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-7 sm:py-6">
+          {paradas.length === 0 && !enGlobal ? (
+            <div className="mx-auto max-w-[680px] p-6 sm:p-10">
+              <EmptyState
+                icono={<IconoEdiciones size={22} />}
+                titulo="Aún no hay paradas creadas"
+                descripcion={
+                  rol === "ADMIN"
+                    ? "Crea la primera parada del circuito para empezar a gestionar inscripciones, equipos y torneo."
+                    : "Aún no hay paradas creadas. Contacta al administrador del circuito."
+                }
+                accionPrincipal={
+                  rol === "ADMIN" ? (
+                    <Link
+                      href="/admin/ediciones"
+                      className="inline-flex h-10 items-center rounded-[8px] px-5 text-[12px] font-extrabold uppercase tracking-[0.03em]"
+                      style={{
+                        background: "var(--lep-lime, #c4f200)",
+                        color: "var(--lep-navy, #0f2147)",
+                      }}
+                    >
+                      + Crear primera edición
+                    </Link>
+                  ) : undefined
+                }
+              />
+            </div>
+          ) : (
+            children
+          )}
+        </main>
+      </div>
+
+      {/* Diálogo único para transiciones de fase */}
+      <ConfirmDialog
+        abierto={transicionPend !== null}
+        variante="motivo"
+        titulo={transicionPend?.titulo ?? ""}
+        descripcion={transicionPend?.descripcion}
+        riesgo={transicionPend?.riesgo}
+        textoConfirmar={transicionPend?.label.replace("…", "")}
+        cargando={cambiandoFase}
+        onCancelar={() => setTransicionPend(null)}
+        onConfirmar={(motivo) => void confirmarTransicion(motivo)}
+      />
+    </div>
+  );
+}
