@@ -49,7 +49,7 @@ export function filtroColaDe(valor: string | undefined): FiltroCola {
   return valor === "todas" || valor === "devuelta" || valor === "aprobada" || valor === "nueva" ? valor : "nueva";
 }
 
-const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export type ItemCola = {
   id: number;
