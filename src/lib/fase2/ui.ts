@@ -11,6 +11,9 @@ export const ETIQUETA_TIPO: Record<TipoEventoPartido, string> = {
   RESTAURACION_VERSION: "Versión restaurada",
   CAMBIO_FASE_EDICION: "Cambio de fase",
   EXCEPCION_CONFLICTO: "Excepción de conflicto",
+  RETIRO_EQUIPO: "Equipo retirado",
+  ALTA_JUGADOR_EXPRESS: "Alta express de jugador",
+  DESCARTE_BORRADOR: "Borrador descartado",
 };
 
 export const ETIQUETA_ROL: Record<Rol, string> = {

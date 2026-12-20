@@ -17,6 +17,9 @@ export const TIPOS_EVENTO = [
   "RESTAURACION_VERSION",
   "CAMBIO_FASE_EDICION",
   "EXCEPCION_CONFLICTO",
+  "RETIRO_EQUIPO",
+  "ALTA_JUGADOR_EXPRESS",
+  "DESCARTE_BORRADOR",
 ] as const;
 export type TipoEventoPartido = (typeof TIPOS_EVENTO)[number];
 
