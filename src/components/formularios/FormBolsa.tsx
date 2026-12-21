@@ -18,13 +18,11 @@ const PESTANAS = {
     titulo: "Soy jugador",
     bajada: "Elige tu categoría y la edición. Los equipos que buscan refuerzo te escriben.",
     nombre: "Nombre",
-    posicion: "Posición",
   },
   BUSCO_JUGADOR: {
     titulo: "Soy un equipo",
-    bajada: "Di qué posición te falta y en cuál edición juegas.",
+    bajada: "Cuéntanos en cuál edición juegas y a quién buscas.",
     nombre: "Empresa",
-    posicion: "Posición que falta",
   },
 } as const;
 
@@ -35,7 +33,7 @@ function Formulario({ tipo, ediciones, categorias }: { tipo: Tipo; ediciones: Op
     (f) => ({
       tipo,
       ...Object.fromEntries(
-        ["nombre", "categoria", "posicion", "edicionId", "nota", "correo", "telefono"].map((n) => [
+        ["nombre", "categoria", ...(tipo === "BUSCO_EQUIPO" ? ["posicion"] : []), "edicionId", "nota", "correo", "telefono"].map((n) => [
           n,
           campo(f, n),
         ]),
@@ -56,7 +54,10 @@ function Formulario({ tipo, ediciones, categorias }: { tipo: Tipo; ediciones: Op
       <div className="grid gap-5 sm:grid-cols-2">
         <Texto etiqueta={t.nombre} nombre="nombre" autoComplete="name" placeholder={tipo === "BUSCO_EQUIPO" ? PH.tuNombre : PH.empresa} error={errores.nombre} />
         <Lista etiqueta="Categoría" nombre="categoria" vacio="Elige la categoría" opciones={categorias} error={errores.categoria} />
-        <Lista etiqueta={t.posicion} nombre="posicion" vacio="Elige la posición" opciones={[...POSICIONES]} error={errores.posicion} />
+        {/* Solo quien busca equipo indica su posición; los equipos no la piden. */}
+        {tipo === "BUSCO_EQUIPO" && (
+          <Lista etiqueta="Posición" nombre="posicion" vacio="Elige la posición" opciones={[...POSICIONES]} error={errores.posicion} />
+        )}
         <Lista etiqueta="Edición a participar" nombre="edicionId" vacio="Elige la edición" opciones={ediciones} error={errores.edicionId} />
         <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" placeholder={PH.correo} error={errores.correo} />
         <Texto etiqueta="Número de teléfono" nombre="telefono" filtro="telefono" autoComplete="tel" placeholder={PH.whatsapp} error={errores.telefono} />

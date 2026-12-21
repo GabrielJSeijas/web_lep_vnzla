@@ -111,7 +111,7 @@ export function textoFormato(e: DatosFormato) {
 
 /** Microcopy bajo el botón de inscripción. */
 export function microcopyInscripcion(e: DatosFormato) {
-  return `${e.precioJugador} $ por jugador. Mínimo ${enPalabras(e.minimoJugadores)}. ${lineaBCV}`;
+  return `${e.precioJugador} $ por jugador. ${lineaBCV}`;
 }
 
 export function etiquetaSituacion(situacion: Situacion) {
