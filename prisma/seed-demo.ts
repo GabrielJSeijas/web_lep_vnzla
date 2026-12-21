@@ -59,6 +59,7 @@ async function sembrar() {
     select: { id: true, estadoId: true },
   });
   const cat = await prisma.categoria.findUniqueOrThrow({ where: { codigo: "6A" }, select: { id: true } });
+  const cat7 = await prisma.categoria.findUniqueOrThrow({ where: { codigo: "7A" }, select: { id: true } });
   const credenciales: string[] = [];
 
   /** Empresa demo con equipos por sufijo/grupo; cada equipo recibe usuario opcional y 4 jugadores aprobados. */
@@ -68,7 +69,9 @@ async function sembrar() {
     edicionId: number,
     entradas: { sufijo: string; grupo: string; conPendiente?: boolean }[],
     conUsuario: boolean,
+    categoriaIdOverride?: number,
   ) {
+    const targetCatId = categoriaIdOverride ?? cat.id;
     const empresa = await prisma.empresa.create({
       data: { nombre, sector: "Tecnología", contacto: "Contacto Demo", whatsapp: "+584140000000", correo: `${i}@demo.lep` },
     });
@@ -85,7 +88,7 @@ async function sembrar() {
         data: {
           empresaId: empresa.id,
           edicionId,
-          categoriaId: cat.id,
+          categoriaId: targetCatId,
           sufijo: ent.sufijo,
           grupo: ent.grupo,
           situacion: "APROBADO",
@@ -100,7 +103,7 @@ async function sembrar() {
             equipoId: e.id,
             nombre: `Jugador ${n} Demo ${e.id}`,
             cedula: `V9${String(e.id).padStart(4, "0")}${String(n).padStart(2, "0")}`,
-            categoriaDeclaradaId: cat.id,
+            categoriaDeclaradaId: targetCatId,
             posicion: posiciones[n - 1],
             estado: "APROBADO",
           },
@@ -142,6 +145,10 @@ async function sembrar() {
   grupoA.push(...(await empresaConEquipos("DEMO Gamma", 2, edicion.id, [{ sufijo: "", grupo: "A" }], true)));
   grupoB.push(...(await empresaConEquipos("DEMO Delta", 3, edicion.id, [{ sufijo: "", grupo: "B" }], true)));
   grupoB.push(...(await empresaConEquipos("DEMO Omega", 4, edicion.id, [{ sufijo: "", grupo: "B" }], true)));
+
+  // Categoría 7A sin grupos ni partidos: lista para probar 5A (Generar → Mover → Descartar + F5 → Publicar).
+  await empresaConEquipos("DEMO Zeta", 5, edicion.id, [{ sufijo: "", grupo: "A" }], false, cat7.id);
+  await empresaConEquipos("DEMO Sigma", 6, edicion.id, [{ sufijo: "", grupo: "A" }], false, cat7.id);
 
   const fechaJ1 = hoy();
   const fechaJ2 = new Date(fechaJ1.getTime() + 86_400_000);

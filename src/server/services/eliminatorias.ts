@@ -558,6 +558,180 @@ export async function reabrirLlaveEliminatoria(params: {
 }
 
 /**
+ * Abre la siguiente ronda eliminatoria (`CUARTOS -> SEMIFINAL` o `SEMIFINAL -> FINAL`)
+ * tomando los ganadores `2/3` de todas las series vigentes de `rondaOrigen`,
+ * creando series completas de 3 duelos (`D1–D3`) y enlazando `siguientePartidoId`
+ * + `slotSiguiente` desde los duelos padre hacia el `D1` de la llave hija.
+ */
+export async function generarSiguienteRondaEliminatoria(params: {
+  edicionId: number;
+  categoriaId: number;
+  rondaOrigen: "CUARTOS" | "SEMIFINAL";
+  actor: ActorEvento;
+  motivo?: string;
+}) {
+  const rondaDestino: RondaEliminatoria =
+    params.rondaOrigen === "CUARTOS" ? "SEMIFINAL" : "FINAL";
+
+  return db.$transaction(async (tx) => {
+    const origen = await tx.partido.findMany({
+      where: {
+        edicionId: params.edicionId,
+        categoriaId: params.categoriaId,
+        fase: "ELIMINATORIA",
+        ronda: params.rondaOrigen,
+        estadoLlave: "OFICIAL",
+        esVigente: true,
+      },
+      orderBy: [{ serieId: "asc" }, { ordenEnSerie: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        serieId: true,
+        localId: true,
+        visitanteId: true,
+        situacion: true,
+        ganadorId: true,
+        versionLlave: true,
+        jornada: true,
+      },
+    });
+
+    if (origen.length === 0) {
+      return { ok: false as const, error: `No hay llaves oficiales en ${params.rondaOrigen}.` };
+    }
+
+    const existeDestino = await tx.partido.count({
+      where: {
+        edicionId: params.edicionId,
+        categoriaId: params.categoriaId,
+        fase: "ELIMINATORIA",
+        ronda: rondaDestino,
+        esVigente: true,
+      },
+    });
+    if (existeDestino > 0) {
+      return { ok: false as const, error: `La ronda ${rondaDestino} ya existe en esta categoría.` };
+    }
+
+    // Agrupar por serieId en orden determinista
+    const seriesMap = new Map<string, typeof origen>();
+    for (const p of origen) {
+      const clave = p.serieId ?? `p:${p.id}`;
+      const list = seriesMap.get(clave) ?? [];
+      list.push(p);
+      seriesMap.set(clave, list);
+    }
+
+    const series = [...seriesMap.values()];
+    const requeridas = params.rondaOrigen === "CUARTOS" ? 4 : 2;
+    if (series.length !== requeridas) {
+      return {
+        ok: false as const,
+        error: `Se esperan ${requeridas} llaves en ${params.rondaOrigen} para abrir ${rondaDestino} (hay ${series.length}).`,
+      };
+    }
+
+    const ganadores: { serieDuelos: typeof origen; ganadorId: number }[] = [];
+    for (const duelos of series) {
+      const ref = duelos[0];
+      const resumen = resumirSerieEliminatoria(duelos, ref.localId, ref.visitanteId);
+      if (!resumen.resuelta || resumen.ganadorId === null) {
+        return {
+          ok: false as const,
+          error: `Aún faltan llaves por definirse (2/3) en ${params.rondaOrigen}.`,
+        };
+      }
+      ganadores.push({ serieDuelos: duelos, ganadorId: resumen.ganadorId });
+    }
+
+    const pares: { orden: number; localId: number; visitanteId: number; padres: [typeof origen, typeof origen] }[] = [];
+    for (let i = 0; i < ganadores.length; i += 2) {
+      pares.push({
+        orden: i / 2 + 1,
+        localId: ganadores[i].ganadorId,
+        visitanteId: ganadores[i + 1].ganadorId,
+        padres: [ganadores[i].serieDuelos, ganadores[i + 1].serieDuelos],
+      });
+    }
+
+    const validacion = validarEquiposSinDuplicados(pares);
+    if (!validacion.ok) return validacion;
+
+    const versionActual = Math.max(...origen.map((p) => p.versionLlave));
+    const jornadaDestino = Math.max(...origen.map((p) => p.jornada)) + 1;
+    const creados = [];
+
+    for (const par of pares) {
+      const serieId = construirSerieId({
+        fase: "ELIMINATORIA",
+        edicionId: params.edicionId,
+        categoriaId: params.categoriaId,
+        etiqueta: `${rondaDestino}-${par.orden}`,
+        jornada: jornadaDestino,
+        localId: par.localId,
+        visitanteId: par.visitanteId,
+        version: versionActual,
+      });
+
+      const nuevosDuelos = [];
+      for (let ordenEnSerie = 1; ordenEnSerie <= 3; ordenEnSerie++) {
+        const creado = await tx.partido.create({
+          data: {
+            edicionId: params.edicionId,
+            categoriaId: params.categoriaId,
+            grupo: "A",
+            serieId,
+            ordenEnSerie,
+            jornada: jornadaDestino,
+            localId: par.localId,
+            visitanteId: par.visitanteId,
+            fase: "ELIMINATORIA",
+            ronda: rondaDestino,
+            esFinal: rondaDestino === "FINAL",
+            estadoLlave: "OFICIAL",
+            esVigente: true,
+            versionLlave: versionActual,
+          },
+        });
+        nuevosDuelos.push(creado);
+      }
+      creados.push(...nuevosDuelos);
+
+      // Enlazar ambos padres hacia el D1 de la nueva llave para habilitar Pasa a → y cascada DAG.
+      const d1HijoId = nuevosDuelos[0].id;
+      await tx.partido.updateMany({
+        where: { id: { in: par.padres[0].map((p) => p.id) } },
+        data: { siguientePartidoId: d1HijoId, slotSiguiente: "LOCAL" },
+      });
+      await tx.partido.updateMany({
+        where: { id: { in: par.padres[1].map((p) => p.id) } },
+        data: { siguientePartidoId: d1HijoId, slotSiguiente: "VISITANTE" },
+      });
+
+      await registrarEventoPartido(tx, {
+        edicionId: params.edicionId,
+        categoriaId: params.categoriaId,
+        partidoId: d1HijoId,
+        tipo: "CREACION_CRUCE",
+        version: versionActual,
+        usuarioId: params.actor.id ?? null,
+        usuario: params.actor.usuario,
+        motivo: params.motivo?.trim() || `Apertura de ${rondaDestino} con ganadores de ${params.rondaOrigen}`,
+        valorNuevo: {
+          ronda: rondaDestino,
+          serieId,
+          localId: par.localId,
+          visitanteId: par.visitanteId,
+          estadoLlave: "OFICIAL",
+        },
+      });
+    }
+
+    return { ok: true as const, rondaDestino, partidos: creados };
+  });
+}
+
+/**
  * Restaura una versión archivada (snapshot) marcando la versión vigente como `ARCHIVADA`
  * y reactivando la versión solicitada sin pérdida de datos (`RESTAURACION_VERSION`).
  */

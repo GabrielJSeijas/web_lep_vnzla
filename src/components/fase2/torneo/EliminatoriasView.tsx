@@ -17,6 +17,7 @@ import {
   construirSeriesDesdeTablero,
   ejecutarDescartarEliminatoria,
   ejecutarGenerarEliminatoria,
+  ejecutarGenerarSiguienteRonda,
   ejecutarPublicarEliminatoria,
   ejecutarReabrirLlave,
   ejecutarReasignarCruceBorrador,
@@ -125,6 +126,7 @@ export function EliminatoriasView({
   const [rondaMovil, setRondaMovil] = useState<RondaEliminatoria>("CUARTOS");
 
   const [generando, setGenerando] = useState(false);
+  const [abriendoSiguiente, setAbriendoSiguiente] = useState(false);
   const [publicando, setPublicando] = useState(false);
   const [descartando, setDescartando] = useState(false);
   const [dialogoDescartar, setDialogoDescartar] = useState(false);
@@ -479,6 +481,48 @@ export function EliminatoriasView({
       refrescar();
     } else {
       toast.error(res.mensaje ?? "No se pudo reabrir la llave.");
+    }
+  }
+
+  // Detectar si la ronda más alta (CUARTOS o SEMIFINAL) ya está 100% definida (2/3) y falta la siguiente ronda
+  const siguienteRondaDisponible = useMemo(() => {
+    if (infoElim.estado !== "OFICIAL" || viendoArchivada || soloLectura) return null;
+    const tieneFinal = seriesVersionVisible.some((s) => s.ronda === "FINAL");
+    const tieneSF = seriesVersionVisible.some((s) => s.ronda === "SEMIFINAL");
+    const tieneQF = seriesVersionVisible.some((s) => s.ronda === "CUARTOS");
+
+    if (tieneSF && !tieneFinal) {
+      const sfs = seriesVersionVisible.filter((s) => s.ronda === "SEMIFINAL");
+      if (sfs.length === 2 && sfs.every((s) => resumirSerie(s).ganadorSerieId !== null)) {
+        return { origen: "SEMIFINAL" as const, destinoLabel: "Final" };
+      }
+    }
+    if (tieneQF && !tieneSF) {
+      const qfs = seriesVersionVisible.filter((s) => s.ronda === "CUARTOS");
+      if (qfs.length === 4 && qfs.every((s) => resumirSerie(s).ganadorSerieId !== null)) {
+        return { origen: "CUARTOS" as const, destinoLabel: "Semifinal" };
+      }
+    }
+    return null;
+  }, [infoElim.estado, seriesVersionVisible, soloLectura, viendoArchivada]);
+
+  async function handleAbrirSiguienteRonda() {
+    if (!siguienteRondaDisponible) return;
+    setAbriendoSiguiente(true);
+    try {
+      const res = await ejecutarGenerarSiguienteRonda({
+        edicionId,
+        categoriaId: catActiva.id,
+        rondaOrigen: siguienteRondaDisponible.origen,
+      });
+      if (res.ok) {
+        toast.ok(res.mensaje ?? `${siguienteRondaDisponible.destinoLabel} abierta.`);
+        refrescar();
+      } else {
+        toast.error(res.mensaje ?? "No se pudo abrir la siguiente ronda.");
+      }
+    } finally {
+      setAbriendoSiguiente(false);
     }
   }
 
@@ -1066,6 +1110,35 @@ export function EliminatoriasView({
       {infoElim.estado === "OFICIAL" && (
         <div className="relative flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col overflow-auto p-4 sm:p-6">
+            {siguienteRondaDisponible && (
+              <div
+                className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border px-4 py-3"
+                style={{
+                  background: "var(--lep-surface, #ffffff)",
+                  borderColor: "var(--lep-border-strong, #cbd5e1)",
+                }}
+              >
+                <div className="text-[12.5px]" style={{ color: "var(--lep-navy, #0f2147)" }}>
+                  <strong>Todas las llaves de {ETIQUETA_RONDA[siguienteRondaDisponible.origen]} están definidas (2/3).</strong>{" "}
+                  Puedes abrir la {siguienteRondaDisponible.destinoLabel} enlazada con los ganadores.
+                </div>
+                <button
+                  type="button"
+                  disabled={abriendoSiguiente}
+                  onClick={() => void handleAbrirSiguienteRonda()}
+                  className="inline-flex h-9 cursor-pointer items-center rounded-[8px] px-4 text-[12px] font-extrabold disabled:cursor-not-allowed disabled:opacity-60"
+                  style={{
+                    background: "var(--lep-lime, #c4f200)",
+                    color: "var(--lep-navy, #0f2147)",
+                  }}
+                >
+                  {abriendoSiguiente
+                    ? "Abriendo…"
+                    : `Abrir ${siguienteRondaDisponible.destinoLabel} con ganadores`}
+                </button>
+              </div>
+            )}
+
             {/* Móvil 390px: pestañas por ronda */}
             <div className="mb-3 flex gap-1.5 sm:hidden">
               {rondasPresentes.map((r) => {
@@ -1214,7 +1287,9 @@ export function EliminatoriasView({
                       <button
                         type="button"
                         onClick={() =>
-                          setVersionVista(v.vigente ? null : v.version)
+                          setVersionVista(
+                            v.version === infoElim.versionVigente ? null : v.version,
+                          )
                         }
                         className="h-7 flex-1 cursor-pointer rounded-[6px] border bg-white text-[11px] font-bold"
                         style={{

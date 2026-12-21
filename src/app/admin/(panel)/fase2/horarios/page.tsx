@@ -123,7 +123,7 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
   return (
     <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-52px)] flex-col sm:-mx-7 sm:-my-6">
       <GrillaView
-        key={edicion.id}
+        key={`${edicion.id}:${filtrosIniciales.equipoId}:${filtrosIniciales.cat}:${filtrosIniciales.grp}:${filtrosIniciales.estado}:${filtrosIniciales.fecha}:${filtrosIniciales.partidoId}:${filtrosIniciales.serieId}:${filtrosIniciales.conflictos ? 1 : 0}:${filtrosIniciales.sinUbicar ? 1 : 0}`}
         edicionId={edicion.id}
         edicionNombre={edicion.ciudad}
         fechaInicioEdicion={fechaInicioIso}

@@ -4,6 +4,7 @@ const elimTxMock = vi.hoisted(() => ({
   partido: {
     findUnique: vi.fn(),
     findMany: vi.fn(),
+    count: vi.fn(),
     updateMany: vi.fn(),
     create: vi.fn(),
   },
@@ -20,6 +21,7 @@ vi.mock("../db", () => ({
 
 import {
   evaluarEdicionResultadoDAG,
+  generarSiguienteRondaEliminatoria,
   reabrirLlaveEliminatoria,
   resumirSerieEliminatoria,
   sugerirLlavesPorGrupos,
@@ -236,5 +238,43 @@ describe("RF-07 · reabrirLlaveEliminatoria en cascada por serieId", () => {
       (c) => (c[0] as { data: { tipo: string } }).data.tipo,
     );
     expect(tipos).toEqual(["INVALIDACION_CASCADA", "REAPERTURA_LLAVE"]);
+  });
+
+  it("generarSiguienteRondaEliminatoria crea la FINAL con 3 duelos y enlaza siguientePartidoId desde SF1 y SF2", async () => {
+    elimTxMock.partido.findMany.mockResolvedValue([
+      { id: 1, serieId: "SF-1", localId: 10, visitanteId: 20, situacion: "JUGADO", ganadorId: 10, versionLlave: 1, jornada: 1 },
+      { id: 2, serieId: "SF-1", localId: 10, visitanteId: 20, situacion: "JUGADO", ganadorId: 10, versionLlave: 1, jornada: 1 },
+      { id: 3, serieId: "SF-1", localId: 10, visitanteId: 20, situacion: "PROGRAMADO", ganadorId: null, versionLlave: 1, jornada: 1 },
+      { id: 4, serieId: "SF-2", localId: 30, visitanteId: 40, situacion: "JUGADO", ganadorId: 30, versionLlave: 1, jornada: 1 },
+      { id: 5, serieId: "SF-2", localId: 30, visitanteId: 40, situacion: "WO", ganadorId: 30, versionLlave: 1, jornada: 1 },
+      { id: 6, serieId: "SF-2", localId: 30, visitanteId: 40, situacion: "PROGRAMADO", ganadorId: null, versionLlave: 1, jornada: 1 },
+    ]);
+    elimTxMock.partido.count.mockResolvedValue(0);
+    let nextId = 900;
+    elimTxMock.partido.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: nextId++,
+      ...data,
+    }));
+    elimTxMock.eventoPartido.create.mockResolvedValue({ id: 77 });
+
+    const res = await generarSiguienteRondaEliminatoria({
+      edicionId: 1,
+      categoriaId: 2,
+      rondaOrigen: "SEMIFINAL",
+      actor: { id: 1, usuario: "admin" },
+    });
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.rondaDestino).toBe("FINAL");
+    expect(res.partidos).toHaveLength(3);
+    expect(elimTxMock.partido.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: [1, 2, 3] } },
+      data: { siguientePartidoId: 900, slotSiguiente: "LOCAL" },
+    });
+    expect(elimTxMock.partido.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: [4, 5, 6] } },
+      data: { siguientePartidoId: 900, slotSiguiente: "VISITANTE" },
+    });
   });
 });

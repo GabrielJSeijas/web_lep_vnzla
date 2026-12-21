@@ -9,6 +9,7 @@ import {
   descartarGruposBloqueAction,
   generarBorradorEliminatoriaAction,
   generarBorradorGruposBloqueAction,
+  generarSiguienteRondaAction,
   guardarMarcador,
   planificarGrillaAction,
   publicarEliminatoria,
@@ -507,6 +508,15 @@ export async function ejecutarDescartarEliminatoria(params: {
     fase: "ELIMINATORIA",
     motivo: params.motivo,
   });
+}
+
+export async function ejecutarGenerarSiguienteRonda(params: {
+  edicionId: number;
+  categoriaId: number;
+  rondaOrigen: "CUARTOS" | "SEMIFINAL";
+  motivo?: string;
+}): Promise<Resultado> {
+  return generarSiguienteRondaAction(params);
 }
 
 export async function ejecutarReabrirLlave(params: {

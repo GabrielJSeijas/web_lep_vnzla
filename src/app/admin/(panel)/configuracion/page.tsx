@@ -1,5 +1,6 @@
+import { Suspense } from "react";
 import { FormAdmin } from "@/components/admin/FormAdmin";
-import { Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
+import { SkeletonTabla, Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { AjustesTabs } from "@/components/admin/globales/Pestanas";
 import { FormConfiguracion } from "@/components/admin/globales/FormConfiguracion";
 import { guardarEtapa } from "@/server/actions/admin/configuracion";
@@ -17,7 +18,21 @@ const ETAPAS = [
   ["POST_LEP", "Post-LEP", "Temporada terminada: Cuadro de Honor y agradecimiento a las marcas."],
 ] as const;
 
-export default async function Configuracion() {
+export default function Configuracion() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-[1020px]">
+          <SkeletonTabla filas={6} />
+        </div>
+      }
+    >
+      <ConfiguracionContenido />
+    </Suspense>
+  );
+}
+
+async function ConfiguracionContenido() {
   await requirePanel(["ADMIN"]);
   const cfg = (await db.configuracionWeb.findUnique({ where: { id: 1 } })) ?? { ...CONFIG_POR_DEFECTO, actualizadoPor: null, actualizadoEn: null };
   const minimo = await minJugadoresParaAprobar();

@@ -15,6 +15,7 @@ import {
   archivarBorradorEliminatoria,
   evaluarEdicionResultadoDAG,
   generarBorradorEliminatoria,
+  generarSiguienteRondaEliminatoria,
   publicarEliminatoria as publicarEliminatoriaService,
   reabrirLlaveEliminatoria,
   restaurarVersionLlave,
@@ -903,6 +904,28 @@ export async function reabrirLlaveEliminatoriaAction(params: {
       ok: true,
       mensaje: `Llave reabierta (versión ${res.nuevaVersion}, ${res.archivados} duelos archivados).`,
     };
+  });
+}
+
+export async function generarSiguienteRondaAction(params: {
+  edicionId: number;
+  categoriaId: number;
+  rondaOrigen: "CUARTOS" | "SEMIFINAL";
+  motivo?: string;
+}) {
+  return accion(ROLES_OPERATIVOS, async (sesion) => {
+    const ed = await db.edicion.findUnique({ where: { id: params.edicionId }, select: { situacion: true } });
+    if (!ed) return { ok: false, mensaje: "La edición no existe." };
+    if (!puedeEditarEdicion(sesion.rol, ed.situacion)) {
+      return { ok: false, mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica." };
+    }
+    const res = await generarSiguienteRondaEliminatoria({
+      ...params,
+      actor: { id: sesion.id, usuario: sesion.usuario },
+    });
+    if (!res.ok) return { ok: false, mensaje: res.error };
+    invalidar(TAGS.partidos, TAGS.tabla(params.edicionId));
+    return { ok: true, mensaje: `${res.rondaDestino === "FINAL" ? "Final" : "Semifinal"} abierta con los ganadores.` };
   });
 }
 
