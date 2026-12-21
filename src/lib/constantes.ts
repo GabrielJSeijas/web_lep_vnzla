@@ -1,9 +1,6 @@
 // Datos que el cliente todavía tiene que confirmar, y listas editables.
 
 /** TODO cliente: titular definitivo de la portada. */
-export const TITULAR_PORTADA =
-  "La liga empresarial de pádel se juega en toda Venezuela";
-
 /** TODO cliente: RIF de la liga. */
 export const RIF = "Pendiente";
 

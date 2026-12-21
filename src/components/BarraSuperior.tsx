@@ -7,29 +7,36 @@ import { WHATSAPP_URL } from "@/lib/contacto";
 import { Boton } from "./Boton";
 import { Logo } from "./Logo";
 
-export function BarraSuperior({ accesoEquipos = false }: { accesoEquipos?: boolean }) {
-  // En In-Season el acceso de equipos se destaca en la barra.
-  const enlaces = accesoEquipos ? [...NAVEGACION, { href: "/equipo/login", texto: "Acceso equipos" }] : NAVEGACION;
+export function BarraSuperior() {
+  const enlaces = NAVEGACION;
   const [abierto, setAbierto] = useState(false);
   const cerrar = () => setAbierto(false);
 
   return (
     <header className="sticky top-0 z-50 bg-marino/95 text-blanco backdrop-blur">
-      <div className="contenedor flex h-[74px] items-center justify-between gap-4">
+      <div className="contenedor flex h-[74px] items-center justify-between gap-2 sm:gap-4">
         <Link href="/" onClick={cerrar} className="shrink-0">
           <Logo />
         </Link>
 
-        <div className="flex items-center gap-3 lg:gap-8">
-          <nav aria-label="Principal" className="hidden items-center gap-6 lg:flex xl:gap-8">
+        <div className="flex items-center gap-2 sm:gap-3 lg:gap-8">
+          <nav aria-label="Principal" className="hidden items-center gap-4 lg:flex xl:gap-8">
             {enlaces.map((e) => (
-              <Link key={e.href} href={e.href} className="text-[15px] font-semibold hover:text-lima">
+              <Link key={e.href} href={e.href} className="text-[14px] font-semibold hover:text-lima xl:text-[15px]">
                 {e.texto}
               </Link>
             ))}
           </nav>
 
-          <Boton href={WHATSAPP_URL} className="min-h-11! px-4! text-[13px]! sm:px-5!">
+          {/* Solo para equipos. Admin y Mesa Técnica entran por su enlace aparte. */}
+          <Link
+            href="/equipo/login"
+            className="inline-flex min-h-11 items-center rounded-lg border-2 border-blanco/70 px-2.5 text-[12px] sm:text-[13px] font-bold whitespace-nowrap hover:bg-blanco/10 focus-visible:outline-2 focus-visible:outline-lima sm:px-4"
+          >
+            Iniciar sesión
+          </Link>
+
+          <Boton href={WHATSAPP_URL} className="max-sm:hidden! min-h-11! px-4! text-[13px]! sm:px-5!">
             Escríbenos
           </Boton>
 
@@ -58,6 +65,11 @@ export function BarraSuperior({ accesoEquipos = false }: { accesoEquipos?: boole
                 </Link>
               </li>
             ))}
+            <li className="sm:hidden">
+              <Link href={WHATSAPP_URL} onClick={cerrar} className="block py-3 font-semibold text-lima">
+                Escríbenos
+              </Link>
+            </li>
           </ul>
         </nav>
       )}

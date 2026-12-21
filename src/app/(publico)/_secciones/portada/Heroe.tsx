@@ -1,30 +1,28 @@
 import { Suspense } from "react";
 import { CIUDADES } from "@/data/ciudades";
 import { FOTOS } from "@/data/fotos";
-import { TITULAR_PORTADA } from "@/lib/constantes";
 import { rangoCorto, rangoFechas } from "@/lib/formato";
+import { obtenerParadaDestacada } from "@/server/adapters/publico/parada-destacada";
 import { getEstadosConEdiciones } from "@/server/queries/ediciones";
-import { Boton } from "@/components/Boton";
 import { FotoFondo } from "@/components/FotoFondo";
 import { MapaVenezuela, type PuntoMapa } from "@/components/portada/MapaVenezuela";
+import { ParadaDestacada } from "@/components/portada/ParadaDestacada";
 
 async function Mapa() {
-  const estados = await getEstadosConEdiciones();
+  const [estados, destacada] = await Promise.all([getEstadosConEdiciones(), obtenerParadaDestacada()]);
   const puntos: PuntoMapa[] = estados.flatMap((e) => {
     const ciudad = CIUDADES[e.slug];
-    const [primera] = e.ediciones;
-    if (!ciudad || !primera) return [];
+    // La etiqueta muestra la parada que sigue: la primera que no ha terminado.
+    const vigente = e.ediciones.find((ed) => ed.situacion !== "FINALIZADA") ?? e.ediciones[0];
+    if (!ciudad || !vigente) return [];
     return {
       slug: e.slug,
       estado: e.nombre,
-      ciudad: primera.ciudad,
+      ciudad: vigente.ciudad,
       ...ciudad,
-      resumen:
-        e.ediciones.length > 1
-          ? `${e.ediciones.length} ediciones`
-          : rangoCorto(primera.fechaInicio, primera.fechaFin),
+      fecha: rangoCorto(vigente.fechaInicio, vigente.fechaFin),
       detalle: e.ediciones.map((ed) => rangoFechas(ed.fechaInicio, ed.fechaFin)),
-      destacado: e.ediciones.length > 1,
+      activo: destacada?.estado.slug === e.slug,
     };
   });
   return <MapaVenezuela puntos={puntos} />;
@@ -34,24 +32,19 @@ export function Heroe() {
   return (
     <section id="temporada" className="relative isolate flex min-h-[calc(100svh-74px)] flex-col text-blanco">
       <FotoFondo src={FOTOS.heroe} preload />
-      <div className="contenedor grid flex-1 content-center items-center gap-14 pt-16 pb-10 lg:grid-cols-[minmax(0,1fr)_534px] lg:gap-8">
-        <div>
+      <div className="contenedor grid flex-1 items-center gap-10 pt-12 pb-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
+        {/* Móvil: primero la parada y sus botones; en escritorio el mapa va a la izquierda. */}
+        <div className="order-2 lg:order-1">
           <p className="t-antetitulo text-lima">Temporada 2027</p>
-          <h1 className="t-titular mt-5 max-w-[590px]">{TITULAR_PORTADA}</h1>
-          <p className="t-texto mt-7 max-w-[480px] text-blanco/85 md:text-lg">
-            Siete ciudades, ocho torneos y un intercambio internacional. Elige dónde
-            juega tu empresa.
-          </p>
-          <div className="mt-9 flex flex-col items-start gap-4 sm:flex-row">
-            <Boton href="/inscripcion">Inscribe a tu equipo</Boton>
-            <Boton href="/patrocinio" variante="secundario">Quiero patrocinar</Boton>
-          </div>
-        </div>
-
-        <div className="lg:min-h-[455px]">
-          <h2 className="text-center text-xs font-bold tracking-[5px] text-lima uppercase">Elige tu estado</h2>
+          <h1 className="t-titular mt-4 max-w-[590px]">Elige dónde juega tu empresa</h1>
           <Suspense fallback={<div className="aspect-[6/5]" />}>
             <Mapa />
+          </Suspense>
+        </div>
+
+        <div className="order-1 lg:order-2">
+          <Suspense fallback={<div className="min-h-[320px] rounded-3xl bg-blanco/10" />}>
+            <ParadaDestacada />
           </Suspense>
         </div>
       </div>

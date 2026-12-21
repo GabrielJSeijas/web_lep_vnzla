@@ -26,7 +26,7 @@ export const CALENDARIO_FORMATO: Record<
   { nombre: string; dias: string; hora: string; horario: string }
 > = {
   INTERIOR: {
-    nombre: "Formato del interior",
+    nombre: "Formato Regiones",
     dias: "Cinco días, de martes a sábado",
     hora: "desde las 5:30 de la tarde",
     horario: "Desde las 5:30 p. m.",

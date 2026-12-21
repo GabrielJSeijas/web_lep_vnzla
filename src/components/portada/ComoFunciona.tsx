@@ -1,7 +1,7 @@
 const PASOS = [
   ["Eliges tu ciudad", "Ocho torneos en siete ciudades. Juegas donde te sirva."],
-  ["Inscribes tu equipo", "Mínimo cuatro jugadores en el interior, diez en Caracas. No tienen que ser empleados."],
-  ["Juegas tu categoría", "Seis partidos garantizados en el interior, dieciocho en Caracas."],
+  ["Inscribes tu equipo", "Mínimo cuatro jugadores en Regiones, diez en Caracas. No tienen que ser empleados."],
+  ["Juegas tu categoría", "Seis partidos garantizados en Regiones, dieciocho en Caracas."],
   ["Te quedan las relaciones", "Conociste a las empresas con las que querías hablar."],
 ];
 

@@ -34,7 +34,7 @@ export function esquemaPreinscripcion(parada?: {
       (j) => !parada || j.length === 0 || j.length >= parada.minimoJugadores,
       {
         error: parada
-          ? `${parada.formato === "CARACAS" ? "En Caracas" : "En el interior"} son mínimo ${enPalabras(parada.minimoJugadores)} jugadores. También puedes dejar la lista en blanco`
+          ? `${parada.formato === "CARACAS" ? "En Caracas" : "En Regiones"} son mínimo ${enPalabras(parada.minimoJugadores)} jugadores. También puedes dejar la lista en blanco`
           : "Faltan jugadores",
       },
     ),
