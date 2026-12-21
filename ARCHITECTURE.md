@@ -1,0 +1,75 @@
+# Architecture: LEP · Liga Empresarial de Pádel de Venezuela
+> Última sincronización: 2026-12-21 | Agente: Antigravity | Modelo: Monolito modular (Tier 1) | Base: `f2-Preproduccion` (`598a18f`)
+
+## 1. Visión General & Topología
+- **Estilo:** Monolito modular full-stack con Next.js App Router, Server Components, Server Actions y capa de servicios de dominio en TypeScript.
+- **Stack Core:**
+  - Runtime & Lenguaje: Node.js 20+ / TypeScript 5
+  - Framework UI/SSR: Next.js `16.5.1` (Turbopack, **Cache Components** + Partial Prefetching), React `19.3.1`, Tailwind CSS `4.3.3`
+  - Base de Datos & ORM: PostgreSQL 16 + Prisma `6.19.3` (6 migraciones; última: `20261220232330_f2_integracion_backend`)
+  - Validación, Auth y Correo: Zod `4.6.7`, `jose` (JWT cookie), `bcryptjs`, Resend (`6.45.0`, fallback a consola en dev)
+  - Testing: Vitest `5.1.2` (`28` suites / `244` tests) + verificación E2E en navegador real
+- **Métrica del grafo (`codebase-memory-mcp`):** `288` archivos indexados, `2,473` nodos, `9,013` aristas (excluye `docs/` por `.gitignore`).
+
+## 2. Mapa del Sistema & Responsabilidades
+- **`src/proxy.ts`**: primera barrera de redirección/protección para `/admin` y `/equipo`.
+- **`src/app/`** (*entry* · `128` nodos):
+  - `(publico)/`: sitio público (`/`, `/bases`, `/bolsa`, `/inscripcion`, `/patrocinio`, `/resultados`, `/[estado]`, `/[estado]/[sede]`).
+  - `equipo/`: portal privado de equipos (`/equipo/login`, `/equipo`, `/equipo/tabla`, `/equipo/calendario`, `/equipo/nomina`).
+  - `admin/(panel)/`: panel operativo por parada y global (`W-02` shell, `W-03` resumen, `W-04` preinscripciones, `W-05` equipos, `W-06` bolsa, `W-11` historial, `W-12..W-17` circuito global) y núcleo deportivo **Torneo** (`fase2/page.tsx` redirect inteligente, `5A` `fase2/grupos`, `5B` `fase2/horarios`, `5C` `resultados`, `5D` `fase2/eliminatorias`).
+  - `api/cron/caducar-bolsa/`: job HTTP protegido con `CRON_SECRET`.
+- **`src/components/`** (*core* · `454` nodos):
+  - `admin/`: shell unificado (`AdminShell`, `SelectorParada`, `Iconos`, `ToastProvider`, `UnsavedChangesProvider`, `ConfirmDialog`, `CredentialsModal`, `ui`) y módulos `preinscripciones/`, `equipos/`, `historial/`, `globales/`, `resumen/`.
+  - `fase2/torneo/`: núcleo deportivo (`TorneoTabs`, `SerieCard`, `StandingsTable`, `useArrastreSerie`, `MatchDrawer` unificado `5B`/`5D`, `QuickRegisterPlayerModal`, `ModalGenerarGrupos`, `ModalConfigurarHorarios`, `GruposView`, `GrillaView`, `ResultadosView`, `EliminatoriasView`, `adaptador.ts`, `utilidades.ts`).
+  - `equipo/`, `formularios/`, `portada/`: UI pública, formularios tipados y portal del equipo.
+- **`src/server/`** (*core* · `427` nodos):
+  - `auth/`: sesión JWT, cookies, verificación `activo` + `tokenVersion` (`requireRol`, `requirePanel`, `requireEquipo`).
+  - `actions/`:
+    - `admin/`: Server Actions reales (`base.ts` con `accion()` e `invalidar()`, `fase2.ts` fuente única de Torneo, `preinscripciones.ts`, `equipos.ts`, `configuracion.ts`, `sedes.ts`, `ediciones.ts`, etc.).
+    - `bolsa.ts`, `inscripcion.ts`, `patrocinio.ts`, `avisos.ts`, `panel/`, `fase2/`.
+  - `adapters/panel/`: adaptadores server-side para `W-03..W-11` (`resumen`, `preinscripciones`, `equipos`, `bolsa`, `historial`, `credenciales`, `parada`).
+  - `queries/`: lecturas públicas y del equipo (`tablas`, `partidos`, `equipo`, `bolsa`, `ediciones`, `empresas`, `config`, `fase2`). Subcarpeta `admin/` aislada para consultas privadas.
+  - `services/`: reglas de dominio puras y transaccionales (`grupos`, `cruces`, `bloques-horarios`, `eliminatorias`, `standings`, `marcador`, `eventos`, `auditoria`, `ediciones-fase`, `permisos`, `empresas`, `cupo`).
+  - `fase2/` & `mocks/fase2/`: conmutador `modoFase2()` (`real` por defecto; `FASE2_MOCKS=1` solo en dev, **falla en `NODE_ENV=production`**).
+- **`src/lib/`** (*core leaf* · `113` nodos, `0` dependencias salientes): contratos (`fase2/contratos.ts`, `fase2/tipos.ts`), esquemas Zod (`schemas/`), rutas centralizadas (`admin/rutas.ts`), tags de caché (`tags.ts`), formatos (`formato.ts`, `formatos.ts`), placeholders y utilidades puras.
+- **`prisma/`**: `schema.prisma`, `migrations/` (6), `seed.ts`, `seed-logos.ts`, `seed-usuarios.ts`, `seed-demo.ts`.
+
+### Dependencias entre capas (grafo real)
+- `app → components (159) | server (130) | lib (39)`
+- `components → server (54, Server Actions vía adaptadores) | lib (46) | data (2)`
+- `server → lib (59)`
+- **Hotspots centrales (fan-in):** `accion` (63), `invalidar` (53), `registrar` auditoría (34), `Iconos.Svg` (27), `registrarEventoPartido` (21), `tags.tabla` (20).
+
+## 3. Reglas de Límites Inviolables (Global Guardrails)
+1. **Autorización en servidor:** toda página protegida y toda Server Action valida rol y `tokenVersion` en BD (`requireRol` / `requirePanel` / `requireEquipo`). `MESA_TECNICA` no accede a `CIRCUITO GLOBAL` ni a `/admin/ediciones` o `/admin/configuracion`, y queda en **solo lectura** cuando `Edicion.situacion === "FINALIZADA"`.
+2. **Privacidad estricta (`privacidad.test.ts`, 57 tests):** ningún archivo en `src/server/queries/*.ts` (fuera de `admin/`) puede usar `include:` ni seleccionar `cedula`, `whatsapp`, `correo` o `contacto` (única excepción documentada: `contacto` en `bolsa.ts`). Las consultas públicas y de `/equipo` filtran siempre `esVigente: true, estadoLlave: "OFICIAL"`.
+3. **Aislamiento de `/equipo`:** el equipo del usuario se resuelve **siempre** desde `Equipo.usuarioId`, jamás desde URL o `FormData`.
+4. **Inmutabilidad de historial:** `EventoPartido` y `Auditoria` son *append-only* (`UPDATE`/`DELETE` prohibidos en la app). Los eventos (`ALTA_JUGADOR_EXPRESS`, etc.) **nunca** almacenan `cedula` en JSON.
+5. **Integridad deportiva:** una serie consta de 3 duelos (`D1–D3`, mismo `serieId`, `ordenEnSerie` `1..3`) compartiendo bloque y cancha con horas escalonadas; un jugador no puede repetir duelo dentro de la misma `serieId`; eliminatorias avanzan al ganar `2/3` (`D3` opcional).
+6. **Seguridad de `Jugador.estado`:** el default en Prisma es `APROBADO` para no alterar jugadores existentes. Toda futura alta enviada desde `/equipo/nomina` **debe** fijar `estado: "PENDIENTE"` explícitamente.
+7. **Producción segura:** `FASE2_MOCKS` debe quedar sin definir en Vercel (`src/server/fase2/implementacion.ts` lanza error si se activa en `NODE_ENV=production`).
+8. **Cache Components (`cacheComponents: true`):** las lecturas dinámicas (`cookies()`, `requirePanel()`, `db`) en Server Components van envueltas en `<Suspense>`.
+
+## 4. Flujo de Datos Principal
+```mermaid
+flowchart LR
+    Browser["Navegador (Público / Equipo / Admin)"] --> Proxy["src/proxy.ts"]
+    Proxy --> App["App Router (RSC + Suspense)"]
+    App --> Queries["src/server/queries & adapters/panel"]
+    Browser --> Actions["Server Actions (src/server/actions)"]
+    Actions --> Guardas["auth/guardas.ts + servicios de dominio"]
+    Guardas --> DB[("PostgreSQL 16 (Prisma)")]
+    Queries --> DB
+    Guardas --> Eventos["EventoPartido (append-only) + Auditoria"]
+    Guardas --> Cache["invalidar() (updateTag + revalidatePath)"]
+```
+
+## 5. Decisiones Arquitectónicas Clave (ADRs Condensadas)
+- **DEC-01 (2026-12-18):** Generación híbrida de grupos (round-robin + relleno/subconjunto) editable en `BORRADOR` por parada (`5A`) antes de publicar en bloque; categorías con `≥2` equipos pendientes pueden generarse aparte sin tocar categorías ya `OFICIAL`.
+- **DEC-02 (2026-12-19):** W.O. oficial `SETS_2_0` (2–0 en sets, `0` juegos al diferencial); puntuación `1 pt` por partido + `3 pts` por serie ganada (`6–0` / `5–1`); desempate 1–7 (`Pts → SG → PG−PP → SF−SC → GF−GC → H2H series/partidos → alfabético`) con `desempateAplicado` calculado en `standings.ts`.
+- **DEC-03 / DEC-04 (2026-12-18):** Eliminatorias manuales por categoría con borrador descartable y cruces cruzados `A/B` (`2+` grupos) o ranking general (`1` grupo). `generarSiguienteRondaEliminatoria` enlaza `siguientePartidoId`/`slotSiguiente` al abrir `Semifinal`/`Final` tras definirse `2/3` la ronda previa (sin alterar `localId`/`visitanteId` NOT NULL).
+- **DEC-05 / DEC-06 (2026-12-18):** Versionado *append-only* de llaves y tickets inmutables (`EventoPartido`) con `usuario`, `motivo`, `valorAnterior`, `valorNuevo` y `version`; reapertura en cascada por `serieId` y restauración sin borrado físico.
+- **DEC-07 (2026-12-18):** `BloqueHorario` por sede/edición con planificación por serie completa y solapamiento tolerado (`CONFLICTO_PENDIENTE` → `EXCEPCION_CONFIRMADA` con motivo obligatorio). Drag & Drop nativo (`useArrastreSerie.ts`) sin librerías externas.
+- **DEC-08 (2026-12-18):** Matriz estricta de fases por rol: `PRE_TORNEO → EN_JUEGO` solo `ADMIN`; `EN_JUEGO → FINALIZADA` `ADMIN`/`MESA_TECNICA`; salir de `FINALIZADA` solo `ADMIN`.
+- **Migración consolidada (2026-12-20):** PR #12 consolidó Fase 2.1 en `20261220232330_f2_integracion_backend` (`Equipo.grupo`, `Partido.{grupo, ordenEnSerie, serieId, estadoConflicto}`, `Jugador.{estado, notaRechazo}`, `ConfiguracionWeb.minJugadoresParaAprobar`, `EventoPartido.categoriaId`, `PublicacionBolsa.edicionId`, `PartidoJugador`).
+- **Aprobación atómica (`W-04`):** `aprobarPreinscripcionConRevisionYCredenciales` crea empresa, equipos, jugadores (`APROBADO`/`RECHAZADO`) y usuarios `EQUIPO` en una sola `$transaction` (rollback total si falla cualquier paso).
