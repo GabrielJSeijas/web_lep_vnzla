@@ -6,7 +6,7 @@ import { cupoLleno, DatosParada, EncabezadoParada } from "@/app/(publico)/_secci
 import { EmpresasInscritas, PatrocinantesParada, TablaParada } from "@/app/(publico)/_secciones/estado/EquiposYTabla";
 import { BasesCompeticion } from "@/app/(publico)/_secciones/Bases";
 import { BloqueInscripcion } from "@/app/(publico)/_secciones/BloqueInscripcion";
-import { EdicionesAnteriores } from "@/components/EdicionesAnteriores";
+import { EdicionesPrevias } from "@/components/EdicionesPrevias";
 import { CIUDADES, SLUGS_ESTADOS } from "@/data/ciudades";
 import { getEstadoBySlug } from "@/server/queries/ediciones";
 
@@ -50,7 +50,9 @@ async function Contenido({ slug }: { slug: string }) {
       <Suspense>
         <BasesCompeticion />
       </Suspense>
-      {slug === "caracas" && <EdicionesAnteriores ciudad="Caracas" />}
+      <Suspense>
+        <EdicionesPrevias estado={slug} />
+      </Suspense>
       <BolsaEstado estado={estado} />
       <ComoLlegar estado={estado} />
     </>

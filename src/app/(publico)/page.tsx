@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EdicionesAnteriores } from "@/components/EdicionesAnteriores";
+import { EdicionesPrevias } from "@/components/EdicionesPrevias";
 import { FranjaBolsa } from "@/components/portada/Bolsa";
 import { ComoFunciona } from "@/components/portada/ComoFunciona";
 import { BloqueEtapa } from "./_secciones/etapas";
@@ -32,7 +32,9 @@ export default function Portada() {
       <QuienesSomos /> {/* 6 */}
       <ComoFunciona /> {/* 7 */}
       <QueIncluye /> {/* 8 */}
-      <Patrocinantes /> {/* 9 */}
+      <Suspense>
+        <Patrocinantes /> {/* 9 */}
+      </Suspense>
       <Tarjetas /> {/* 10 */}
       <Lepworking /> {/* 11 */}
       <FranjaBolsa /> {/* 12 */}
@@ -42,7 +44,9 @@ export default function Portada() {
       <Suspense>
         <UltimosResultados /> {/* 14 */}
       </Suspense>
-      <EdicionesAnteriores />
+      <Suspense>
+        <EdicionesPrevias />
+      </Suspense>
       <Preguntas /> {/* 15 */}
       <Cierre /> {/* 16 */}
     </>
