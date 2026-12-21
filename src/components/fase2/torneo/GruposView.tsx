@@ -170,11 +170,12 @@ export function GruposView({
   const esOficial = categoriasConGrupos.length > 0 && !hayBorrador;
   const sinGrupos = categoriasConGrupos.length === 0;
 
-  // Asegura categoría activa válida al pasar de Estado A -> C
-  const catActiva =
-    estadoPorCategoria.get(catActivaId)?.estado !== null
-      ? estadoPorCategoria.get(catActivaId)
-      : categoriasConGrupos[0] ?? estadoPorCategoria.get(catActivaId);
+  // Asegura categoría activa válida al pasar de Estado A -> C (permite abrir categorías elegibles sin generar)
+  const catActiva = (() => {
+    const sel = estadoPorCategoria.get(catActivaId);
+    if (sel && (sel.estado !== null || sel.equipos.length >= 2)) return sel;
+    return categoriasConGrupos[0] ?? sel;
+  })();
 
   const errorGlobalPublicar = useMemo(() => {
     for (const c of categoriasConGrupos) {
@@ -622,7 +623,8 @@ export function GruposView({
             <div className="flex flex-wrap items-center gap-1.5">
               {categorias.map((c) => {
                 const info = estadoPorCategoria.get(c.id);
-                const omitida = !info || info.estado === null;
+                const sinGenerar = !info || info.estado === null;
+                const sinCupo = sinGenerar && (info?.equipos.length ?? 0) < 2;
                 const activa = catActiva.catId === c.id;
                 const tieneAlerta =
                   info?.estado === "BORRADOR" &&
@@ -632,14 +634,14 @@ export function GruposView({
                   <button
                     key={c.id}
                     type="button"
-                    disabled={omitida}
+                    disabled={sinCupo}
                     onClick={() => {
                       setCatActivaId(c.id);
                       setMenuMoverEquipoId(null);
                       setSeleccionSwapCruce(null);
                     }}
                     className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-bold whitespace-nowrap disabled:cursor-default ${
-                      omitida ? "opacity-65" : ""
+                      sinCupo ? "opacity-65" : ""
                     }`}
                     style={
                       activa
@@ -651,7 +653,7 @@ export function GruposView({
                         : {
                             background: "var(--lep-surface, #ffffff)",
                             borderColor: "var(--lep-border-strong, #cbd5e1)",
-                            color: omitida
+                            color: sinCupo
                               ? "var(--lep-text-muted, #5b677c)"
                               : "var(--lep-navy, #0f2147)",
                           }
@@ -659,7 +661,7 @@ export function GruposView({
                   >
                     <span>
                       {c.nombre}
-                      {omitida ? " (omitida)" : ""}
+                      {sinCupo ? " (omitida)" : sinGenerar ? " (sin abrir)" : ""}
                     </span>
                     {tieneAlerta && (
                       <span
@@ -674,17 +676,38 @@ export function GruposView({
               })}
             </div>
 
-            {hayBorrador && (
-              <div className="flex items-center gap-2 text-[11.5px]">
-                <StatusBadge tono="borrador">Borrador</StatusBadge>
-                <span
-                  className="hidden sm:inline"
-                  style={{ color: "var(--lep-text-muted, #5b677c)" }}
-                >
-                  Cada movimiento registra ticket automático en Historial
-                </span>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {!soloLectura &&
+                !bloqueadoPreTorneo &&
+                categorias.some((c) => {
+                  const inf = estadoPorCategoria.get(c.id);
+                  return (!inf || inf.estado === null) && (inf?.equipos.length ?? 0) >= 2;
+                }) && (
+                  <button
+                    type="button"
+                    onClick={() => setModalGenerar(true)}
+                    className="inline-flex h-8 cursor-pointer items-center rounded-[7px] px-3 text-[11.5px] font-extrabold whitespace-nowrap"
+                    style={{
+                      background: "var(--lep-lime, #c4f200)",
+                      color: "var(--lep-navy, #0f2147)",
+                    }}
+                  >
+                    Generar grupos pendientes
+                  </button>
+                )}
+
+              {hayBorrador && (
+                <div className="flex items-center gap-2 text-[11.5px]">
+                  <StatusBadge tono="borrador">Borrador</StatusBadge>
+                  <span
+                    className="hidden sm:inline"
+                    style={{ color: "var(--lep-text-muted, #5b677c)" }}
+                  >
+                    Cada movimiento registra ticket automático en Historial
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Franja de traslado libre / recálculo parcial */}
@@ -717,6 +740,47 @@ export function GruposView({
               >
                 Recalcular cruces de grupos afectados
               </button>
+            </div>
+          )}
+
+          {/* Categoría elegible aún sin grupos */}
+          {catActiva.estado === null && catActiva.equipos.length >= 2 && (
+            <div className="p-4 pb-0 sm:p-6 sm:pb-0">
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border p-5"
+                style={{
+                  background: "var(--lep-surface, #ffffff)",
+                  borderColor: "var(--lep-border-strong, #cbd5e1)",
+                }}
+              >
+                <div>
+                  <h3
+                    className="text-[15px] font-extrabold"
+                    style={{ color: "var(--lep-navy, #0f2147)" }}
+                  >
+                    {catActiva.catNombre} aún no tiene grupos generados
+                  </h3>
+                  <p
+                    className="mt-0.5 text-[12.5px]"
+                    style={{ color: "var(--lep-text-muted, #5b677c)" }}
+                  >
+                    Tiene {catActiva.equipos.length} equipos aprobados listos para generar borrador sin afectar las categorías ya publicadas.
+                  </p>
+                </div>
+                {!soloLectura && !bloqueadoPreTorneo && (
+                  <button
+                    type="button"
+                    onClick={() => setModalGenerar(true)}
+                    className="inline-flex h-10 cursor-pointer items-center rounded-[8px] px-4 text-[12px] font-extrabold uppercase tracking-[0.03em]"
+                    style={{
+                      background: "var(--lep-lime, #c4f200)",
+                      color: "var(--lep-navy, #0f2147)",
+                    }}
+                  >
+                    Generar grupos pendientes
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -1218,14 +1282,20 @@ export function GruposView({
         </>
       )}
 
-      {/* Modal Estado B */}
+      {/* Modal Estado B (si ya hay categorías publicadas, solo ofrece las pendientes con ≥2 eq.) */}
       <ModalGenerarGrupos
         abierto={modalGenerar}
-        categorias={categorias.map((c) => ({
-          id: c.id,
-          nombre: c.nombre,
-          equiposAprobados: estadoPorCategoria.get(c.id)?.equipos.length ?? 0,
-        }))}
+        categorias={categorias
+          .filter((c) => {
+            if (sinGrupos) return true;
+            const inf = estadoPorCategoria.get(c.id);
+            return (!inf || inf.estado === null) && (inf?.equipos.length ?? 0) >= 2;
+          })
+          .map((c) => ({
+            id: c.id,
+            nombre: c.nombre,
+            equiposAprobados: estadoPorCategoria.get(c.id)?.equipos.length ?? 0,
+          }))}
         guardando={generando}
         onCerrar={() => setModalGenerar(false)}
         onConfirmar={(cfgs) => void handleConfirmarGenerar(cfgs)}

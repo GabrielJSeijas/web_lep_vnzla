@@ -258,8 +258,28 @@ export function GrillaView({
     [seriesOficiales],
   );
 
-  function coincideFiltros(s: SerieTorneo): boolean {
+  const nombreEquipoFiltrado = useMemo(() => {
+    if (!filtroEquipoId) return null;
+    const eid = Number(filtroEquipoId);
+    for (const s of seriesOficiales) {
+      if (s.local?.id === eid) return s.local.nombre;
+      if (s.visitante?.id === eid) return s.visitante.nombre;
+    }
+    return `Equipo #${eid}`;
+  }, [filtroEquipoId, seriesOficiales]);
+
+  const seriesCoincidentesEquipo = useMemo(() => {
+    if (!filtroEquipoId) return 0;
+    const eid = Number(filtroEquipoId);
+    return seriesOficiales.filter((s) => s.local?.id === eid || s.visitante?.id === eid).length;
+  }, [filtroEquipoId, seriesOficiales]);
+
+  function coincideFiltroCategoria(s: SerieTorneo): boolean {
     if (filtroCat && String(s.categoriaId) !== filtroCat) return false;
+    return true;
+  }
+
+  function coincideFiltroEstricto(s: SerieTorneo): boolean {
     if (filtroGrp && (s.grupo ?? "") !== filtroGrp) return false;
     if (filtroEquipoId) {
       const eid = Number(filtroEquipoId);
@@ -627,12 +647,13 @@ export function GrillaView({
                     onClick={() => setFiltroEquipoId("")}
                     className="h-8 cursor-pointer rounded-[7px] border px-2.5 text-[11.5px] font-bold"
                     style={{
-                      background: "#f1f5f9",
-                      borderColor: "var(--lep-border-strong, #cbd5e1)",
-                      color: "var(--lep-navy, #0f2147)",
+                      background: "var(--lep-navy, #0f2147)",
+                      borderColor: "var(--lep-navy, #0f2147)",
+                      color: "#ffffff",
                     }}
                   >
-                    Equipo filtrado ×
+                    Equipo: {nombreEquipoFiltrado} · {seriesCoincidentesEquipo}{" "}
+                    {seriesCoincidentesEquipo === 1 ? "serie" : "series"} ×
                   </button>
                 )}
               </div>
@@ -962,16 +983,28 @@ export function GrillaView({
                                     </div>
                                   )}
 
-                                  {enCelda.length === 0 ? (
-                                    <div
-                                      className="flex min-h-[96px] items-center justify-center rounded-[9px] text-[11.5px] font-semibold"
-                                      style={{ color: "var(--lep-text-soft, #8592a6)" }}
-                                    >
-                                      Libre
-                                    </div>
-                                  ) : (
-                                    enCelda.map((s) => {
-                                      const atenuada = !coincideFiltros(s);
+                                  {(() => {
+                                    // Filtro estricto (equipoId/grupo/estado) oculta series ajenas;
+                                    // filtro por categoría mantiene atenuadas las de "cancha compartida".
+                                    const visibles = enCelda.filter((s) => coincideFiltroEstricto(s));
+                                    const ocultas = enCelda.length - visibles.length;
+                                    if (visibles.length === 0) {
+                                      return (
+                                        <div
+                                          className="flex min-h-[96px] flex-col items-center justify-center rounded-[9px] text-center text-[11px] font-semibold"
+                                          style={{ color: "var(--lep-text-soft, #8592a6)" }}
+                                        >
+                                          <span>Libre</span>
+                                          {ocultas > 0 && (
+                                            <span className="mt-0.5 text-[10px] font-medium">
+                                              {ocultas} oculta{ocultas === 1 ? "" : "s"} por filtro
+                                            </span>
+                                          )}
+                                        </div>
+                                      );
+                                    }
+                                    return visibles.map((s) => {
+                                      const atenuada = !coincideFiltroCategoria(s);
                                       const tieneConflicto =
                                         (conflictosMap.get(s.id)?.length ?? 0) > 0 &&
                                         s.estadoConflicto !== "EXCEPCION_CONFIRMADA";
@@ -992,8 +1025,8 @@ export function GrillaView({
                                           onClick={() => setSerieSelId(s.id)}
                                         />
                                       );
-                                    })
-                                  )}
+                                    });
+                                  })()}
                                 </div>
                               )}
                             </td>

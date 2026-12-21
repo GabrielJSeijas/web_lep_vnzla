@@ -517,23 +517,54 @@ export function AdminShell({
           )}
         </div>
 
-        <SelectorParada
-          paradas={paradas}
-          paradaActiva={paradaActiva}
-          enRutaGlobal={enGlobal}
-          colapsada={colapsada}
-          onSeleccionar={seleccionarParada}
-        />
+        {mostrarAlcanceGlobal ? (
+          <div className="border-b border-white/[0.08] px-3 py-2.5">
+            {!colapsada ? (
+              <div className="flex flex-col gap-1.5 rounded-[8px] border border-white/[0.12] bg-white/[0.06] px-2.5 py-2">
+                <span className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-[#94a3b8]">
+                  Alcance
+                </span>
+                <span className="text-[12.5px] font-bold text-white">
+                  Todo el circuito
+                </span>
+                {paradaActiva && (
+                  <Link
+                    href={`/admin/historial?edicion=${paradaActiva.id}`}
+                    className="mt-0.5 text-[11px] font-semibold text-[#c4f200] hover:underline"
+                  >
+                    ← Volver a {paradaActiva.ciudad}
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <Link
+                href={paradaActiva ? `/admin/historial?edicion=${paradaActiva.id}` : "/admin/historial"}
+                title="Todo el circuito (volver a la parada)"
+                className="mx-auto flex h-9 w-9 items-center justify-center rounded-[8px] border border-white/[0.12] bg-white/[0.06] text-[11px] font-extrabold text-[#c4f200]"
+              >
+                ALL
+              </Link>
+            )}
+          </div>
+        ) : (
+          <SelectorParada
+            paradas={paradas}
+            paradaActiva={paradaActiva}
+            enRutaGlobal={enGlobal}
+            colapsada={colapsada}
+            onSeleccionar={seleccionarParada}
+          />
+        )}
 
         <nav
           aria-label="Navegación principal del panel"
           className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
         >
-          {navParada.map((item) => renderNavLink(item, colapsada))}
+          {!mostrarAlcanceGlobal && navParada.map((item) => renderNavLink(item, colapsada))}
 
           {rol === "ADMIN" && (
             <>
-              <div className="mx-1.5 my-2 h-px bg-white/10" />
+              {!mostrarAlcanceGlobal && <div className="mx-1.5 my-2 h-px bg-white/10" />}
               {!colapsada && (
                 <div className="px-2 pb-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-[#6f82a3]">
                   Circuito global
@@ -590,22 +621,44 @@ export function AdminShell({
               </button>
             </div>
 
-            <SelectorParada
-              paradas={paradas}
-              paradaActiva={paradaActiva}
-              enRutaGlobal={enGlobal}
-              colapsada={false}
-              onSeleccionar={seleccionarParada}
-            />
+            {mostrarAlcanceGlobal ? (
+              <div className="border-b border-white/[0.08] px-3 py-2.5">
+                <div className="flex flex-col gap-1.5 rounded-[8px] border border-white/[0.12] bg-white/[0.06] px-2.5 py-2">
+                  <span className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-[#94a3b8]">
+                    Alcance
+                  </span>
+                  <span className="text-[12.5px] font-bold text-white">
+                    Todo el circuito
+                  </span>
+                  {paradaActiva && (
+                    <Link
+                      href={`/admin/historial?edicion=${paradaActiva.id}`}
+                      onClick={() => setDrawerMovil(false)}
+                      className="mt-0.5 text-[11px] font-semibold text-[#c4f200] hover:underline"
+                    >
+                      ← Volver a {paradaActiva.ciudad}
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <SelectorParada
+                paradas={paradas}
+                paradaActiva={paradaActiva}
+                enRutaGlobal={enGlobal}
+                colapsada={false}
+                onSeleccionar={seleccionarParada}
+              />
+            )}
 
             <nav
               aria-label="Menú móvil"
               className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
             >
-              {navParada.map((item) => renderNavLink(item, false))}
+              {!mostrarAlcanceGlobal && navParada.map((item) => renderNavLink(item, false))}
               {rol === "ADMIN" && (
                 <>
-                  <div className="mx-1.5 my-3 h-px bg-white/10" />
+                  {!mostrarAlcanceGlobal && <div className="mx-1.5 my-3 h-px bg-white/10" />}
                   <div className="px-2 pb-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-[#6f82a3]">
                     Circuito global
                   </div>

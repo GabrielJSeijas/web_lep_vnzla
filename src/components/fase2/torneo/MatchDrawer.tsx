@@ -1385,7 +1385,7 @@ function MatchDrawerInner({
 
         {/* Pie del Drawer */}
         <div
-          className="flex shrink-0 items-center justify-between border-t px-4 py-2.5 text-[12px] font-bold"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-[12px] font-bold"
           style={{
             background: "var(--lep-surface-muted, #f8fafc)",
             borderTopColor: "var(--lep-border, #e2e8f0)",
@@ -1400,6 +1400,45 @@ function MatchDrawerInner({
               ? "Ver historial de esta llave →"
               : "Ver historial de este partido →"}
           </Link>
+
+          {serie.fase === "ELIMINATORIA" &&
+            serie.estadoLlave === "OFICIAL" &&
+            !soloLectura &&
+            onConfirmarCascada &&
+            serie.duelos[0] && (
+              <button
+                type="button"
+                onClick={() => {
+                  const afectados: NodoCascadaAfectado[] = [];
+                  let cursorId = serie.siguienteSerieId;
+                  const visitados = new Set<string>([serie.id]);
+                  while (cursorId && !visitados.has(cursorId)) {
+                    visitados.add(cursorId);
+                    const nodo = todasLasSeries.find((s) => s.id === cursorId && s.esVigente);
+                    if (!nodo) break;
+                    const resNodo = resumirSerie(nodo);
+                    afectados.push({
+                      serieId: nodo.id,
+                      etiqueta: nodo.etiquetaLlave ?? nodo.id,
+                      tieneResultado: resNodo.duelosJugados > 0,
+                      resumen: resNodo.marcadorTexto,
+                    });
+                    cursorId = nodo.siguienteSerieId;
+                  }
+                  setCascadaPend({
+                    duelo: serie.duelos[0],
+                    nodosAfectados: afectados,
+                  });
+                }}
+                className="cursor-pointer rounded-[6px] border px-2.5 py-1 text-[11.5px] font-bold hover:bg-white"
+                style={{
+                  borderColor: "var(--lep-danger-border, #f5c2c2)",
+                  color: "var(--lep-danger, #c81e1e)",
+                }}
+              >
+                Reabrir llave (v{serie.versionLlave + 1})…
+              </button>
+            )}
         </div>
       </aside>
 
@@ -1422,11 +1461,21 @@ function MatchDrawerInner({
       <ConfirmDialog
         abierto={cascadaPend !== null}
         variante="cascada"
-        titulo="Este cambio altera un ganador con rondas siguientes ya jugadas"
+        titulo={
+          (cascadaPend?.nodosAfectados.length ?? 0) > 0
+            ? "Este cambio altera un ganador con rondas siguientes ya jugadas"
+            : `Reabrir llave en versión v${serie.versionLlave + 1}`
+        }
         descripcion={
-          <>
-            Al modificar el resultado de <strong>{subEtiqueta}</strong>, estas llaves descendientes dejarán de ser válidas y se archivarán sin perder datos:
-          </>
+          (cascadaPend?.nodosAfectados.length ?? 0) > 0 ? (
+            <>
+              Al modificar el resultado de <strong>{subEtiqueta}</strong>, estas llaves descendientes dejarán de ser válidas y se archivarán sin perder datos:
+            </>
+          ) : (
+            <>
+              Se archivará la versión vigente <strong>v{serie.versionLlave}</strong> de <strong>{subEtiqueta}</strong> sin perder datos y se creará una versión <strong>v{serie.versionLlave + 1}</strong> en borrador.
+            </>
+          )
         }
         nodosAfectados={
           cascadaPend?.nodosAfectados.map(

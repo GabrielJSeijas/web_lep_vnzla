@@ -1,8 +1,8 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AccionFase } from "@/components/admin/resumen/AccionFase";
 import { BOTON_CONTORNO, BOTON_LIMA } from "@/components/admin/preinscripciones/piezas";
-import { CategoryChip, EmptyState } from "@/components/admin/ui";
+import { CategoryChip, EmptyState, SkeletonKPI } from "@/components/admin/ui";
 import { rutaBolsa, rutaEliminatorias, rutaEquipos, rutaGrilla, rutaGrupos, rutaHistorial, rutaPreinscripciones, rutaTablas, rutaTorneoInteligente } from "@/lib/admin/rutas";
 import { hoyVE } from "@/lib/fechas";
 import { ETIQUETA_TIPO, fechaHoraVE } from "@/lib/fase2/ui";
@@ -57,7 +57,21 @@ function Tickets({ d }: { d: DatosResumen }) {
   );
 }
 
-export default async function Resumen({ searchParams }: PageProps<"/admin">) {
+export default function Resumen(props: PageProps<"/admin">) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-[1160px]">
+          <SkeletonKPI />
+        </div>
+      }
+    >
+      <ResumenContenido searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   const { sesion, edicion } = await resolverParadaActiva(await searchParams);
   if (!edicion) return <EmptyState titulo="Aún no hay paradas" descripcion="Cuando exista una parada, aquí verás su resumen." />;
 
