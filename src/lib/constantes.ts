@@ -1,9 +1,6 @@
 // Datos que el cliente todavía tiene que confirmar, y listas editables.
 
 /** TODO cliente: titular definitivo de la portada. */
-export const TITULAR_PORTADA =
-  "La liga empresarial de pádel se juega en toda Venezuela";
-
 /** TODO cliente: RIF de la liga. */
 export const RIF = "Pendiente";
 
@@ -59,3 +56,24 @@ export const EDICIONES_ANTERIORES = [
   { ciudad: "Caracas", titulo: "Primera edición en Caracas" },
   { ciudad: "Caracas", titulo: "Segunda edición en Caracas" },
 ] as const;
+
+/**
+ * Preinscripción con la planilla oficial (G10). Apagada en producción hasta que
+ * el servidor guarde los campos nuevos (S1 a S3): recoger datos que no se
+ * guardan no es opción. Se enciende en desarrollo o con NEXT_PUBLIC_PREINSCRIPCION_V2=1.
+ */
+export const PREINSCRIPCION_V2 =
+  process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_PREINSCRIPCION_V2 === "1";
+
+/** TODO(confirmar): D-8, ¿se pide el Instagram de cada jugador? */
+export const INSTAGRAM_JUGADOR = true;
+
+/**
+ * Logo vectorizado para el backing. TODO(confirmar): D-4, obligatoriedad, formatos
+ * y tamaño máximo los decide Tony; solo se cambian aquí.
+ */
+export const LOGO_VECTORIZADO = {
+  obligatorio: false,
+  extensiones: [".svg", ".ai", ".eps", ".pdf"],
+  maxMB: 10,
+} as const;

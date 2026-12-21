@@ -32,7 +32,7 @@ export async function preinscribir(datos: unknown): Promise<Resultado> {
         })
       : null;
 
-    const r = esquemaPreinscripcion(edicion ?? undefined).safeParse(datos);
+    const r = esquemaPreinscripcion().safeParse(datos);
     if (!r.success) return { ok: false, errores: erroresPorCampo(r.error) };
     if (!edicion) return { ok: false, errores: { edicionId: "Elige la ciudad" } };
 

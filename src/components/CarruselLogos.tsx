@@ -7,6 +7,22 @@ const versiones = {
     imagen: "max-h-14 max-w-40 brightness-0 invert",
     nombre: "text-blanco/70",
   },
+  principales: {
+    caja: "h-28 w-64 bg-blanco/10",
+    imagen: "max-h-16 max-w-48 brightness-0 invert",
+    nombre: "text-blanco/70",
+  },
+  aliados: {
+    caja: "h-14 w-32 bg-blanco/10",
+    imagen: "max-h-8 max-w-24 brightness-0 invert",
+    nombre: "text-blanco/70",
+  },
+  equipos: {
+    caja: "h-11 w-28 bg-gris",
+    imagen:
+      "max-h-8 max-w-20 mix-blend-multiply grayscale opacity-70 transition group-hover:grayscale-0 group-hover:opacity-100",
+    nombre: "text-texto/70",
+  },
   participantes: {
     caja: "h-[62px] w-[152px] bg-gris",
     imagen:
@@ -16,7 +32,7 @@ const versiones = {
 } as const;
 
 /** A partir de esta cantidad los logos desfilan; con menos quedan centrados. */
-const MINIMO_PARA_DESFILAR = { patrocinantes: 5, participantes: 8 };
+const MINIMO_PARA_DESFILAR = { patrocinantes: 5, principales: 5, aliados: 6, equipos: 8, participantes: 8 };
 
 export function CarruselLogos({
   logos,

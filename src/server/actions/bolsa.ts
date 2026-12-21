@@ -48,7 +48,7 @@ export async function publicarEnBolsa(datos: unknown): Promise<Resultado> {
         // La columna solo se muestra: guarda la edición elegida (ciudad, sede y fechas).
         ciudad: etiquetaEdicion({ ...edicion, estado: { nombre: edicion.ciudad } }),
         categoriaId: categoria.id,
-        posicion: d.posicion,
+        posicion: d.tipo === "BUSCO_EQUIPO" ? d.posicion : null,
         nombre: d.nombre,
         nota: d.nota || null,
         contacto: `${d.telefono} · ${d.correo}`,

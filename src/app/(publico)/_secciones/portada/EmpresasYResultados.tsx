@@ -12,7 +12,7 @@ export async function Empresas() {
     <section className="py-16">
       <div className="contenedor">
         <h2 className="t-antetitulo mb-8 text-center text-lima-oscuro">Empresas que ya jugaron</h2>
-        <CarruselLogos logos={logos} version="participantes" />
+        <CarruselLogos logos={logos} version="equipos" />
       </div>
     </section>
   );

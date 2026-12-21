@@ -10,9 +10,11 @@ export type PuntoMapa = {
   lat: number;
   lng: number;
   etiqueta: "arriba" | "abajo" | "izquierda";
-  resumen: string;
+  /** Fecha corta de la parada, para la etiqueta del punto. */
+  fecha: string;
   detalle: string[];
-  destacado: boolean;
+  /** Parada activa: punto más grande y titilando. */
+  activo: boolean;
 };
 
 const posicionEtiqueta = {
@@ -39,14 +41,18 @@ export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
                   aria-label={`${p.estado}: ${p.ciudad}, ${p.detalle.join(" y ")}`}
                   className="group absolute -top-4 -left-4 grid size-8 place-items-center rounded-full"
                 >
+                  {p.activo && (
+                    <span aria-hidden className="absolute size-6 rounded-full bg-lima/60 motion-safe:animate-ping" />
+                  )}
                   <span
-                    className={`rounded-full bg-lima transition group-hover:scale-125 ${
-                      p.destacado ? "size-4 ring-2 ring-blanco" : "size-3 sm:size-3.5"
+                    className={`relative rounded-full bg-lima transition group-hover:scale-125 ${
+                      p.activo ? "size-5 ring-[3px] ring-blanco sm:size-6" : "size-3 sm:size-3.5"
                     }`}
                   />
                   <span className={`absolute text-[9px] leading-tight whitespace-nowrap sm:text-[11px] ${posicionEtiqueta[p.etiqueta]}`}>
+                    <span className="block text-[8px] tracking-wide text-blanco/80 uppercase sm:text-[10px]">{p.estado}</span>
                     <span className="block font-bold text-blanco">{p.ciudad}</span>
-                    <span className="block text-lima">{p.resumen}</span>
+                    <span className="block text-lima">{p.fecha}</span>
                   </span>
                   <span
                     role="tooltip"

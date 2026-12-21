@@ -49,3 +49,11 @@ describe("textoFormato", () => {
     );
   });
 });
+
+describe("etiquetas visibles de formato", () => {
+  it("usa «Regiones» y no «interior» en los textos", async () => {
+    const { CALENDARIO_FORMATO } = await import("./formato");
+    expect(CALENDARIO_FORMATO.INTERIOR.nombre).toBe("Formato Regiones");
+    expect(Object.values(CALENDARIO_FORMATO.INTERIOR).join(" ").toLowerCase()).not.toContain("interior");
+  });
+});
