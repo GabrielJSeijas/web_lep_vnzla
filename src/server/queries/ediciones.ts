@@ -130,7 +130,7 @@ export async function getEdicionesInscribibles() {
   const filas = await db.edicion.findMany({
     where: {
       temporada: TEMPORADA,
-      situacion: { in: ["INSCRIPCIONES_ABIERTAS", "PROXIMAMENTE"] },
+      situacion: "INSCRIPCIONES_ABIERTAS",
     },
     orderBy: { fechaInicio: "asc" },
     select: { ...selectEdicion, estado: { select: { nombre: true, slug: true } } },
