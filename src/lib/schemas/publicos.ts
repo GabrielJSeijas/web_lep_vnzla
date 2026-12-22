@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { COMO_SUPO, NIVELES_PATROCINIO, SECTORES } from "../constantes";
+import { COMO_SUPO, MAX_JUGADORES, NIVELES_PATROCINIO, SECTORES } from "../constantes";
 import {
   casilla, cedulaVE, CODIGOS_CATEGORIA, correo, honeypot, lista, opcional, telefonoVE, texto,
 } from "./comunes";
@@ -37,12 +37,34 @@ export function esquemaPreinscripcion() {
   });
 }
 
-/** Jugador de la planilla nueva: nombre y apellido por separado, celular, correo e Instagram. */
+/** Fecha de nacimiento (AAAA-MM-DD): pasada y de alguien de 14 años o más. */
+const fechaNacimiento = z
+  .string({ error: "Falta la fecha de nacimiento" })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Falta la fecha de nacimiento" })
+  .refine(
+    (v) => {
+      const t = Date.parse(v);
+      if (Number.isNaN(t) || t >= Date.now()) return false;
+      const anio = new Date(t).getUTCFullYear();
+      return anio >= 1930 && anio <= new Date().getFullYear() - 14;
+    },
+    { error: "Revisa la fecha de nacimiento" },
+  );
+
+/** RIF venezolano: letra, ocho o nueve dígitos y, a veces, dígito verificador. */
+const rif = z
+  .string({ error: "Falta el RIF" })
+  .transform((v) => v.replace(/[\s.-]/g, "").toUpperCase())
+  .pipe(z.string().regex(/^[JGVEPC]\d{8,9}$/, { error: "Revisa el RIF, por ejemplo J-12345678-9" }));
+
+/** Jugador de la planilla nueva: nombre y apellido por separado, cédula, correo, nacimiento y celular. */
 export const esquemaJugadorV2 = z.object({
   nombre: texto("Falta el nombre del jugador", 2),
   apellido: texto("Falta el apellido del jugador", 2),
   cedula: cedulaVE,
+  // Se completa solo con la categoría del formulario (una por formulario). TODO(decisión: D-14)
   categoria: lista(CODIGOS_CATEGORIA, "Elige la categoría"),
+  fechaNacimiento,
   celular: telefonoVE,
   correo,
   // TODO(confirmar): D-8, si se pide el Instagram de cada jugador. Lo decide INSTAGRAM_JUGADOR (constantes).
@@ -50,24 +72,33 @@ export const esquemaJugadorV2 = z.object({
 });
 
 /**
- * Preinscripción con la planilla oficial (G10). Solo se usa con PREINSCRIPCION_V2.
- * TODO(back): S1 a S3 — persistir estos campos — ver "Recomendaciones de Backend" en el reporte
+ * Preinscripción con la planilla oficial (G14). Solo se usa con PREINSCRIPCION_V2.
+ * TODO(back): S1 a S3 — persistir estos campos — ver «Recomendaciones de Backend» en el reporte
  * TODO(dato): D-9, confirmar los campos exactos con la planilla de la LEP
  */
 export function esquemaPreinscripcionV2() {
-  const { jugadores: _legado, ...base } = esquemaPreinscripcion().shape;
+  const { jugadores: _legado, categorias: _cats, ...base } = esquemaPreinscripcion().shape;
   void _legado;
+  void _cats;
   return z.object({
     ...base,
-    facturacionNombre: texto("Falta el nombre de la persona de facturación", 2),
-    facturacionApellido: texto("Falta el apellido de la persona de facturación", 2),
+    // Una categoría por formulario. TODO(decisión: D-14)
+    categorias: z.array(z.enum(CODIGOS_CATEGORIA)).length(1, { error: "Elige la categoría del equipo" }),
+    facturacionRazonSocial: texto("Falta la razón social", 2),
+    facturacionRif: rif,
+    facturacionDireccion: texto("Falta la dirección fiscal", 5),
+    facturacionNombre: texto("Falta el nombre de la persona administrativa", 2),
+    facturacionApellido: texto("Falta el apellido de la persona administrativa", 2),
     facturacionTelefono: telefonoVE,
-    capitanNombre: texto("Falta el nombre del capitán", 2),
-    capitanTelefono: telefonoVE,
     delegadoNombre: texto("Falta el nombre del delegado", 2),
+    delegadoCorreo: correo,
     delegadoTelefono: telefonoVE,
+    delegadoEsCapitan: z.boolean().optional(),
+    capitanNombre: texto("Falta el nombre del capitán", 2),
+    capitanCorreo: correo,
+    capitanTelefono: telefonoVE,
     instagramEmpresa: opcional(60),
-    jugadores: z.array(esquemaJugadorV2),
+    jugadores: z.array(esquemaJugadorV2).max(MAX_JUGADORES, { error: `Máximo ${MAX_JUGADORES} jugadores por equipo` }),
   });
 }
 

@@ -1,5 +1,5 @@
 import { FORMATOS } from "@/lib/formatos";
-import { CALENDARIO_FORMATO, enPalabras, lineaBCV, type Formato } from "@/lib/formato";
+import { CALENDARIO_FORMATO, enPalabras, lineaBCV, precioPorJugador, type Formato } from "@/lib/formato";
 import { getCategorias } from "@/server/queries/catalogos";
 
 /**
@@ -28,7 +28,7 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
                   <div><dt className="font-bold">Horario</dt><dd>{c.horario}</dd></div>
                   <div><dt className="font-bold">Jugadores por equipo</dt><dd>Mínimo {enPalabras(d.minimoJugadores)}</dd></div>
                   <div><dt className="font-bold">Partidos</dt><dd>{d.partidosGarantizados} garantizados y {d.partidosFinal} más si llegas a la final</dd></div>
-                  <div><dt className="font-bold">Costo</dt><dd>{d.precioJugador} $ por jugador, mínimo {d.minimoEquipo} $ por equipo</dd></div>
+                  <div><dt className="font-bold">Costo</dt><dd>{precioPorJugador({ formato: f, precioJugador: d.precioJugador })}, mínimo {d.minimoEquipo} $ por equipo</dd></div>
                 </dl>
               </article>
             );

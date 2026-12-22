@@ -6,7 +6,7 @@ const PREGUNTAS = [
   ["¿Hay que saber jugar?", "No. La séptima categoría es de iniciación y el Lepworking no se juega en la cancha."],
   ["¿Los jugadores tienen que ser empleados?", "No. Tienen que representar a la empresa y usar su camisa."],
   ["¿Y si no tengo el equipo completo?", "Te inscribes igual y te ayudamos a completarlo."],
-  ["¿Cuánto cuesta?", "Depende del formato. En Regiones, 60 $ por jugador y mínimo 240 $ por equipo de cuatro. En Caracas, 85 $ por jugador y mínimo 850 $ por equipo de diez. Se factura a la empresa en bolívares a la tasa del BCV."],
+  ["¿Cuánto cuesta?", "Depende del formato. En Regiones, 60 $ por jugador, todo incluido, y mínimo 240 $ por equipo de cuatro. En Caracas, 85 $ + IVA por jugador y mínimo 850 $ por equipo de diez. Se factura a la empresa en bolívares a la tasa del BCV."],
   ["¿Puedo jugar en varias ciudades?", "Sí. Puedes inscribir equipos en las paradas que quieras."],
 ];
 

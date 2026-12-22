@@ -1,3 +1,4 @@
+import { esCierreDeEdicion } from "../fase3/contratos";
 import type { EstadoLlave, Rol, RondaEliminatoria, SituacionEdicion, TipoEventoPartido } from "./tipos";
 
 export const ETIQUETA_TIPO: Record<TipoEventoPartido, string> = {
@@ -15,6 +16,11 @@ export const ETIQUETA_TIPO: Record<TipoEventoPartido, string> = {
   ALTA_JUGADOR_EXPRESS: "Alta express de jugador",
   DESCARTE_BORRADOR: "Borrador descartado",
 };
+
+/** Etiqueta de un evento: pasar la edición a FINALIZADA se muestra como cierre. */
+export function etiquetaEvento(tipo: TipoEventoPartido, valorNuevo?: unknown): string {
+  return tipo === "CAMBIO_FASE_EDICION" && esCierreDeEdicion(valorNuevo) ? "Cierre de edición" : ETIQUETA_TIPO[tipo];
+}
 
 export const ETIQUETA_ROL: Record<Rol, string> = {
   ADMIN: "Administrador",

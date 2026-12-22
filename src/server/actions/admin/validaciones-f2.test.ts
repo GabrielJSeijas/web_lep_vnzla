@@ -96,6 +96,27 @@ describe("validaciones críticas F2.1 (retiro y mínimo de jugadores)", () => {
     expect(mockDb.$transaction).not.toHaveBeenCalled();
   });
 
+  it("en Caracas exige 10 jugadores aprobados aunque el mínimo global sea 0", async () => {
+    mockDb.preinscripcion.findUnique.mockResolvedValue({
+      id: 8, edicionId: 2, empresa: "Acme", marca: null, sector: "Tecnología", categorias: ["6A"], contacto: "Ana",
+      whatsapp: "+584140000000", correo: "ana@acme.com", situacion: "RECIBIDA", jugadores: [],
+    });
+    mockDb.edicion.findUnique.mockResolvedValue({ situacion: "INSCRIPCIONES_ABIERTAS", formato: "CARACAS" });
+    mockDb.configuracionWeb.findUnique.mockResolvedValue({ minJugadoresParaAprobar: 0 });
+    mockDb.empresa.findMany.mockResolvedValue([]);
+    mockDb.categoria.findMany.mockResolvedValue([{ id: 2, codigo: "6A" }]);
+
+    const res = await aprobarPreinscripcionConRevisionYCredenciales({
+      preinscripcionId: 8,
+      aprobados: Array.from({ length: 9 }, (_, i) => `V1000000${i}`),
+      rechazados: [],
+    });
+
+    expect(res.ok).toBe(false);
+    expect(res.mensaje).toContain("mínimo de 10");
+    expect(mockDb.$transaction).not.toHaveBeenCalled();
+  });
+
   it("cambiarEstadoJugador exige motivo obligatorio al rechazar a un jugador ya APROBADO", async () => {
     mockDb.jugador.findFirst.mockResolvedValue({ id: 9, estado: "APROBADO" });
 

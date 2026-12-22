@@ -16,6 +16,7 @@ const equipoSelect = {
   situacion: true,
   categoriaId: true,
   edicionId: true,
+  posicionFinal: true,
   empresa: { select: { nombre: true, marca: true } },
   categoria: { select: { id: true, nombre: true } },
   edicion: { select: { id: true, ciudad: true, numero: true, situacion: true, estado: { select: { nombre: true } } } },

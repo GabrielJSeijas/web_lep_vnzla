@@ -6,6 +6,8 @@ import type { JugadorNomina } from "@/components/fase2/torneo/tipos";
 import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
 import type { TableroFase2 } from "@/lib/fase2/tipos";
 import { soloLecturaParaMesa } from "@/lib/fase2/ui";
+import Link from "next/link";
+import { obtenerGrillaPublicada } from "@/server/adapters/jornadas";
 import { requirePanel } from "@/server/auth/guardas";
 import { db } from "@/server/db";
 import {
@@ -117,11 +119,23 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
     equipoId: strParam(q.equipoId),
   };
 
+  const grillaPublicada = await obtenerGrillaPublicada(edicion.id);
+
   const fechaInicioIso = edicion.fechaInicio.toISOString().slice(0, 10);
   const fechaFinIso = edicion.fechaFin.toISOString().slice(0, 10);
 
   return (
     <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-52px)] flex-col sm:-mx-7 sm:-my-6">
+      {!grillaPublicada && (
+        <p
+          role="status"
+          className="mx-4 mt-3 rounded-xl border px-4 py-3 text-sm font-bold sm:mx-7"
+          style={{ background: "var(--lep-surface-muted)", borderColor: "var(--lep-border-strong)", color: "var(--lep-navy)" }}
+        >
+          Las jornadas aún no están publicadas.{" "}
+          <Link href={`/admin/jornadas?edicion=${edicion.id}`} className="underline">Ir a Jornadas</Link>
+        </p>
+      )}
       <GrillaView
         key={`${edicion.id}:${filtrosIniciales.equipoId}:${filtrosIniciales.cat}:${filtrosIniciales.grp}:${filtrosIniciales.estado}:${filtrosIniciales.fecha}:${filtrosIniciales.partidoId}:${filtrosIniciales.serieId}:${filtrosIniciales.conflictos ? 1 : 0}:${filtrosIniciales.sinUbicar ? 1 : 0}`}
         edicionId={edicion.id}

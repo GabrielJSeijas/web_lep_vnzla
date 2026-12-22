@@ -60,6 +60,10 @@ export function rutaBolsa(
   return conQuery("/admin/bolsa", opts);
 }
 
+export function rutaJornadas(edicionId?: string | number): string {
+  return conQuery("/admin/jornadas", { edicion: edicionId });
+}
+
 export function rutaTorneoInteligente(tieneGrillaOficial: boolean): string {
   return tieneGrillaOficial ? "/admin/fase2/horarios" : "/admin/fase2/grupos";
 }

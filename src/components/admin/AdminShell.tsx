@@ -21,9 +21,11 @@ import {
   rutaTorneoInteligente,
 } from "@/lib/admin/rutas";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { ModalCierreEdicion } from "./ModalCierreEdicion";
 import {
   IconoAjustes,
   IconoBolsa,
+  IconoJornadas,
   IconoCerrar,
   IconoChevronAbajo,
   IconoColapsar,
@@ -114,6 +116,7 @@ function vistaActualDesdeRuta(pathname: string): string {
   if (pathname === "/admin") return "Resumen";
   if (pathname.startsWith("/admin/preinscripciones")) return "Preinscripciones";
   if (pathname.startsWith("/admin/equipos")) return "Equipos";
+  if (pathname.startsWith("/admin/jornadas")) return "Jornadas";
   if (pathname.startsWith("/admin/fase2/grupos")) return "Torneo / Grupos y cruces";
   if (pathname.startsWith("/admin/fase2/horarios")) return "Torneo / Grilla y resultados";
   if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Torneo / Eliminatorias";
@@ -283,6 +286,13 @@ export function AdminShell({
         icono: IconoEquipos,
         badge: badges.jugadoresPendientes,
         activo: (p) => p.startsWith("/admin/equipos"),
+      },
+      {
+        id: "jornadas",
+        label: "Jornadas",
+        href: "/admin/jornadas",
+        icono: IconoJornadas,
+        activo: (p) => p.startsWith("/admin/jornadas"),
       },
       {
         id: "torneo",
@@ -985,8 +995,18 @@ export function AdminShell({
       </div>
 
       {/* Diálogo único para transiciones de fase */}
+      {paradaActiva && (
+        <ModalCierreEdicion
+          abierto={transicionPend?.hacia === "FINALIZADA"}
+          edicionId={paradaActiva.id}
+          ciudad={paradaActiva.ciudad}
+          cargando={cambiandoFase}
+          onCancelar={() => setTransicionPend(null)}
+          onConfirmar={(motivo) => void confirmarTransicion(motivo)}
+        />
+      )}
       <ConfirmDialog
-        abierto={transicionPend !== null}
+        abierto={transicionPend !== null && transicionPend.hacia !== "FINALIZADA"}
         variante="motivo"
         titulo={transicionPend?.titulo ?? ""}
         descripcion={transicionPend?.descripcion}
