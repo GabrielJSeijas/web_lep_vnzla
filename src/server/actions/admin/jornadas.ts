@@ -16,27 +16,36 @@ async function edicionEditable(edicionId: number) {
 }
 
 export async function guardarJornadas(edicionId: number, tablero: TableroJornadas): Promise<Resultado> {
-  return accion(ROLES, async () => {
+  return accion(ROLES, async (sesion) => {
     const actual = await obtenerTableroJornadas(edicionId);
-    if (!actual) return { ok: false, mensaje: "Jornadas aún no está disponible." };
+    if (!actual) return { ok: false, mensaje: "La edición no existe." };
     if (!puedeEditar(actual, undefined, !(await edicionEditable(edicionId)))) {
       return { ok: false, mensaje: "Las jornadas ya no se pueden modificar." };
     }
-    await guardarBorradorJornadas(edicionId, tablero);
+    try {
+      await guardarBorradorJornadas(edicionId, tablero, { id: sesion.id, usuario: sesion.usuario, rol: sesion.rol });
+    } catch (e) {
+      return { ok: false, mensaje: e instanceof Error ? e.message : "No se pudieron guardar las jornadas." };
+    }
     invalidar(TAGS.partidos);
     return { ok: true, mensaje: "Borrador guardado." };
   });
 }
 
 export async function publicarTablero(edicionId: number, tablero: TableroJornadas): Promise<Resultado> {
-  return accion(ROLES, async () => {
+  return accion(ROLES, async (sesion) => {
     const actual = await obtenerTableroJornadas(edicionId);
-    if (!actual) return { ok: false, mensaje: "Jornadas aún no está disponible." };
+    if (!actual) return { ok: false, mensaje: "La edición no existe." };
     if (!puedeEditar(actual, undefined, !(await edicionEditable(edicionId)))) {
       return { ok: false, mensaje: "Las jornadas ya están publicadas." };
     }
-    await guardarBorradorJornadas(edicionId, tablero); // se publica exactamente lo que se ve
-    await publicarJornadas(edicionId);
+    const actor = { id: sesion.id, usuario: sesion.usuario, rol: sesion.rol };
+    try {
+      await guardarBorradorJornadas(edicionId, tablero, actor);
+      await publicarJornadas(edicionId, actor);
+    } catch (e) {
+      return { ok: false, mensaje: e instanceof Error ? e.message : "No se pudieron publicar las jornadas." };
+    }
     invalidar(TAGS.partidos);
     return { ok: true, mensaje: "Jornadas publicadas." };
   });
