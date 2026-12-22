@@ -3,7 +3,7 @@
 import "server-only";
 import { fechaLarga } from "@/lib/formato";
 import type { Resultado } from "@/lib/resultado";
-import { erroresPorCampo, esquemaAviso, esquemaPreinscripcion } from "@/lib/schemas";
+import { erroresPorCampo, esquemaAviso, esquemaPreinscripcionV2 } from "@/lib/schemas";
 import { db } from "../db";
 import { notificarPreinscripcion } from "../notificaciones";
 import { cupoLleno, mensajeCupoLleno } from "../services/cupo";
@@ -32,7 +32,7 @@ export async function preinscribir(datos: unknown): Promise<Resultado> {
         })
       : null;
 
-    const r = esquemaPreinscripcion().safeParse(datos);
+    const r = esquemaPreinscripcionV2().safeParse(datos);
     if (!r.success) return { ok: false, errores: erroresPorCampo(r.error) };
     if (!edicion) return { ok: false, errores: { edicionId: "Elige la ciudad" } };
 
@@ -79,6 +79,20 @@ export async function preinscribir(datos: unknown): Promise<Resultado> {
         cargo: d.cargo || null,
         whatsapp: d.whatsapp,
         correo: d.correo,
+        instagramEmpresa: d.instagramEmpresa || null,
+        facturacionRazonSocial: d.facturacionRazonSocial,
+        facturacionRif: d.facturacionRif,
+        facturacionDireccion: d.facturacionDireccion,
+        facturacionNombre: d.facturacionNombre,
+        facturacionApellido: d.facturacionApellido,
+        facturacionTelefono: d.facturacionTelefono,
+        delegadoNombre: d.delegadoNombre,
+        delegadoCorreo: d.delegadoCorreo,
+        delegadoTelefono: d.delegadoTelefono,
+        delegadoEsCapitan: Boolean(d.delegadoEsCapitan),
+        capitanNombre: d.capitanNombre,
+        capitanCorreo: d.capitanCorreo,
+        capitanTelefono: d.capitanTelefono,
         jugadores: d.jugadores.length ? d.jugadores : undefined,
         comoSupo: d.comoSupo || null,
         aceptaContacto: d.aceptaContacto,

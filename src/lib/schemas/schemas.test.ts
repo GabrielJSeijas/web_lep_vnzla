@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { erroresPorCampo, esquemaBolsa, esquemaMinJugadores, esquemaPreinscripcion, esquemaPreinscripcionV2, telefonoVE } from "./index";
+import { erroresPorCampo, esquemaBolsa, esquemaMinJugadores, esquemaPreinscripcionV2, telefonoVE } from "./index";
 
 const base = {
   empresa: "Acme",
@@ -12,36 +12,12 @@ const base = {
   jugadores: [],
   aceptaContacto: true,
 };
-const jugador = { nombre: "Luis", cedula: "V-12.345.678", categoria: "6A", posicion: "DRIVE" };
-
 describe("telefonoVE", () => {
   it("acepta formato con código de área y lo limpia", () => {
     expect(telefonoVE.parse("+58 (422) 709-2066")).toBe("+584227092066");
   });
   it("rechaza un número sin código de área", () => {
     expect(telefonoVE.safeParse("7092066").success).toBe(false);
-  });
-});
-
-describe("esquemaPreinscripcion", () => {
-  const caracas = esquemaPreinscripcion();
-
-  it("se puede enviar sin jugadores", () => {
-    expect(caracas.safeParse(base).success).toBe(true);
-  });
-  it("no exige mínimo de jugadores para enviar", () => {
-    expect(caracas.safeParse({ ...base, jugadores: [jugador] }).success).toBe(true);
-  });
-  it("el jugador ya no necesita posición", () => {
-    const { posicion: _p, ...sinPosicion } = jugador;
-    void _p;
-    expect(caracas.safeParse({ ...base, jugadores: [sinPosicion] }).success).toBe(true);
-  });
-  it("pide el WhatsApp con el texto de la guía", () => {
-    const r = caracas.safeParse({ ...base, whatsapp: "" });
-    expect(erroresPorCampo(r.error!).whatsapp).toBe(
-      "Falta tu WhatsApp para poder escribirte",
-    );
   });
 });
 

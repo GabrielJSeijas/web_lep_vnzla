@@ -5,7 +5,7 @@ import { z } from "zod";
 import { claveAleatoria, usuarioSugerido } from "@/lib/admin/credenciales";
 import { nombreEquipo } from "@/lib/formato";
 import type { Resultado } from "@/lib/resultado";
-import { esquemaJugador } from "@/lib/schemas";
+import { esquemaJugadorV2 } from "@/lib/schemas";
 import { TAGS } from "@/lib/tags";
 import { db } from "../../db";
 import { hashearClave } from "../../auth/login";
@@ -17,7 +17,7 @@ import { obtenerMinimosAprobacion } from "../../adapters/panel/minimos";
 import { accion, invalidar } from "./base";
 
 const PANEL = ["ADMIN", "MESA_TECNICA"] as const;
-const listaJugadores = z.array(esquemaJugador);
+const listaJugadores = z.array(esquemaJugadorV2);
 
 /**
  * Aprueba una inscripción en una sola transacción: empresa (nueva o
@@ -91,8 +91,12 @@ export async function aprobarPreinscripcion(id: number, _prev: Resultado | null,
             data: {
               equipoId: destino.id,
               nombre: j.nombre,
+              apellido: j.apellido,
               cedula: j.cedula,
-              posicion: j.posicion,
+              fechaNacimiento: new Date(`${j.fechaNacimiento}T00:00:00.000Z`),
+              celular: j.celular,
+              correo: j.correo,
+              instagram: j.instagram || null,
               categoriaDeclaradaId: declarada?.id ?? null,
             },
           });
@@ -243,8 +247,12 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
             data: {
               equipoId: destino.id,
               nombre: j.nombre,
+              apellido: j.apellido,
               cedula: j.cedula,
-              posicion: j.posicion,
+              fechaNacimiento: new Date(`${j.fechaNacimiento}T00:00:00.000Z`),
+              celular: j.celular,
+              correo: j.correo,
+              instagram: j.instagram || null,
               categoriaDeclaradaId: declarada?.id ?? null,
               estado: esAprobado ? "APROBADO" : "RECHAZADO",
               notaRechazo: esAprobado ? null : notaRechazo,

@@ -4,39 +4,6 @@ import {
   casilla, cedulaVE, CODIGOS_CATEGORIA, correo, honeypot, lista, opcional, telefonoVE, texto,
 } from "./comunes";
 
-export const esquemaJugador = z.object({
-  nombre: texto("Falta el nombre del jugador", 2),
-  cedula: cedulaVE,
-  categoria: lista(CODIGOS_CATEGORIA, "Elige la categoría"),
-  // La posición ya no se pide en la preinscripción; si llega de un envío anterior se conserva.
-  posicion: z.enum(["DRIVE", "REVES", "INDISTINTO"]).optional(),
-});
-
-/**
- * Preinscripción. Para enviar no hay mínimo de jugadores (ni se pide ni se
- * muestra): el mínimo se exige al aprobar, en el panel.
- */
-export function esquemaPreinscripcion() {
-  return z.object({
-    empresa: texto("Escribe el nombre de tu empresa", 2),
-    marca: opcional(),
-    sector: lista(SECTORES, "Elige el sector"),
-    edicionId: z.coerce.number({ error: "Elige la ciudad" }).int().positive({ error: "Elige la ciudad" }),
-    categorias: z
-      .array(z.enum(CODIGOS_CATEGORIA))
-      .min(1, { error: "Elige al menos una categoría" })
-      .max(4),
-    contacto: texto("Escribe tu nombre", 2),
-    cargo: opcional(),
-    whatsapp: telefonoVE,
-    correo,
-    jugadores: z.array(esquemaJugador),
-    comoSupo: z.union([z.literal(""), z.enum(COMO_SUPO)]).optional(),
-    aceptaContacto: casilla("Marca la casilla para poder contactarte"),
-    sitio_web: honeypot,
-  });
-}
-
 /** Fecha de nacimiento (AAAA-MM-DD): pasada y de alguien de 14 años o más. */
 const fechaNacimiento = z
   .string({ error: "Falta la fecha de nacimiento" })
@@ -57,33 +24,34 @@ const rif = z
   .transform((v) => v.replace(/[\s.-]/g, "").toUpperCase())
   .pipe(z.string().regex(/^[JGVEPC]\d{8,9}$/, { error: "Revisa el RIF, por ejemplo J-12345678-9" }));
 
-/** Jugador de la planilla nueva: nombre y apellido por separado, cédula, correo, nacimiento y celular. */
+/** Jugador de la planilla oficial: nombre y apellido por separado, cédula, correo, nacimiento y celular. */
 export const esquemaJugadorV2 = z.object({
   nombre: texto("Falta el nombre del jugador", 2),
   apellido: texto("Falta el apellido del jugador", 2),
   cedula: cedulaVE,
-  // Se completa solo con la categoría del formulario (una por formulario). TODO(decisión: D-14)
+  // Se completa solo con la categoría del formulario (una por formulario).
   categoria: lista(CODIGOS_CATEGORIA, "Elige la categoría"),
   fechaNacimiento,
   celular: telefonoVE,
   correo,
-  // TODO(confirmar): D-8, si se pide el Instagram de cada jugador. Lo decide INSTAGRAM_JUGADOR (constantes).
   instagram: opcional(60),
 });
 
-/**
- * Preinscripción con la planilla oficial (G14). Solo se usa con PREINSCRIPCION_V2.
- * TODO(back): S1 a S3 — persistir estos campos — ver «Recomendaciones de Backend» en el reporte
- * TODO(dato): D-9, confirmar los campos exactos con la planilla de la LEP
- */
+/** Preinscripción oficial (planilla única; V1 eliminado). */
 export function esquemaPreinscripcionV2() {
-  const { jugadores: _legado, categorias: _cats, ...base } = esquemaPreinscripcion().shape;
-  void _legado;
-  void _cats;
   return z.object({
-    ...base,
-    // Una categoría por formulario. TODO(decisión: D-14)
+    empresa: texto("Escribe el nombre de tu empresa", 2),
+    marca: opcional(),
+    sector: lista(SECTORES, "Elige el sector"),
+    edicionId: z.coerce.number({ error: "Elige la ciudad" }).int().positive({ error: "Elige la ciudad" }),
     categorias: z.array(z.enum(CODIGOS_CATEGORIA)).length(1, { error: "Elige la categoría del equipo" }),
+    contacto: texto("Escribe tu nombre", 2),
+    cargo: opcional(),
+    whatsapp: telefonoVE,
+    correo,
+    comoSupo: z.union([z.literal(""), z.enum(COMO_SUPO)]).optional(),
+    aceptaContacto: casilla("Marca la casilla para poder contactarte"),
+    sitio_web: honeypot,
     facturacionRazonSocial: texto("Falta la razón social", 2),
     facturacionRif: rif,
     facturacionDireccion: texto("Falta la dirección fiscal", 5),

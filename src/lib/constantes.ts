@@ -57,14 +57,6 @@ export const EDICIONES_ANTERIORES = [
   { ciudad: "Caracas", titulo: "Segunda edición en Caracas" },
 ] as const;
 
-/**
- * Preinscripción con la planilla oficial (G10). Apagada en producción hasta que
- * el servidor guarde los campos nuevos (S1 a S3): recoger datos que no se
- * guardan no es opción. Se enciende en desarrollo o con NEXT_PUBLIC_PREINSCRIPCION_V2=1.
- */
-export const PREINSCRIPCION_V2 =
-  process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_PREINSCRIPCION_V2 === "1";
-
 /** Tope de jugadores por equipo en la planilla nueva. TODO(decisión: D-19) */
 export const MAX_JUGADORES = 14;
 
