@@ -1,7 +1,7 @@
 import { BasesCompeticion } from "./Bases";
 import { AccesoEquipos } from "@/components/AccesoEquipos";
 import { CarruselLogos } from "@/components/CarruselLogos";
-import { obtenerConfigWeb } from "@/server/queries/config";
+import { getEstadosConEdiciones } from "@/server/queries/ediciones";
 import { getPatrocinantes } from "@/server/queries/patrocinantes";
 import { getCuadrosDeHonor } from "@/server/queries/tablas";
 
@@ -55,12 +55,13 @@ export async function Agradecimiento() {
   );
 }
 
-/** Lo que cambia según la etapa de la web, en la portada. Pre-LEP no añade bloques. */
+/** Lo que cambia en la portada según el estado real de las paradas (sin etapa global). */
 export async function BloqueEtapa() {
-  const { etapa } = await obtenerConfigWeb();
-  if (etapa === "PRE_LEP") return <BasesCompeticion />;
-  if (etapa === "IN_SEASON") return <AccesoEquipos banda />;
-  if (etapa === "POST_LEP") {
+  const estados = await getEstadosConEdiciones();
+  const ediciones = estados.flatMap((e) => e.ediciones);
+  const hayEnJuego = ediciones.some((e) => e.situacion === "EN_JUEGO");
+  const todasFinalizadas = ediciones.length > 0 && ediciones.every((e) => e.situacion === "FINALIZADA");
+  if (todasFinalizadas) {
     return (
       <>
         <CuadroDeHonorPublico />
@@ -68,5 +69,6 @@ export async function BloqueEtapa() {
       </>
     );
   }
-  return null;
+  if (hayEnJuego) return <AccesoEquipos banda />;
+  return <BasesCompeticion />;
 }

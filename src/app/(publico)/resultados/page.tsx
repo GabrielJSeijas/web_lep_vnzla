@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 async function Contenido() {
-  const { resultadosPublicos, etapa } = await obtenerConfigWeb();
+  const { resultadosPublicos } = await obtenerConfigWeb();
   if (resultadosPublicos) await connection(); // «hoy» cambia cada día
   // Modo privado: ni se consultan ni se renderizan partidos, tablas ni canchas.
   const [estados, partidos, proximos, inscritas] = await Promise.all([
@@ -69,8 +69,8 @@ async function Contenido() {
           </div>
         </section>
       )}
-      {etapa === "POST_LEP" && <CuadroDeHonorPublico />}
-      {etapa === "POST_LEP" && <Agradecimiento />}
+      {paradas.some((p) => p.parada.situacion === "FINALIZADA") && <CuadroDeHonorPublico />}
+      {paradas.length > 0 && paradas.every((p) => p.parada.situacion === "FINALIZADA") && <Agradecimiento />}
 
       {proximos.length > 0 && (
         <section className="sobre-claro py-16">

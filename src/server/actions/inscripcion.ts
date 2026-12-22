@@ -36,11 +36,14 @@ export async function preinscribir(datos: unknown): Promise<Resultado> {
     if (!r.success) return { ok: false, errores: erroresPorCampo(r.error) };
     if (!edicion) return { ok: false, errores: { edicionId: "Elige la ciudad" } };
 
-    if (edicion.situacion !== "INSCRIPCIONES_ABIERTAS" && edicion.situacion !== "PROXIMAMENTE") {
+    if (edicion.situacion !== "INSCRIPCIONES_ABIERTAS") {
       return {
         ok: false,
         codigo: "CERRADA",
-        mensaje: `Las inscripciones de ${edicion.ciudad} ya cerraron. Déjanos tu correo y te avisamos de la próxima.`,
+        mensaje:
+          edicion.situacion === "PROXIMAMENTE"
+            ? `Las inscripciones de ${edicion.ciudad} aún no están abiertas. Déjanos tu correo y te avisamos cuando abran.`
+            : `Las inscripciones de ${edicion.ciudad} ya cerraron. Déjanos tu correo y te avisamos de la próxima.`,
       };
     }
 

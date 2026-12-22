@@ -183,7 +183,7 @@ export async function guardarMarcador(params: {
         return {
           ok: false,
           mensaje:
-            "Cambiar el ganador de una semifinal afecta el 3.º y 4.º y la Final. Debes actualizar también los resultados de 3.º y 4.º y la Final.",
+            "Cambiar el ganador de una semifinal hace un intercambio (swap) entre 3.º y 4.º y la Final. Debes actualizar obligatoriamente ambos partidos (3.º y 4.º y Final).",
         };
       }
     }
