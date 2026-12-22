@@ -27,6 +27,7 @@ export type ParadaFormulario = DatosFormato & {
   ciudad: string;
   fechaInicio: Date;
   fechaFin: Date;
+  situacion: "PROXIMAMENTE" | "INSCRIPCIONES_ABIERTAS" | "EN_JUEGO" | "FINALIZADA";
   estado: { nombre: string; slug: string };
   sede: { nombre: string } | null;
 };
@@ -44,7 +45,7 @@ export function FormInscripcion({
   categorias: Categoria[];
   estadoInicial?: string;
 }) {
-  const inicial = paradas.find((p) => p.estado.slug === estadoInicial);
+  const inicial = paradas.find((p) => p.estado.slug === estadoInicial && p.situacion === "INSCRIPCIONES_ABIERTAS");
   const [edicionId, setEdicionId] = useState(inicial ? String(inicial.id) : "");
   const [filas, setFilas] = useState<number[]>([]);
   const [siguiente, setSiguiente] = useState(0);
@@ -211,10 +212,15 @@ export function FormInscripcion({
           vacio="Elige la edición donde quieren jugar"
           value={edicionId}
           onChange={(e) => setEdicionId(e.target.value)}
-          opciones={paradas.map((p) => ({
-            valor: String(p.id),
-            etiqueta: etiquetaEdicion(p),
-          }))}
+          opciones={paradas.map((p) => {
+            const abierta = p.situacion === "INSCRIPCIONES_ABIERTAS";
+            const nota = p.situacion === "PROXIMAMENTE" ? " (Próximamente)" : p.situacion === "EN_JUEGO" ? " (En juego)" : "";
+            return {
+              valor: String(p.id),
+              etiqueta: `${etiquetaEdicion(p)}${nota}`,
+              deshabilitada: !abierta,
+            };
+          })}
           error={errores.edicionId}
         />
       </div>

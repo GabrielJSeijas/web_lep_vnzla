@@ -101,14 +101,14 @@ export function Suelto({
 
 export function Lista({
   etiqueta, nombre, ayuda, error, className, opciones, vacio = "Elige una opción", ...select
-}: Base & ComponentProps<"select"> & { opciones: { valor: string; etiqueta: string }[]; vacio?: string }) {
+}: Base & ComponentProps<"select"> & { opciones: { valor: string; etiqueta: string; deshabilitada?: boolean }[]; vacio?: string }) {
   const base = { etiqueta, nombre, ayuda, error: useError(nombre, error), className };
   return (
     <Envoltura {...base}>
       <select defaultValue={select.value === undefined ? "" : undefined} {...select} {...aria(base)} className={control}>
         <option value="">{vacio}</option>
         {opciones.map((o) => (
-          <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
+          <option key={o.valor} value={o.valor} disabled={o.deshabilitada}>{o.etiqueta}</option>
         ))}
       </select>
     </Envoltura>
