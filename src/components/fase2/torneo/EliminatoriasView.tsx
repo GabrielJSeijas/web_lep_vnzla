@@ -61,6 +61,7 @@ const RONDAS_ORDEN: RondaEliminatoria[] = ["CUARTOS", "SEMIFINAL", "FINAL"];
 const REQUERIDOS: Record<RondaEliminatoria, number> = {
   CUARTOS: 8,
   SEMIFINAL: 4,
+  TERCER_PUESTO: 2,
   FINAL: 2,
 };
 

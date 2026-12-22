@@ -204,19 +204,21 @@ export async function guardarMarcador(params: {
         });
       }
 
-      if (enviaAlineacion) {
+      if (enviaAlineacion && partido.localId !== null && partido.visitanteId !== null) {
+        const localIdEquipo = partido.localId;
+        const visitanteIdEquipo = partido.visitanteId;
         await tx.partidoJugador.deleteMany({ where: { partidoId: partido.id } });
         const filasAlin = [
           ...localIds.map((jugadorId) => ({
             partidoId: partido.id,
             jugadorId,
-            equipoId: partido.localId,
+            equipoId: localIdEquipo,
             lado: "LOCAL" as const,
           })),
           ...visIds.map((jugadorId) => ({
             partidoId: partido.id,
             jugadorId,
-            equipoId: partido.visitanteId,
+            equipoId: visitanteIdEquipo,
             lado: "VISITANTE" as const,
           })),
         ];
@@ -712,6 +714,7 @@ export async function planificarGrillaAction(params: {
 
       const mapaSeries = new Map<string, SeriePlanificable>();
       for (const p of partidos) {
+        if (p.localId === null || p.visitanteId === null) continue;
         const sid = p.serieId ?? `p:${p.id}`;
         const existente = mapaSeries.get(sid);
         if (existente) {

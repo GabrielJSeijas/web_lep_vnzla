@@ -377,7 +377,18 @@ export async function asignarBloqueYCancha(params: {
       },
     });
 
-    const conflicto = detectarConflictoSerie(partido, bloque.id, canchaLimpia, otros);
+    const otrosCompletos = otros.filter(
+      (o): o is typeof o & { localId: number; visitanteId: number } => o.localId !== null && o.visitanteId !== null,
+    );
+    const conflicto =
+      partido.localId !== null && partido.visitanteId !== null
+        ? detectarConflictoSerie(
+            { ...partido, localId: partido.localId, visitanteId: partido.visitanteId },
+            bloque.id,
+            canchaLimpia,
+            otrosCompletos,
+          )
+        : null;
     const motivoLimpio = params.motivo?.trim() ?? "";
 
     let estadoConflictoNuevo: "CONFLICTO_PENDIENTE" | "EXCEPCION_CONFIRMADA" | null = null;

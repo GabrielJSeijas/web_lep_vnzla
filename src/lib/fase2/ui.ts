@@ -31,7 +31,7 @@ export const ETIQUETA_ROL: Record<Rol, string> = {
 
 export const ETIQUETA_LLAVE: Record<EstadoLlave, string> = { BORRADOR: "Borrador", OFICIAL: "Oficial", ARCHIVADA: "Archivada" };
 
-export const ETIQUETA_RONDA: Record<RondaEliminatoria, string> = { CUARTOS: "Cuartos", SEMIFINAL: "Semifinal", FINAL: "Final" };
+export const ETIQUETA_RONDA: Record<RondaEliminatoria, string> = { CUARTOS: "Cuartos", SEMIFINAL: "Semifinal", TERCER_PUESTO: "3.º y 4.º", FINAL: "Final" };
 
 export const ETIQUETA_FASE: Record<SituacionEdicion, string> = {
   PROXIMAMENTE: "Próximamente",

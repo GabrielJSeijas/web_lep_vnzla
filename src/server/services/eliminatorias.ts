@@ -48,6 +48,7 @@ export type LlaveSugerida = {
 
 const EQUIPOS_POR_RONDA: Record<RondaEliminatoria, number> = {
   FINAL: 2,
+  TERCER_PUESTO: 2,
   SEMIFINAL: 4,
   CUARTOS: 8,
 };
@@ -498,8 +499,8 @@ export async function reabrirLlaveEliminatoria(params: {
             categoriaId: ref.categoriaId,
             etiqueta: ref.ronda ?? "LLAVE",
             jornada: ref.jornada,
-            localId: ref.localId,
-            visitanteId: ref.visitanteId,
+            localId: ref.localId ?? 0,
+            visitanteId: ref.visitanteId ?? 0,
             version: nuevaVersion,
           })
         : null;
@@ -634,6 +635,12 @@ export async function generarSiguienteRondaEliminatoria(params: {
     const ganadores: { serieDuelos: typeof origen; ganadorId: number }[] = [];
     for (const duelos of series) {
       const ref = duelos[0];
+      if (ref.localId === null || ref.visitanteId === null) {
+        return {
+          ok: false as const,
+          error: `Aún faltan equipos asignados en ${params.rondaOrigen}.`,
+        };
+      }
       const resumen = resumirSerieEliminatoria(duelos, ref.localId, ref.visitanteId);
       if (!resumen.resuelta || resumen.ganadorId === null) {
         return {

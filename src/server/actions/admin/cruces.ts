@@ -39,7 +39,11 @@ export async function confirmarCruces(_prev: Resultado | null, fd: FormData) {
 
     const creados = await db.$transaction(async (tx) => {
       const existentes = await tx.partido.findMany({ where: { edicionId, categoriaId }, select: { localId: true, visitanteId: true } });
-      const yaHay = new Set(existentes.map((e) => [e.localId, e.visitanteId].sort((a, b) => a - b).join("-")));
+      const yaHay = new Set(
+        existentes
+          .filter((e): e is { localId: number; visitanteId: number } => e.localId !== null && e.visitanteId !== null)
+          .map((e) => [e.localId, e.visitanteId].sort((a, b) => a - b).join("-")),
+      );
       let n = 0;
       for (const c of elegidos) {
         const k = [c.localId, c.visitanteId].sort((a, b) => a - b).join("-");

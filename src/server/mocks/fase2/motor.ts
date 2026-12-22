@@ -117,6 +117,7 @@ function ticket(a: Almacen, s: Sesion, t: { edicionId: number; partidoId?: numbe
 const RONDAS: Record<RondaEliminatoria, { equipos: number; siguiente: RondaEliminatoria | null }> = {
   CUARTOS: { equipos: 8, siguiente: "SEMIFINAL" },
   SEMIFINAL: { equipos: 4, siguiente: "FINAL" },
+  TERCER_PUESTO: { equipos: 2, siguiente: null },
   FINAL: { equipos: 2, siguiente: null },
 };
 const ORDEN_RONDAS: RondaEliminatoria[] = ["CUARTOS", "SEMIFINAL", "FINAL"];

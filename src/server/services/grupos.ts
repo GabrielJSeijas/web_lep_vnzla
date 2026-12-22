@@ -452,8 +452,8 @@ export async function publicarGruposBloque(params: {
     for (const b of borradores) {
       const clave = `${b.categoriaId}:${b.grupo}`;
       const set = equiposPorGrupo.get(clave) ?? new Set<number>();
-      set.add(b.localId);
-      set.add(b.visitanteId);
+      if (b.localId !== null) set.add(b.localId);
+      if (b.visitanteId !== null) set.add(b.visitanteId);
       equiposPorGrupo.set(clave, set);
     }
     for (const [clave, eqs] of equiposPorGrupo.entries()) {

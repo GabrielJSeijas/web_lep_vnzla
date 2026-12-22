@@ -59,7 +59,9 @@ export async function calcularTablas(edicionId: number): Promise<TablaCategoria[
       posicionFinal: e.posicionFinal,
     }));
     const delGrupo = partidos
-      .filter((p) => p.categoriaId === categoriaId)
+      .filter((p): p is typeof p & { localId: number; visitanteId: number } =>
+        p.categoriaId === categoriaId && p.localId !== null && p.visitanteId !== null,
+      )
       .map((p) => ({ ...p, serieId: p.serieId ?? undefined }));
     return {
       categoriaId,

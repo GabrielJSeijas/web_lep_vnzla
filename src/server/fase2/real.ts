@@ -197,8 +197,12 @@ export const consultasReal: ConsultasFase2 = {
       hora: p.hora,
       cancha: p.cancha,
       situacion: p.situacion,
-      local: { id: p.local.id, nombre: nombreEquipo(p.local) ?? `Equipo ${p.local.id}` },
-      visitante: { id: p.visitante.id, nombre: nombreEquipo(p.visitante) ?? `Equipo ${p.visitante.id}` },
+      local: p.local
+        ? { id: p.local.id, nombre: nombreEquipo(p.local) ?? `Equipo ${p.local.id}` }
+        : { id: 0, nombre: "Por definir" },
+      visitante: p.visitante
+        ? { id: p.visitante.id, nombre: nombreEquipo(p.visitante) ?? `Equipo ${p.visitante.id}` }
+        : { id: 0, nombre: "Por definir" },
       ganadorId: p.ganadorId,
       sets: p.sets.map((s) => ({ local: s.juegosLocal, visitante: s.juegosVisitante })),
       jugadoresLocalIds: p.alineacion.filter((a) => a.lado === "LOCAL").map((a) => a.jugadorId),
@@ -437,14 +441,16 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
       ]);
       const tabla = computeStandings(
         equipos.map((e) => ({ id: e.id, nombre: nombreEquipo(e) ?? `Equipo ${e.id}` })),
-        partidos.map((p) => ({
-          localId: p.localId,
-          visitanteId: p.visitanteId,
-          jornada: p.jornada,
-          situacion: p.situacion,
-          ganadorId: p.ganadorId,
-          sets: p.sets.map((s) => ({ juegosLocal: s.juegosLocal, juegosVisitante: s.juegosVisitante })),
-        })),
+        partidos
+          .filter((p): p is typeof p & { localId: number; visitanteId: number } => p.localId !== null && p.visitanteId !== null)
+          .map((p) => ({
+            localId: p.localId,
+            visitanteId: p.visitanteId,
+            jornada: p.jornada,
+            situacion: p.situacion,
+            ganadorId: p.ganadorId,
+            sets: p.sets.map((s) => ({ juegosLocal: s.juegosLocal, juegosVisitante: s.juegosVisitante })),
+          })),
       );
       const res = await generarBorradorEliminatoria({
         edicionId,

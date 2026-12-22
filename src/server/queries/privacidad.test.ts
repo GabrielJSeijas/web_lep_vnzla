@@ -12,7 +12,20 @@ import { describe, expect, it } from "vitest";
 const carpeta = __dirname;
 const archivos = readdirSync(carpeta).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
 
-const PRIVADOS = ["cedula", "whatsapp", "correo", "contacto"];
+const PRIVADOS = [
+  "cedula",
+  "whatsapp",
+  "correo",
+  "contacto",
+  "fechaNacimiento",
+  "facturacionRif",
+  "facturacionDireccion",
+  "facturacionTelefono",
+  "delegadoCorreo",
+  "delegadoTelefono",
+  "capitanCorreo",
+  "capitanTelefono",
+];
 
 function palabra(codigo: string, p: string) {
   return new RegExp(`\\b${p}\\b`, "i").test(codigo);
