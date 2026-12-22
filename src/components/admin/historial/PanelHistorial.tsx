@@ -7,7 +7,7 @@ import { rutaEliminatorias, rutaGrilla } from "@/lib/admin/rutas";
 import { diffPayload } from "@/lib/fase2/diff";
 import type { Json, TipoEventoPartido } from "@/lib/fase2/tipos";
 import { TIPOS_EVENTO } from "@/lib/fase2/tipos";
-import { ETIQUETA_ROL, ETIQUETA_TIPO } from "@/lib/fase2/ui";
+import { ETIQUETA_ROL, ETIQUETA_TIPO, etiquetaEvento } from "@/lib/fase2/ui";
 import { IconoCerrar } from "../Iconos";
 import { BOTON_CONTORNO, INPUT } from "../preinscripciones/piezas";
 import { CategoryChip, EmptyState, RoleBadge, SkeletonTabla, StatusBadge } from "../ui";
@@ -169,7 +169,7 @@ export function PanelHistorial(p: Props) {
                 {p.items.map((e) => (
                   <tr key={e.id} aria-selected={abierto?.id === e.id} className={abierto?.id === e.id ? "bg-[var(--lep-surface-muted)]" : "hover:bg-[var(--lep-surface-muted)]"}>
                     <td className="px-3 py-2.5 whitespace-nowrap text-[var(--lep-text-muted)]">{fechaHora(e.creadoEn)}</td>
-                    <td className="px-3 py-2.5"><button type="button" onClick={() => { setAbierto(e); setSinCambios(false); }} className="min-h-9 text-left font-bold text-[var(--lep-navy)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--lep-navy)]">{ETIQUETA_TIPO[e.tipo]}</button></td>
+                    <td className="px-3 py-2.5"><button type="button" onClick={() => { setAbierto(e); setSinCambios(false); }} className="min-h-9 text-left font-bold text-[var(--lep-navy)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--lep-navy)]">{etiquetaEvento(e.tipo, e.payloadNuevo)}</button></td>
                     <td className="px-3 py-2.5">{e.ciudad}{e.categoria && <> <CategoryChip>{e.categoria}</CategoryChip></>}</td>
                     <td className="px-3 py-2.5 lep-tabular">{e.partidoId ? `#P-${e.partidoId}` : "—"}</td>
                     <td className="px-3 py-2.5">{e.usuario} <RoleBadge>{e.rol}</RoleBadge></td>
@@ -183,7 +183,7 @@ export function PanelHistorial(p: Props) {
             {p.items.map((e) => (
               <li key={e.id}>
                 <button type="button" onClick={() => { setAbierto(e); setSinCambios(false); }} className="w-full rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface)] p-3 text-left">
-                  <span className="flex items-start justify-between gap-2"><span className="font-extrabold text-[var(--lep-navy)]">{ETIQUETA_TIPO[e.tipo]}</span><span className="text-xs text-[var(--lep-text-muted)]">v{e.version}</span></span>
+                  <span className="flex items-start justify-between gap-2"><span className="font-extrabold text-[var(--lep-navy)]">{etiquetaEvento(e.tipo, e.payloadNuevo)}</span><span className="text-xs text-[var(--lep-text-muted)]">v{e.version}</span></span>
                   <span className="mt-1 block text-xs text-[var(--lep-text-muted)]">{fechaHora(e.creadoEn)} · {e.usuario}</span>
                   <span className="mt-1.5 flex flex-wrap gap-1.5"><CategoryChip>{e.ciudad}</CategoryChip>{e.partidoId && <CategoryChip>#P-{e.partidoId}</CategoryChip>}</span>
                 </button>
@@ -214,10 +214,10 @@ export function PanelHistorial(p: Props) {
         return (
           <div className="fixed inset-0 z-[60] flex items-end justify-end lg:items-stretch" role="presentation">
             <button type="button" aria-label="Cerrar detalle" className="absolute inset-0 bg-[rgba(9,21,48,0.4)]" onClick={() => setAbierto(null)} tabIndex={-1} />
-            <aside role="dialog" aria-modal="true" aria-label={`Detalle: ${ETIQUETA_TIPO[abierto.tipo]}`} className="relative flex max-h-[85dvh] w-full flex-col overflow-y-auto rounded-t-2xl bg-[var(--lep-surface)] shadow-2xl lg:max-h-none lg:w-[440px] lg:rounded-none">
+            <aside role="dialog" aria-modal="true" aria-label={`Detalle: ${etiquetaEvento(abierto.tipo, abierto.payloadNuevo)}`} className="relative flex max-h-[85dvh] w-full flex-col overflow-y-auto rounded-t-2xl bg-[var(--lep-surface)] shadow-2xl lg:max-h-none lg:w-[440px] lg:rounded-none">
               <header className="sticky top-0 flex items-start justify-between gap-3 border-b border-[var(--lep-border)] bg-[var(--lep-surface)] p-4">
                 <div>
-                  <h2 className="text-lg font-extrabold text-[var(--lep-navy)]">{ETIQUETA_TIPO[abierto.tipo]}</h2>
+                  <h2 className="text-lg font-extrabold text-[var(--lep-navy)]">{etiquetaEvento(abierto.tipo, abierto.payloadNuevo)}</h2>
                   <p className="text-xs text-[var(--lep-text-muted)]">{fechaHora(abierto.creadoEn)} · {abierto.usuario} ({ETIQUETA_ROL[abierto.rol]})</p>
                 </div>
                 <button type="button" onClick={() => setAbierto(null)} aria-label="Cerrar" className="grid size-10 place-items-center rounded-lg hover:bg-[var(--lep-surface-muted)]"><IconoCerrar size={18} /></button>

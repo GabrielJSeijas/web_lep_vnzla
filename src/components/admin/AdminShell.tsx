@@ -21,6 +21,7 @@ import {
   rutaTorneoInteligente,
 } from "@/lib/admin/rutas";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { ModalCierreEdicion } from "./ModalCierreEdicion";
 import {
   IconoAjustes,
   IconoBolsa,
@@ -994,8 +995,18 @@ export function AdminShell({
       </div>
 
       {/* Diálogo único para transiciones de fase */}
+      {paradaActiva && (
+        <ModalCierreEdicion
+          abierto={transicionPend?.hacia === "FINALIZADA"}
+          edicionId={paradaActiva.id}
+          ciudad={paradaActiva.ciudad}
+          cargando={cambiandoFase}
+          onCancelar={() => setTransicionPend(null)}
+          onConfirmar={(motivo) => void confirmarTransicion(motivo)}
+        />
+      )}
       <ConfirmDialog
-        abierto={transicionPend !== null}
+        abierto={transicionPend !== null && transicionPend.hacia !== "FINALIZADA"}
         variante="motivo"
         titulo={transicionPend?.titulo ?? ""}
         descripcion={transicionPend?.descripcion}

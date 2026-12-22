@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cambiarFaseEdicion } from "@/server/actions/fase2";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { ModalCierreEdicion } from "../ModalCierreEdicion";
 import { BOTON_CONTORNO, BOTON_PELIGRO } from "../preinscripciones/piezas";
 import { useToast } from "../ToastProvider";
 
@@ -37,7 +38,11 @@ export function AccionFase({ edicionId, ciudad, accion }: { edicionId: number; c
   return (
     <>
       <button type="button" onClick={() => setAbierto(true)} className={c.riesgo ? BOTON_PELIGRO : BOTON_CONTORNO}>{c.boton}</button>
+      {accion === "finalizar" ? (
+        <ModalCierreEdicion abierto={abierto} edicionId={edicionId} ciudad={ciudad} cargando={pendiente} onCancelar={() => setAbierto(false)} onConfirmar={confirmar} />
+      ) : (
       <ConfirmDialog abierto={abierto} variante="motivo" riesgo={c.riesgo} titulo={c.titulo(ciudad)} descripcion={c.desc} textoConfirmar={c.confirmar} cargando={pendiente} onCancelar={() => setAbierto(false)} onConfirmar={confirmar} />
+      )}
     </>
   );
 }

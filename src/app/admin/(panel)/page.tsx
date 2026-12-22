@@ -135,6 +135,8 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
       <>
         <Protagonista titulo={nombreParada} sub={`Parada finalizada · ${fechas}`}>
           <Link href={rutaEliminatorias()} className={BOTON_LIMA}>Ver eliminatorias</Link>
+          {/* TODO(back): generar el acta de cierre (PDF con podio, resultados y firmas). */}
+          <button type="button" disabled title="El acta de cierre estará disponible cuando el servidor la genere." className={`${BOTON_CONTORNO} disabled:cursor-not-allowed disabled:opacity-60`}>Acta de cierre (próximamente)</button>
           {esAdmin && <AccionFase edicionId={e} ciudad={edicion.ciudad} accion="reabrir" />}
         </Protagonista>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
