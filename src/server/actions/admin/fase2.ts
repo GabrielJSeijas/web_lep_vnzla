@@ -9,7 +9,7 @@ import {
   calcularHorasSerie,
 } from "../../services/bloques-horarios";
 import { puedeEditarEdicion, puedeEditarResultadoEnEdicion, puedeTransicionarFaseEdicion } from "../../services/ediciones-fase";
-import { cerrarEdicionAtomico } from "../../adapters/fase3/cierre";
+import { calcularPodioDesdeEliminatorias, cerrarEdicionAtomico } from "../../adapters/fase3/cierre";
 import {
   archivarBorradorEliminatoria,
   evaluarEdicionResultadoDAG,
@@ -165,6 +165,29 @@ export async function guardarMarcador(params: {
       setsAGuardar = sets;
     }
 
+    if (
+      partido.edicion.situacion === "FINALIZADA" &&
+      partido.ronda === "SEMIFINAL" &&
+      partido.ganadorId !== nuevoGanadorId
+    ) {
+      const posteriores = await db.partido.count({
+        where: {
+          edicionId: partido.edicionId,
+          categoriaId: partido.categoriaId,
+          esVigente: true,
+          ronda: { in: ["TERCER_PUESTO", "FINAL"] },
+          situacion: { in: ["JUGADO", "WO"] },
+        },
+      });
+      if (posteriores > 0) {
+        return {
+          ok: false,
+          mensaje:
+            "Cambiar el ganador de una semifinal afecta el 3.º y 4.º y la Final. Debes actualizar también los resultados de 3.º y 4.º y la Final.",
+        };
+      }
+    }
+
     const decisionDAG = evaluarEdicionResultadoDAG({
       ganadorAnteriorId: partido.ganadorId,
       ganadorNuevoId: nuevoGanadorId,
@@ -263,6 +286,25 @@ export async function guardarMarcador(params: {
           ganadorId: nuevoGanadorId,
         },
       });
+
+      if (
+        partido.edicion.situacion === "FINALIZADA" &&
+        (partido.ronda === "FINAL" || partido.ronda === "TERCER_PUESTO")
+      ) {
+        const elim = await tx.partido.findMany({
+          where: {
+            edicionId: partido.edicionId,
+            categoriaId: partido.categoriaId,
+            esVigente: true,
+            ronda: { in: ["FINAL", "TERCER_PUESTO"] },
+            ganadorId: { not: null },
+          },
+          select: { categoriaId: true, ronda: true, localId: true, visitanteId: true, ganadorId: true },
+        });
+        for (const p of calcularPodioDesdeEliminatorias(elim)) {
+          await tx.equipo.update({ where: { id: p.equipoId }, data: { posicionFinal: p.posicionFinal } });
+        }
+      }
 
       await registrarEventoPartido(tx, {
         edicionId: partido.edicionId,
