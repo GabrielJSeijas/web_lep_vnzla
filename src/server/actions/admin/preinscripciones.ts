@@ -12,6 +12,8 @@ import { hashearClave } from "../../auth/login";
 import { puedeEditarEdicion } from "../../services/ediciones-fase";
 import { encontrarParecidas, necesitaPromoverPrimero, normalizarNombre, siguienteSufijo } from "../../services/empresas";
 import { registrar } from "../../services/auditoria";
+import { minimoParaAprobar } from "@/lib/admin/minimos";
+import { obtenerMinimosAprobacion } from "../../adapters/panel/minimos";
 import { accion, invalidar } from "./base";
 
 const PANEL = ["ADMIN", "MESA_TECNICA"] as const;
@@ -143,7 +145,7 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
     if (pre.situacion === "APROBADA") return { ok: false, mensaje: "Esta inscripción ya está aprobada." };
 
     const [edicion, cfg, empresas, categorias] = await Promise.all([
-      db.edicion.findUnique({ where: { id: pre.edicionId }, select: { situacion: true } }),
+      db.edicion.findUnique({ where: { id: pre.edicionId }, select: { situacion: true, formato: true } }),
       db.configuracionWeb.findUnique({ where: { id: 1 }, select: { minJugadoresParaAprobar: true } }),
       db.empresa.findMany({ select: { id: true, nombre: true, marca: true } }),
       db.categoria.findMany({ where: { codigo: { in: pre.categorias } }, select: { id: true, codigo: true } }),
@@ -152,7 +154,8 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
     if (!puedeEditarEdicion(sesion.rol, edicion.situacion)) {
       return { ok: false, mensaje: "La parada está finalizada: es solo lectura para Mesa técnica." };
     }
-    const minimo = cfg?.minJugadoresParaAprobar ?? 0;
+    // Se exige también aquí: no basta con que el botón esté deshabilitado en pantalla.
+    const minimo = minimoParaAprobar(await obtenerMinimosAprobacion(), edicion.formato, cfg?.minJugadoresParaAprobar ?? 0);
     if (e.aprobados.length < minimo) {
       return {
         ok: false,

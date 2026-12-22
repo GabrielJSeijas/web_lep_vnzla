@@ -269,7 +269,7 @@ export function PanelPreinscripciones({
               >
                 {actual.situacion !== "APROBADA" && (
                   <p className="mb-3 text-sm font-semibold text-[var(--lep-navy)]" aria-live="polite">
-                    {cuentas.aprobados} aprobados · {cuentas.rechazados} rechazados · {cuentas.sinRevisar} sin revisar · Mínimo requerido: {minimo}
+                    <span className="mr-2 inline-flex rounded-full bg-[var(--lep-surface-muted)] px-2.5 py-0.5 text-xs font-extrabold" aria-label={`${cuentas.aprobados} aprobados de ${minimo} necesarios`}>{cuentas.aprobados} de {minimo}</span>{cuentas.aprobados} aprobados · {cuentas.rechazados} rechazados · {cuentas.sinRevisar} sin revisar · Mínimo requerido: {minimo}
                   </p>
                 )}
                 {actual.jugadores.length === 0 ? (
@@ -328,7 +328,7 @@ export function PanelPreinscripciones({
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" className={BOTON_CONTORNO} onClick={() => setDevolviendo(true)} disabled={pendiente}>Devolver con nota…</button>
-                      <button type="button" className={BOTON_LIMA} disabled={!puedeAprobar(minimo, cuentas.aprobados) || !eleccionValida || pendiente} onClick={() => (cuentas.sinRevisar > 0 ? setConfirmandoAprobar(true) : aprobar())} title={!eleccionValida ? "Elige primero qué hacer con la empresa parecida" : undefined}>
+                      <button type="button" className={BOTON_LIMA} disabled={!puedeAprobar(minimo, cuentas.aprobados) || !eleccionValida || pendiente} onClick={() => (cuentas.sinRevisar > 0 ? setConfirmandoAprobar(true) : aprobar())} title={!eleccionValida ? "Elige primero qué hacer con la empresa parecida" : faltan > 0 ? `Faltan ${faltan} jugador${faltan === 1 ? "" : "es"} aprobado${faltan === 1 ? "" : "s"} para llegar al mínimo de ${minimo}.` : undefined}>
                         {pendiente ? "Aprobando…" : "Aprobar inscripción"}
                       </button>
                     </div>
