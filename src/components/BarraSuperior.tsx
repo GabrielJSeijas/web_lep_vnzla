@@ -28,17 +28,23 @@ export function BarraSuperior() {
             ))}
           </nav>
 
-          {/* Solo para equipos. Admin y Mesa Técnica entran por su enlace aparte. */}
-          <Link
-            href="/equipo/login"
-            className="inline-flex min-h-11 items-center rounded-lg border-2 border-blanco/70 px-2.5 text-[12px] sm:text-[13px] font-bold whitespace-nowrap hover:bg-blanco/10 focus-visible:outline-2 focus-visible:outline-lima sm:px-4"
-          >
-            Iniciar sesión
-          </Link>
-
           <Boton href={WHATSAPP_URL} className="max-sm:hidden! min-h-11! px-4! text-[13px]! sm:px-5!">
             Escríbenos
           </Boton>
+
+          {/* Solo para equipos. Admin y Mesa Técnica entran por su enlace aparte. */}
+          <Link
+            href="/equipo/login"
+            aria-label="Iniciar sesión"
+            title="Iniciar sesión"
+            className="group grid size-11 shrink-0 place-items-center rounded-full bg-blanco/10 text-blanco ring-1 ring-blanco/40 transition hover:bg-lima hover:text-marino hover:ring-lima focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lima"
+          >
+            <svg viewBox="0 0 24 24" className="size-5 transition group-hover:translate-x-px" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M15 3h3a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-3" />
+              <path d="M10 17l5-5-5-5" />
+              <path d="M15 12H3" />
+            </svg>
+          </Link>
 
           <button
             type="button"
