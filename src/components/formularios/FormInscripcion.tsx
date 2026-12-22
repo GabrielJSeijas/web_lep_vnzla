@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type * as z from "zod";
 import { COMO_SUPO, INSTAGRAM_JUGADOR, LOGO_VECTORIZADO, MAX_JUGADORES, SECTORES } from "@/lib/constantes";
 import { WHATSAPP_URL } from "@/lib/contacto";
@@ -10,6 +10,13 @@ import { esquemaPreinscripcionV2 } from "@/lib/schemas";
 import { preinscribir } from "@/server/actions/inscripcion";
 import { Boton } from "../Boton";
 import { AvisoApertura } from "./AvisoApertura";
+import {
+  guardarBorrador,
+  leerBorrador,
+  limpiarBorrador,
+  serializarFormulario,
+  type BorradorInscripcion,
+} from "./borrador-inscripcion";
 import {
   Aceptacion, ErrorServidor, Exito, Honeypot, Lista, MensajeError, tarjetaFormulario, Texto,
 } from "./campos";
@@ -44,6 +51,65 @@ export function FormInscripcion({
   const parada = paradas.find((p) => String(p.id) === edicionId);
 
   const [errorLogo, setErrorLogo] = useState("");
+  const [borradorRetomado, setBorradorRetomado] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const pendienteRestaurar = useRef<BorradorInscripcion | null>(null);
+
+  useEffect(() => {
+    const b = leerBorrador();
+    if (!b) return;
+    pendienteRestaurar.current = b;
+    setFilas(b.filas);
+    setSiguiente(b.siguiente);
+    if (typeof b.campos.edicionId === "string" && b.campos.edicionId) {
+      setEdicionId(b.campos.edicionId);
+    }
+    setBorradorRetomado(true);
+  }, []);
+
+  useEffect(() => {
+    const b = pendienteRestaurar.current;
+    const form = formRef.current;
+    if (!b || !form) return;
+    const frame = requestAnimationFrame(() => {
+      for (const el of Array.from(form.elements)) {
+        if (
+          !(el instanceof HTMLInputElement) &&
+          !(el instanceof HTMLSelectElement) &&
+          !(el instanceof HTMLTextAreaElement)
+        ) {
+          continue;
+        }
+        if (!el.name || !(el.name in b.campos) || (el instanceof HTMLInputElement && el.type === "file")) {
+          continue;
+        }
+        const val = b.campos[el.name];
+        if (el instanceof HTMLInputElement && el.type === "checkbox") {
+          el.checked = Boolean(val);
+        } else if (typeof val === "string") {
+          el.value = val;
+        }
+      }
+      pendienteRestaurar.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [filas]);
+
+  function guardarAhora(filasActuales = filas, sigActual = siguiente) {
+    const form = formRef.current;
+    if (!form) return;
+    guardarBorrador(serializarFormulario(form, filasActuales, sigActual));
+  }
+
+  function reiniciarBorrador() {
+    limpiarBorrador();
+    pendienteRestaurar.current = null;
+    setBorradorRetomado(false);
+    setFilas([]);
+    setSiguiente(0);
+    setEdicionId(inicial ? String(inicial.id) : "");
+    formRef.current?.reset();
+  }
 
   const { errores, estado, respuesta, onSubmit } = useEnvio(
     () => esquemaPreinscripcionV2() as z.ZodType,
@@ -90,6 +156,12 @@ export function FormInscripcion({
     return onSubmit(e);
   }
 
+  useEffect(() => {
+    if (estado === "listo") {
+      limpiarBorrador();
+    }
+  }, [estado]);
+
   if (estado === "listo") {
     return (
       <Exito titulo="Listo. Tu equipo quedó inscrito.">
@@ -106,7 +178,22 @@ export function FormInscripcion({
 
   return (
     <div className="flex flex-col gap-6">
-    <form noValidate onSubmit={alEnviar} className={tarjetaFormulario}>
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={alEnviar}
+      onInput={() => guardarAhora()}
+      onChange={() => guardarAhora()}
+      className={tarjetaFormulario}
+    >
+      {borradorRetomado && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-gris p-3 text-sm font-semibold text-texto">
+          <span>Retomaste tu borrador guardado en este navegador.</span>
+          <button type="button" onClick={reiniciarBorrador} className="font-bold text-real underline">
+            Empezar de cero
+          </button>
+        </div>
+      )}
       <Honeypot />
       <div className="grid gap-5 sm:grid-cols-2">
         <Texto etiqueta="Nombre de tu empresa" nombre="empresa" autoComplete="organization" placeholder={PH.empresa} error={errores.empresa} />
