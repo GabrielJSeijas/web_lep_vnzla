@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type * as z from "zod";
-import { COMO_SUPO, INSTAGRAM_JUGADOR, LOGO_VECTORIZADO, PREINSCRIPCION_V2, SECTORES } from "@/lib/constantes";
+import { COMO_SUPO, INSTAGRAM_JUGADOR, LOGO_VECTORIZADO, MAX_JUGADORES, PREINSCRIPCION_V2, SECTORES } from "@/lib/constantes";
 import { WHATSAPP_URL } from "@/lib/contacto";
 import { CALENDARIO_FORMATO, microcopyInscripcion, etiquetaEdicion, type DatosFormato } from "@/lib/formato";
 import { PH } from "@/lib/placeholders";
@@ -53,7 +53,7 @@ export function FormInscripcion({
       marca: campo(f, "marca"),
       sector: campo(f, "sector"),
       edicionId: campo(f, "edicionId"),
-      categorias: f.getAll("categorias"),
+      categorias: f.getAll("categorias").filter(Boolean),
       contacto: campo(f, "contacto"),
       cargo: campo(f, "cargo"),
       whatsapp: campo(f, "whatsapp"),
@@ -65,9 +65,10 @@ export function FormInscripcion({
         .map((n) => ({
           nombre: campo(f, `jugador-${n}-nombre`),
           cedula: campo(f, `jugador-${n}-cedula`),
-          categoria: campo(f, `jugador-${n}-categoria`),
+          categoria: PREINSCRIPCION_V2 ? campo(f, "categorias") : campo(f, `jugador-${n}-categoria`),
           ...(PREINSCRIPCION_V2
             ? {
+                fechaNacimiento: campo(f, `jugador-${n}-nacimiento`),
                 apellido: campo(f, `jugador-${n}-apellido`),
                 celular: campo(f, `jugador-${n}-celular`),
                 correo: campo(f, `jugador-${n}-correo`),
@@ -116,10 +117,10 @@ export function FormInscripcion({
       <div className="grid gap-5 sm:grid-cols-2">
         <Texto etiqueta="Nombre de tu empresa" nombre="empresa" autoComplete="organization" placeholder={PH.empresa} error={errores.empresa} />
         <Texto
-          etiqueta="Marca con la que van a jugar"
+          etiqueta={PREINSCRIPCION_V2 ? "Nombre del equipo" : "Marca con la que van a jugar"}
           nombre="marca"
           placeholder={PH.marca}
-          ayuda="Si juegan con otra marca, pónganla aquí. Ejemplo: Regional juega como Cardenal Ultra"
+          ayuda={PREINSCRIPCION_V2 ? "Puede ser distinto al de la empresa. Ejemplo: la empresa Regional juega como Cardenal Ultra" : "Si juegan con otra marca, pónganla aquí. Ejemplo: Regional juega como Cardenal Ultra"}
           error={errores.marca}
         />
         <Lista etiqueta="Sector" nombre="sector" vacio="Elige el sector de tu empresa" opciones={opciones(SECTORES)} error={errores.sector} />
@@ -143,13 +144,24 @@ export function FormInscripcion({
         </p>
       )}
 
-      <Casillas
-        etiqueta="Categorías"
-        nombre="categorias"
-        ayuda="Pueden inscribir de una a cuatro: 7.ª, 6.ª, Suma 11 y Master 45"
-        opciones={opcionesCategoria}
-        error={errores.categorias}
-      />
+      {PREINSCRIPCION_V2 ? (
+        <Lista
+          etiqueta="Categoría del equipo"
+          nombre="categorias"
+          vacio="Elige la categoría"
+          opciones={opcionesCategoria}
+          ayuda="Un formulario por categoría. Si inscriben más de un equipo, llenen un formulario por cada uno."
+          error={errores.categorias}
+        />
+      ) : (
+        <Casillas
+          etiqueta="Categorías"
+          nombre="categorias"
+          ayuda="Pueden inscribir de una a cuatro: 7.ª, 6.ª, Suma 11 y Master 45"
+          opciones={opcionesCategoria}
+          error={errores.categorias}
+        />
+      )}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Texto etiqueta="Tu nombre" nombre="contacto" autoComplete="name" placeholder={PH.tuNombre} error={errores.contacto} />
@@ -175,9 +187,10 @@ export function FormInscripcion({
                 <Texto etiqueta={PREINSCRIPCION_V2 ? "Nombre" : "Nombre y apellido"} nombre={`jugador-${n}-nombre`} placeholder={PREINSCRIPCION_V2 ? PH.nombreJugador : PH.jugadorNombre} error={e("nombre")} />
                 {PREINSCRIPCION_V2 && <Texto etiqueta="Apellido" nombre={`jugador-${n}-apellido`} placeholder={PH.apellidoJugador} error={e("apellido")} />}
                 <Texto etiqueta="Cédula" nombre={`jugador-${n}-cedula`} filtro="cedula" placeholder={PH.cedula} ayuda="Solo números. Si no eres venezolano, escribe E al inicio" error={e("cedula")} />
-                <Lista etiqueta="Categoría" nombre={`jugador-${n}-categoria`} vacio="Elige su categoría" opciones={opcionesCategoria} error={e("categoria")} />
+                {!PREINSCRIPCION_V2 && <Lista etiqueta="Categoría" nombre={`jugador-${n}-categoria`} vacio="Elige su categoría" opciones={opcionesCategoria} error={e("categoria")} />}
                 {PREINSCRIPCION_V2 && (
                   <>
+                    <Texto etiqueta="Fecha de nacimiento" nombre={`jugador-${n}-nacimiento`} type="date" autoComplete="off" error={e("fechaNacimiento")} />
                     <Texto etiqueta="Celular" nombre={`jugador-${n}-celular`} filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={e("celular")} />
                     <Texto etiqueta="Correo" nombre={`jugador-${n}-correo`} type="email" autoComplete="off" placeholder={PH.correo} error={e("correo")} />
                     {INSTAGRAM_JUGADOR && <Texto etiqueta="Instagram (opcional)" nombre={`jugador-${n}-instagram`} placeholder={PH.instagram} error={e("instagram")} />}
@@ -190,16 +203,20 @@ export function FormInscripcion({
             );
           })}
         </ol>
-        <Boton
-          variante="contorno"
-          className="mt-3"
-          onClick={() => {
-            setFilas([...filas, siguiente]);
-            setSiguiente(siguiente + 1);
-          }}
-        >
-          Agregar jugador
-        </Boton>
+        {PREINSCRIPCION_V2 && filas.length >= MAX_JUGADORES ? (
+          <p className="mt-3 text-sm font-semibold text-texto">Llegaste al máximo de {MAX_JUGADORES} jugadores por equipo.</p>
+        ) : (
+          <Boton
+            variante="contorno"
+            className="mt-3"
+            onClick={() => {
+              setFilas([...filas, siguiente]);
+              setSiguiente(siguiente + 1);
+            }}
+          >
+            Agregar jugador
+          </Boton>
+        )}
         <MensajeError nombre="jugadores" mensaje={errores.jugadores} />
       </fieldset>
 
@@ -249,13 +266,22 @@ function ResumenFaltantes({ errores }: { errores: Record<string, string> }) {
 }
 
 function leerPlanillaNueva(f: FormData) {
-  return Object.fromEntries(
+  const mismo = f.get("delegadoEsCapitan") === "on";
+  const datos = Object.fromEntries(
     [
+      "facturacionRazonSocial", "facturacionRif", "facturacionDireccion",
       "facturacionNombre", "facturacionApellido", "facturacionTelefono",
-      "capitanNombre", "capitanTelefono", "delegadoNombre", "delegadoTelefono", "instagramEmpresa",
+      "capitanNombre", "capitanCorreo", "capitanTelefono",
+      "delegadoNombre", "delegadoCorreo", "delegadoTelefono", "instagramEmpresa",
     ].map((n) => [n, campo(f, n)]),
   );
+  // Si el delegado es el capitán, sus datos se copian y no se vuelven a pedir.
+  return mismo
+    ? { ...datos, delegadoEsCapitan: true, capitanNombre: datos.delegadoNombre, capitanCorreo: datos.delegadoCorreo, capitanTelefono: datos.delegadoTelefono }
+    : datos;
 }
+
+const fechaHoy = () => new Intl.DateTimeFormat("es-VE", { dateStyle: "long", timeZone: "America/Caracas" }).format(new Date());
 
 /** Devuelve el problema del logo, o vacío si está bien. Reglas en LOGO_VECTORIZADO. */
 export function revisarLogo(archivo?: File | null) {
@@ -270,21 +296,42 @@ export function revisarLogo(archivo?: File | null) {
 
 /** Secciones de la planilla oficial. TODO(dato): D-9, confirmar los campos con la planilla de la LEP. */
 function PlanillaNueva({ errores, errorLogo }: { errores: Record<string, string>; errorLogo: string }) {
+  const [mismo, setMismo] = useState(false);
   return (
     <>
+      <p className="rounded-lg bg-gris p-4 text-sm font-semibold text-texto">Fecha de la inscripción: {fechaHoy()}</p>
       <fieldset className="grid gap-5 sm:grid-cols-2">
-        <legend className="mb-1.5 text-sm font-bold">Persona de facturación o administrativa</legend>
+        <legend className="mb-1.5 text-sm font-bold">Datos de facturación</legend>
+        <Texto etiqueta="Razón social" nombre="facturacionRazonSocial" autoComplete="off" placeholder="Inversiones Acme, C.A." error={errores.facturacionRazonSocial} />
+        <Texto etiqueta="RIF" nombre="facturacionRif" autoComplete="off" placeholder="J-12345678-9" error={errores.facturacionRif} />
+        <div className="sm:col-span-2">
+          <Texto etiqueta="Dirección fiscal" nombre="facturacionDireccion" autoComplete="off" placeholder="Av. Principal, edificio Acme, piso 2, Caracas" error={errores.facturacionDireccion} />
+        </div>
+      </fieldset>
+      <fieldset className="grid gap-5 sm:grid-cols-2">
+        <legend className="mb-1.5 text-sm font-bold">Persona administrativa</legend>
         <Texto etiqueta="Nombre" nombre="facturacionNombre" placeholder={PH.nombreJugador} error={errores.facturacionNombre} />
         <Texto etiqueta="Apellido" nombre="facturacionApellido" placeholder={PH.apellidoJugador} error={errores.facturacionApellido} />
         <Texto etiqueta="Teléfono" nombre="facturacionTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.facturacionTelefono} />
       </fieldset>
       <fieldset className="grid gap-5 sm:grid-cols-2">
-        <legend className="mb-1.5 text-sm font-bold">Capitán y delegado</legend>
-        <Texto etiqueta="Capitán" nombre="capitanNombre" placeholder={PH.nombreJugador} error={errores.capitanNombre} />
-        <Texto etiqueta="Teléfono del capitán" nombre="capitanTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.capitanTelefono} />
-        <Texto etiqueta="Delegado" nombre="delegadoNombre" placeholder={PH.nombreJugador} error={errores.delegadoNombre} />
-        <Texto etiqueta="Teléfono del delegado" nombre="delegadoTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.delegadoTelefono} />
+        <legend className="mb-1.5 text-sm font-bold">Delegado</legend>
+        <Texto etiqueta="Nombre y apellido" nombre="delegadoNombre" placeholder={PH.nombreJugador} error={errores.delegadoNombre} />
+        <Texto etiqueta="Celular" nombre="delegadoTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.delegadoTelefono} />
+        <Texto etiqueta="Correo" nombre="delegadoCorreo" type="email" autoComplete="off" placeholder={PH.correo} error={errores.delegadoCorreo} />
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold sm:col-span-2">
+          <input type="checkbox" name="delegadoEsCapitan" checked={mismo} onChange={(e) => setMismo(e.target.checked)} className="h-5 w-5" />
+          El delegado es el capitán
+        </label>
       </fieldset>
+      {!mismo && (
+        <fieldset className="grid gap-5 sm:grid-cols-2">
+          <legend className="mb-1.5 text-sm font-bold">Capitán</legend>
+          <Texto etiqueta="Nombre y apellido" nombre="capitanNombre" placeholder={PH.nombreJugador} error={errores.capitanNombre} />
+          <Texto etiqueta="Celular" nombre="capitanTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.capitanTelefono} />
+          <Texto etiqueta="Correo" nombre="capitanCorreo" type="email" autoComplete="off" placeholder={PH.correo} error={errores.capitanCorreo} />
+        </fieldset>
+      )}
       <Texto etiqueta="Instagram de la empresa o equipo" nombre="instagramEmpresa" placeholder={PH.instagram} ayuda="Algunos equipos no usan el mismo nombre que su empresa" error={errores.instagramEmpresa} />
       <div>
         <label htmlFor="logo" className="mb-1.5 block text-sm font-bold">Logo vectorizado en alta resolución</label>

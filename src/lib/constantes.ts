@@ -65,6 +65,9 @@ export const EDICIONES_ANTERIORES = [
 export const PREINSCRIPCION_V2 =
   process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_PREINSCRIPCION_V2 === "1";
 
+/** Tope de jugadores por equipo en la planilla nueva. TODO(decisión: D-19) */
+export const MAX_JUGADORES = 14;
+
 /** TODO(confirmar): D-8, ¿se pide el Instagram de cada jugador? */
 export const INSTAGRAM_JUGADOR = true;
 

@@ -24,8 +24,8 @@ export function Tarjetas() {
           <div className={cuerpo}>
             <h2 className="text-[26px] font-extrabold uppercase">Inscribe a tu equipo</h2>
             <p className="text-[15px] leading-[1.7] text-texto">
-              En Regiones, 60 $ por jugador, mínimo 240 $ por equipo. En Caracas,
-              85 $ por jugador, mínimo 850 $ por equipo. Se factura a la empresa en
+              En Regiones, 60 $ por jugador, todo incluido, mínimo 240 $ por equipo. En Caracas,
+              85 $ + IVA por jugador, mínimo 850 $ por equipo. Se factura a la empresa en
               bolívares a la tasa del BCV.
             </p>
             <Boton href="/inscripcion" className="mt-auto">Inscribir mi equipo</Boton>
