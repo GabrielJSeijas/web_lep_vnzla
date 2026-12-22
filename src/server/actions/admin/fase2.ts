@@ -94,7 +94,7 @@ export async function guardarMarcador(params: {
     const partido = await db.partido.findUnique({
       where: { id: params.partidoId },
       include: {
-        edicion: { select: { id: true, situacion: true } },
+        edicion: { select: { id: true, situacion: true, estadoJornadas: true } },
         sets: { orderBy: { numero: "asc" } },
         siguientePartido: { select: { id: true, situacion: true } },
       },
@@ -102,6 +102,20 @@ export async function guardarMarcador(params: {
 
     if (!partido || !partido.esVigente) {
       return { ok: false, mensaje: "El partido no existe o no está vigente." };
+    }
+
+    if (partido.edicion.estadoJornadas !== "PUBLICADAS" || partido.estadoLlave !== "OFICIAL") {
+      return {
+        ok: false,
+        mensaje: "Solo se pueden cargar resultados de partidos publicados.",
+      };
+    }
+
+    if (partido.localId === null || partido.visitanteId === null) {
+      return {
+        ok: false,
+        mensaje: "No se puede cargar el resultado: faltan equipos asignados en este partido.",
+      };
     }
 
     if (!puedeEditarEdicion(sesion.rol, partido.edicion.situacion)) {
@@ -668,11 +682,25 @@ export async function asignarBloqueYCanchaAction(params: {
   return accion(ROLES_OPERATIVOS, async (sesion) => {
     const p = await db.partido.findUnique({
       where: { id: params.partidoId },
-      select: { edicion: { select: { situacion: true } } },
+      select: {
+        situacion: true,
+        edicion: { select: { situacion: true, estadoJornadas: true } },
+      },
     });
     if (!p) return { ok: false, mensaje: "El partido no existe." };
     if (!puedeEditarEdicion(sesion.rol, p.edicion.situacion)) {
       return { ok: false, mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica." };
+    }
+    if (p.edicion.estadoJornadas === "PUBLICADAS") {
+      if (sesion.rol !== "ADMIN") {
+        return { ok: false, mensaje: "Las jornadas ya están publicadas: solo el Administrador puede reubicar partidos." };
+      }
+      if (p.situacion !== "PROGRAMADO") {
+        return { ok: false, mensaje: "No se puede reubicar un partido que ya tiene resultado cargado." };
+      }
+      if (!params.motivo?.trim()) {
+        return { ok: false, mensaje: "Indica un motivo obligatorio para reubicar un partido ya publicado." };
+      }
     }
     const res = await asignarBloqueYCancha({
       ...params,

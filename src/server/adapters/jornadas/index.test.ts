@@ -3,14 +3,19 @@ import { tableroVacio } from "@/lib/jornadas/reglas";
 
 const txMock = vi.hoisted(() => ({
   bloqueHorario: {
+    findUnique: vi.fn(),
     findMany: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     deleteMany: vi.fn(),
   },
   partido: {
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
     deleteMany: vi.fn(),
     create: vi.fn(),
+    update: vi.fn(),
+    updateMany: vi.fn(),
   },
   edicion: {
     findUnique: vi.fn(),
@@ -33,7 +38,14 @@ vi.mock("../../db", () => ({ db: dbMock }));
 vi.mock("../../services/eventos", () => ({ registrarEventoPartido: vi.fn() }));
 vi.mock("../../services/auditoria", () => ({ registrar: vi.fn() }));
 
-import { guardarBorradorJornadas, jornadasDisponibles, obtenerTableroJornadas } from "./index";
+import {
+  actualizarCanchasBloque,
+  ajustarHorarioPostPublicacion,
+  guardarBorradorJornadas,
+  jornadasDisponibles,
+  obtenerTableroJornadas,
+  publicarJornadas,
+} from "./index";
 
 const EQUIPOS = [
   { id: 1, categoriaId: 10, sufijo: "", logoUrl: "/eq1.svg", empresa: { nombre: "Alpha", marca: null, logoUrl: null } },
@@ -135,5 +147,106 @@ describe("E2 · Adaptador PostgreSQL de Jornadas", () => {
       sedeId: 5, fechaInicio: new Date(), situacion: "FINALIZADA", estadoJornadas: "BORRADOR",
     });
     await expect(guardarBorradorJornadas(1, t)).rejects.toThrow(/finalizada/i);
+  });
+
+  it("publicarJornadas promueve BORRADOR a OFICIAL y devuelve avisos sin bloquear por huecos vacíos", async () => {
+    txMock.edicion.findUnique.mockResolvedValue({ situacion: "EN_JUEGO", estadoJornadas: "BORRADOR" });
+    txMock.partido.updateMany.mockResolvedValue({ count: 3 });
+
+    const { avisos } = await publicarJornadas(1, { id: 1, usuario: "admin", rol: "ADMIN" });
+    expect(avisos.choquesSinMotivo).toBe(0);
+    expect(avisos.huecosVacios).toBeGreaterThan(0);
+    expect(txMock.partido.updateMany).toHaveBeenCalledWith({
+      where: { edicionId: 1, esVigente: true, estadoLlave: "BORRADOR" },
+      data: { estadoLlave: "OFICIAL" },
+    });
+    expect(txMock.edicion.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ estadoJornadas: "PUBLICADAS", jornadasPublicadasPor: "admin" }),
+      }),
+    );
+  });
+
+  it("ajustarHorarioPostPublicacion exige ADMIN, motivo obligatorio y partido sin resultado", async () => {
+    await expect(
+      ajustarHorarioPostPublicacion({
+        partidoId: 10,
+        bloqueHorarioId: 2,
+        cancha: "1",
+        motivo: "Lluvia",
+        actor: { id: 2, usuario: "mesa", rol: "MESA_TECNICA" },
+      }),
+    ).rejects.toThrow(/administrador/i);
+
+    await expect(
+      ajustarHorarioPostPublicacion({
+        partidoId: 10,
+        bloqueHorarioId: 2,
+        cancha: "1",
+        motivo: "   ",
+        actor: { id: 1, usuario: "admin", rol: "ADMIN" },
+      }),
+    ).rejects.toThrow(/motivo/i);
+
+    txMock.partido.findUnique.mockResolvedValueOnce({
+      id: 10, edicionId: 1, categoriaId: 10, bloqueHorarioId: 1, cancha: "2",
+      situacion: "JUGADO", versionLlave: 1,
+      edicion: { situacion: "EN_JUEGO", estadoJornadas: "PUBLICADAS" },
+      _count: { sets: 2 },
+    });
+    await expect(
+      ajustarHorarioPostPublicacion({
+        partidoId: 10,
+        bloqueHorarioId: 2,
+        cancha: "1",
+        motivo: "Cambio",
+        actor: { id: 1, usuario: "admin", rol: "ADMIN" },
+      }),
+    ).rejects.toThrow(/resultado/i);
+
+    txMock.partido.findUnique.mockResolvedValueOnce({
+      id: 10, edicionId: 1, categoriaId: 10, bloqueHorarioId: 1, cancha: "2",
+      situacion: "PROGRAMADO", versionLlave: 1,
+      edicion: { situacion: "EN_JUEGO", estadoJornadas: "PUBLICADAS" },
+      _count: { sets: 0 },
+    });
+    await ajustarHorarioPostPublicacion({
+      partidoId: 10,
+      bloqueHorarioId: 2,
+      cancha: "1",
+      motivo: "Mantenimiento de cancha",
+      actor: { id: 1, usuario: "admin", rol: "ADMIN" },
+    });
+    expect(txMock.partido.update).toHaveBeenCalledWith({
+      where: { id: 10 },
+      data: { bloqueHorarioId: 2, cancha: "1" },
+    });
+  });
+
+  it("actualizarCanchasBloque desubica partidos sin borrarlos al reducir canchas", async () => {
+    txMock.bloqueHorario.findUnique.mockResolvedValue({
+      id: 5, edicionId: 1, partidosPorBloque: 5,
+      edicion: { situacion: "EN_JUEGO", estadoJornadas: "PUBLICADAS" },
+    });
+    txMock.partido.findMany.mockResolvedValue([
+      { id: 10, cancha: "2" },
+      { id: 11, cancha: "5" },
+    ]);
+    txMock.partido.updateMany.mockResolvedValue({ count: 1 });
+
+    const res = await actualizarCanchasBloque({
+      bloqueHorarioId: 5,
+      nuevasCanchas: 3,
+      actor: { id: 1, usuario: "admin", rol: "ADMIN" },
+    });
+    expect(res.desubicados).toBe(1);
+    expect(txMock.partido.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: [11] } },
+      data: { bloqueHorarioId: null, cancha: null },
+    });
+    expect(txMock.bloqueHorario.update).toHaveBeenCalledWith({
+      where: { id: 5 },
+      data: { partidosPorBloque: 3 },
+    });
   });
 });

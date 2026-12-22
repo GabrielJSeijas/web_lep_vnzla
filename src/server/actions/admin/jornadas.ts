@@ -5,7 +5,13 @@ import type { TableroJornadas } from "@/lib/jornadas/tipos";
 import type { Resultado } from "@/lib/resultado";
 import { TAGS } from "@/lib/tags";
 import { db } from "../../db";
-import { guardarBorradorJornadas, obtenerTableroJornadas, publicarJornadas } from "../../adapters/jornadas";
+import {
+  actualizarCanchasBloque,
+  ajustarHorarioPostPublicacion,
+  guardarBorradorJornadas,
+  obtenerTableroJornadas,
+  publicarJornadas,
+} from "../../adapters/jornadas";
 import { accion, invalidar } from "./base";
 
 const ROLES = ["ADMIN", "MESA_TECNICA"] as const;
@@ -42,11 +48,55 @@ export async function publicarTablero(edicionId: number, tablero: TableroJornada
     const actor = { id: sesion.id, usuario: sesion.usuario, rol: sesion.rol };
     try {
       await guardarBorradorJornadas(edicionId, tablero, actor);
-      await publicarJornadas(edicionId, actor);
+      const { avisos } = await publicarJornadas(edicionId, actor);
+      invalidar(TAGS.partidos);
+      return { ok: true, mensaje: "Jornadas publicadas.", avisos } as Resultado;
     } catch (e) {
       return { ok: false, mensaje: e instanceof Error ? e.message : "No se pudieron publicar las jornadas." };
     }
+  });
+}
+
+export async function ajustarHorarioPostPublicacionAction(params: {
+  partidoId: number;
+  bloqueHorarioId: number | null;
+  cancha: string | null;
+  motivo: string;
+}): Promise<Resultado> {
+  return accion(["ADMIN"] as const, async (sesion) => {
+    try {
+      await ajustarHorarioPostPublicacion({
+        ...params,
+        actor: { id: sesion.id, usuario: sesion.usuario, rol: sesion.rol },
+      });
+    } catch (e) {
+      return { ok: false, mensaje: e instanceof Error ? e.message : "No se pudo ajustar el horario." };
+    }
     invalidar(TAGS.partidos);
-    return { ok: true, mensaje: "Jornadas publicadas." };
+    return { ok: true, mensaje: "Horario actualizado." };
+  });
+}
+
+export async function actualizarCanchasBloqueAction(params: {
+  bloqueHorarioId: number;
+  nuevasCanchas: number;
+}): Promise<Resultado> {
+  return accion(ROLES, async (sesion) => {
+    try {
+      const { desubicados } = await actualizarCanchasBloque({
+        ...params,
+        actor: { id: sesion.id, usuario: sesion.usuario, rol: sesion.rol },
+      });
+      invalidar(TAGS.partidos);
+      return {
+        ok: true,
+        mensaje:
+          desubicados > 0
+            ? `Canchas actualizadas. ${desubicados} partido(s) pasaron a «por ubicar».`
+            : "Canchas actualizadas.",
+      };
+    } catch (e) {
+      return { ok: false, mensaje: e instanceof Error ? e.message : "No se pudieron actualizar las canchas." };
+    }
   });
 }

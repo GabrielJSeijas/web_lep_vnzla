@@ -1,8 +1,8 @@
 import "server-only";
 import type { Rol, RondaEliminatoria } from "@prisma/client";
 import { nombreEquipo } from "@/lib/formato";
-import { detectarChoques, inicialesDe, tableroVacio } from "@/lib/jornadas/reglas";
-import type { Bloque, EquipoLogo, Hueco, Jornada, RondaPartido, TableroJornadas } from "@/lib/jornadas/tipos";
+import { detectarChoques, inicialesDe, resumenAvisos, tableroVacio } from "@/lib/jornadas/reglas";
+import type { AvisosJornadas, Bloque, EquipoLogo, Hueco, Jornada, RondaPartido, TableroJornadas } from "@/lib/jornadas/tipos";
 import { db } from "../../db";
 import { registrar } from "../../services/auditoria";
 import { registrarEventoPartido } from "../../services/eventos";
@@ -371,7 +371,14 @@ export async function guardarBorradorJornadas(
 export async function publicarJornadas(
   edicionId: number,
   actor: ActorJornadas = { usuario: "sistema" },
-): Promise<void> {
+): Promise<{ avisos: AvisosJornadas }> {
+  const actual = await obtenerTableroJornadas(edicionId);
+  if (!actual) throw new Error("La edición no existe.");
+  const avisos = resumenAvisos(actual);
+  if (avisos.choquesSinMotivo > 0) {
+    throw new Error(`No se puede publicar: hay ${avisos.choquesSinMotivo} choque(s) sin motivo.`);
+  }
+
   await db.$transaction(async (tx) => {
     const ed = await tx.edicion.findUnique({
       where: { id: edicionId },
@@ -381,6 +388,11 @@ export async function publicarJornadas(
     if (ed.situacion === "FINALIZADA") throw new Error("La edición está finalizada.");
     if (ed.estadoJornadas === "PUBLICADAS") throw new Error("Las jornadas ya están publicadas.");
 
+    const promovidos = await tx.partido.updateMany({
+      where: { edicionId, esVigente: true, estadoLlave: "BORRADOR" },
+      data: { estadoLlave: "OFICIAL" },
+    });
+
     await tx.edicion.update({
       where: { id: edicionId },
       data: {
@@ -389,6 +401,167 @@ export async function publicarJornadas(
         jornadasPublicadasPor: actor.usuario,
       },
     });
+
+    await registrarEventoPartido(tx, {
+      edicionId,
+      partidoId: null,
+      tipo: "CREACION_CRUCE",
+      version: 1,
+      usuarioId: actor.id ?? null,
+      usuario: actor.usuario,
+      motivo: "Publicación oficial de jornadas",
+      valorNuevo: { estadoJornadas: "PUBLICADAS", partidosOficiales: promovidos.count, avisos },
+    });
+
+    await registrar(
+      { id: actor.id ?? 0, usuario: actor.usuario, rol: actor.rol ?? "ADMIN" },
+      "jornadas.publicar",
+      "Edicion",
+      edicionId,
+      { partidosOficiales: promovidos.count, huecosVacios: avisos.huecosVacios },
+      tx,
+    );
+  });
+
+  return { avisos };
+}
+
+/**
+ * Ajuste post-publicación (reglas E10):
+ * - Solo ADMIN, motivo obligatorio, edición no FINALIZADA.
+ * - Solo permite mover bloque/cancha (o enviar a "por ubicar" con null) de un partido SIN resultado.
+ * - Nunca modifica `localId`/`visitanteId` ni elimina la instancia del partido.
+ */
+export async function ajustarHorarioPostPublicacion(params: {
+  partidoId: number;
+  bloqueHorarioId: number | null;
+  cancha: string | null;
+  motivo: string;
+  actor: ActorJornadas;
+}): Promise<void> {
+  if (params.actor.rol !== "ADMIN") {
+    throw new Error("Solo el Administrador puede ajustar horarios después de publicar.");
+  }
+  const motivo = params.motivo.trim();
+  if (!motivo) {
+    throw new Error("Indica el motivo obligatorio del ajuste post-publicación.");
+  }
+
+  await db.$transaction(async (tx) => {
+    const p = await tx.partido.findUnique({
+      where: { id: params.partidoId },
+      select: {
+        id: true,
+        edicionId: true,
+        categoriaId: true,
+        bloqueHorarioId: true,
+        cancha: true,
+        situacion: true,
+        versionLlave: true,
+        edicion: { select: { situacion: true, estadoJornadas: true } },
+        _count: { select: { sets: true } },
+      },
+    });
+    if (!p) throw new Error("El partido no existe.");
+    if (p.edicion.situacion === "FINALIZADA") throw new Error("La edición está finalizada.");
+    if (p.edicion.estadoJornadas !== "PUBLICADAS") {
+      throw new Error("Las jornadas aún están en borrador: edítalas desde el tablero normal.");
+    }
+    if (p.situacion !== "PROGRAMADO" || p._count.sets > 0) {
+      throw new Error("No se puede mover un partido que ya tiene resultado cargado.");
+    }
+
+    await tx.partido.update({
+      where: { id: p.id },
+      data: {
+        bloqueHorarioId: params.bloqueHorarioId,
+        cancha: params.bloqueHorarioId === null ? null : params.cancha,
+      },
+    });
+
+    await registrarEventoPartido(tx, {
+      edicionId: p.edicionId,
+      categoriaId: p.categoriaId,
+      partidoId: p.id,
+      tipo: "MOVIMIENTO_CANCHA",
+      version: p.versionLlave,
+      usuarioId: params.actor.id ?? null,
+      usuario: params.actor.usuario,
+      motivo,
+      valorAnterior: { bloqueHorarioId: p.bloqueHorarioId, cancha: p.cancha },
+      valorNuevo: { bloqueHorarioId: params.bloqueHorarioId, cancha: params.bloqueHorarioId === null ? null : params.cancha },
+    });
+
+    await registrar(
+      { id: params.actor.id ?? 0, usuario: params.actor.usuario, rol: "ADMIN" },
+      "jornadas.ajuste_post_publicacion",
+      "Partido",
+      p.id,
+      { motivo, bloqueHorarioId: params.bloqueHorarioId, cancha: params.cancha },
+      tx,
+    );
+  });
+}
+
+/**
+ * Reduce o amplía la cantidad de canchas de un bloque (regla 10 de E10).
+ * Si se reduce, los partidos en canchas removidas NO se borran: se desasigna su
+ * bloque/cancha (`bloqueHorarioId = null, cancha = null`) para que pasen a "por ubicar".
+ */
+export async function actualizarCanchasBloque(params: {
+  bloqueHorarioId: number;
+  nuevasCanchas: number;
+  actor: ActorJornadas;
+}): Promise<{ desubicados: number }> {
+  const n = Math.max(1, Math.floor(params.nuevasCanchas));
+  return db.$transaction(async (tx) => {
+    const b = await tx.bloqueHorario.findUnique({
+      where: { id: params.bloqueHorarioId },
+      select: { id: true, edicionId: true, partidosPorBloque: true, edicion: { select: { situacion: true, estadoJornadas: true } } },
+    });
+    if (!b) throw new Error("El bloque horario no existe.");
+    if (b.edicion.situacion === "FINALIZADA") throw new Error("La edición está finalizada.");
+    if (b.edicion.estadoJornadas === "PUBLICADAS" && params.actor.rol !== "ADMIN") {
+      throw new Error("Solo el Administrador puede ajustar canchas después de publicar.");
+    }
+
+    let desubicados = 0;
+    if (n < b.partidosPorBloque) {
+      const partidosEnBloque = await tx.partido.findMany({
+        where: { bloqueHorarioId: b.id, esVigente: true },
+        select: { id: true, cancha: true },
+      });
+      const idsADesubicar = partidosEnBloque
+        .filter((p) => {
+          const numCancha = Number(p.cancha);
+          return Number.isFinite(numCancha) && numCancha > n;
+        })
+        .map((p) => p.id);
+
+      if (idsADesubicar.length > 0) {
+        const res = await tx.partido.updateMany({
+          where: { id: { in: idsADesubicar } },
+          data: { bloqueHorarioId: null, cancha: null },
+        });
+        desubicados = res.count;
+      }
+    }
+
+    await tx.bloqueHorario.update({
+      where: { id: b.id },
+      data: { partidosPorBloque: n },
+    });
+
+    await registrar(
+      { id: params.actor.id ?? 0, usuario: params.actor.usuario, rol: params.actor.rol ?? "ADMIN" },
+      "jornadas.canchas_bloque",
+      "BloqueHorario",
+      b.id,
+      { antes: b.partidosPorBloque, despues: n, desubicados },
+      tx,
+    );
+
+    return { desubicados };
   });
 }
 
