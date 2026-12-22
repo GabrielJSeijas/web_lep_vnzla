@@ -2,7 +2,9 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { EDICIONES_ANTERIORES } from "@/lib/constantes";
 import { TAGS } from "@/lib/tags";
+import { resumenCampeones, type PodioCategoria } from "@/lib/fase3/contratos";
 import { db } from "../../db";
+import { obtenerPodios } from "../fase3/podio";
 
 export type EdicionPrevia = {
   clave: string;
@@ -10,8 +12,10 @@ export type EdicionPrevia = {
   estadoSlug: string;
   /** Fecha ya redactada; null si no se conoce. */
   fechas: string | null;
-  /** TODO(back): S7, ganador por edición (y por categoría). Hoy no hay dónde guardarlo. */
+  /** Campeones por categoría, ya redactados. TODO(back): S7, que el cierre guarde las posiciones. */
   ganador: string | null;
+  /** Cuadro de honor: campeón, segundo y tercero por categoría. TODO(decisión: D-01) */
+  podio: PodioCategoria[];
 };
 
 /**
@@ -29,16 +33,21 @@ export async function edicionesPrevias(): Promise<EdicionPrevia[]> {
     select: { id: true, ciudad: true, numero: true, fechaInicio: true, estado: { select: { slug: true } } },
   });
   const fecha = (d: Date) => new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
-  const cargadas: EdicionPrevia[] = filas.map((e) => ({
-    clave: `edicion-${e.id}`,
-    titulo: `${e.numero}.ª edición en ${e.ciudad}`,
-    estadoSlug: e.estado.slug,
-    fechas: fecha(e.fechaInicio),
-    ganador: null,
-  }));
+  const podios = await obtenerPodios(filas.map((e) => e.id));
+  const cargadas: EdicionPrevia[] = filas.map((e) => {
+    const podio = podios.get(e.id) ?? [];
+    return {
+      clave: `edicion-${e.id}`,
+      titulo: `${e.numero}.ª edición en ${e.ciudad}`,
+      estadoSlug: e.estado.slug,
+      fechas: fecha(e.fechaInicio),
+      ganador: resumenCampeones(podio) || null,
+      podio,
+    };
+  });
   // Las dos de Caracas ya conocidas se muestran mientras Caracas no tenga ediciones finalizadas cargadas.
   const conocidas: EdicionPrevia[] = cargadas.some((e) => e.estadoSlug === "caracas")
     ? []
-    : EDICIONES_ANTERIORES.map((e, i) => ({ clave: `anterior-${i}`, titulo: e.titulo, estadoSlug: "caracas", fechas: null, ganador: null }));
+    : EDICIONES_ANTERIORES.map((e, i) => ({ clave: `anterior-${i}`, titulo: e.titulo, estadoSlug: "caracas", fechas: null, ganador: null, podio: [] }));
   return [...cargadas, ...conocidas];
 }
