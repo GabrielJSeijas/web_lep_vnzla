@@ -10,7 +10,7 @@ import { db } from "../../db";
 export async function obtenerPodios(edicionIds: number[]): Promise<Map<number, PodioCategoria[]>> {
   if (edicionIds.length === 0) return new Map();
   const filas = await db.equipo.findMany({
-    where: { edicionId: { in: edicionIds }, posicionFinal: { in: [1, 2, 3] } },
+    where: { edicionId: { in: edicionIds }, posicionFinal: { in: [1, 2, 3, 4] } },
     select: { edicionId: true, sufijo: true, posicionFinal: true, empresa: { select: { nombre: true, marca: true } }, categoria: { select: { nombre: true } } },
   });
   const porEdicion = new Map<number, { categoria: string; puesto: number; equipo: string }[]>();

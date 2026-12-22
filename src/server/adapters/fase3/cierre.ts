@@ -17,13 +17,13 @@ export type PartidoPodioEntrada = {
 };
 
 /**
- * Calcula los puestos del podio (1.º, 2.º y 3.º) por categoría a partir de
+ * Calcula los puestos del podio (1.º, 2.º, 3.º y 4.º) por categoría a partir de
  * `FINAL` y `TERCER_PUESTO` resueltos.
  */
 export function calcularPodioDesdeEliminatorias(
   partidos: PartidoPodioEntrada[],
-): { equipoId: number; posicionFinal: 1 | 2 | 3 }[] {
-  const resultado: { equipoId: number; posicionFinal: 1 | 2 | 3 }[] = [];
+): { equipoId: number; posicionFinal: 1 | 2 | 3 | 4 }[] {
+  const resultado: { equipoId: number; posicionFinal: 1 | 2 | 3 | 4 }[] = [];
   const porCategoria = new Map<number, PartidoPodioEntrada[]>();
   for (const p of partidos) {
     if (!p.ganadorId || (p.ronda !== "FINAL" && p.ronda !== "TERCER_PUESTO")) continue;
@@ -44,6 +44,10 @@ export function calcularPodioDesdeEliminatorias(
     const tercer = lista.find((p) => p.ronda === "TERCER_PUESTO");
     if (tercer?.ganadorId) {
       resultado.push({ equipoId: tercer.ganadorId, posicionFinal: 3 });
+      const cuarto = tercer.localId === tercer.ganadorId ? tercer.visitanteId : tercer.localId;
+      if (cuarto && cuarto !== tercer.ganadorId) {
+        resultado.push({ equipoId: cuarto, posicionFinal: 4 });
+      }
     }
   }
 

@@ -48,6 +48,7 @@ describe("E6 · Cierre de edición, podio y edición post-cierre", () => {
       { equipoId: 2, posicionFinal: 1 },
       { equipoId: 1, posicionFinal: 2 },
       { equipoId: 3, posicionFinal: 3 },
+      { equipoId: 4, posicionFinal: 4 },
     ]);
   });
 
@@ -67,8 +68,8 @@ describe("E6 · Cierre de edición, podio y edición post-cierre", () => {
       actor: { id: 1, usuario: "admin", rol: "ADMIN" },
       motivo: "Fin del torneo",
     });
-    expect(res).toEqual({ ok: true, podiosActualizados: 3 });
-    expect(txMock.equipo.update).toHaveBeenCalledTimes(3);
+    expect(res).toEqual({ ok: true, podiosActualizados: 4 });
+    expect(txMock.equipo.update).toHaveBeenCalledTimes(4);
     expect(txMock.edicion.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 1 },

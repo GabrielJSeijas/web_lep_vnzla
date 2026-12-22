@@ -51,11 +51,30 @@ export const NAVEGACION = [
 export const PREGUNTA_REFUERZOS =
   "¿Eres un equipo buscando un refuerzo de jugador o eres un jugador tratando de reforzar un equipo empresarial?";
 
-/** Ediciones ya jugadas. TODO(confirmar): orden, fechas, sede y campeones con la liga. */
-export const EDICIONES_ANTERIORES = [
-  { ciudad: "Caracas", titulo: "Primera edición en Caracas" },
-  { ciudad: "Caracas", titulo: "Segunda edición en Caracas" },
-] as const;
+export type EdicionPreviaPlantilla = {
+  estadoSlug: string;
+  ciudad: string;
+  titulo: string;
+  /** Fecha redactada (ej. "Marzo – abril 2026"). Reemplazar con datos de Tony. */
+  fechas: string | null;
+  /** Lugar / sede (ej. "Club / sede, Caracas"). Reemplazar con datos de Tony. */
+  lugar: string | null;
+  /** Podio por categoría (1.º campeón, 2.º subcampeón, 3.º y 4.º). Reemplazar con datos de Tony. */
+  podio: {
+    categoria: string;
+    puestos: { puesto: 1 | 2 | 3 | 4; equipo: string }[];
+  }[];
+};
+
+/**
+ * Ediciones previas ya jugadas (1 de 2025 y 2 de 2026).
+ * TODO(dato): reemplazar `fechas`, `lugar` y `podio` con la información real que envíe Tony.
+ */
+export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
+  { estadoSlug: "caracas", ciudad: "Caracas", titulo: "1.ª edición · Caracas (2025)", fechas: null, lugar: "Caracas", podio: [] },
+  { estadoSlug: "caracas", ciudad: "Caracas", titulo: "2.ª edición · Caracas (2026)", fechas: null, lugar: "Caracas", podio: [] },
+  { estadoSlug: "caracas", ciudad: "Caracas", titulo: "3.ª edición · Caracas (2026)", fechas: null, lugar: "Caracas", podio: [] },
+];
 
 /** Tope de jugadores por equipo en la planilla nueva. TODO(decisión: D-19) */
 export const MAX_JUGADORES = 14;
