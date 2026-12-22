@@ -36,9 +36,9 @@ export async function crearEmpresa(_prev: Resultado | null, fd: FormData) {
 /** id = 0 crea el patrocinante; si no, lo edita. Un patrocinante por empresa. */
 export async function guardarPatrocinante(id: number, _prev: Resultado | null, fd: FormData) {
   return accion(PANEL, async (sesion) => {
-    const v = validar(esquemaPatrocinante, formAObjeto(fd, ["ediciones"]));
+    const v = validar(esquemaPatrocinante, formAObjeto(fd));
     if (!v.ok) return v.resultado;
-    const { ediciones, logoUrl, ...d } = v.datos;
+    const { logoUrl, ...d } = v.datos;
     const dup = await db.patrocinante.findFirst({
       where: { empresaId: d.empresaId, NOT: id ? { id } : undefined },
       select: { id: true },
@@ -48,8 +48,6 @@ export async function guardarPatrocinante(id: number, _prev: Resultado | null, f
     await db.$transaction(async (tx) => {
       const datos = { ...d, logoUrl: logoUrl || null };
       const p = id ? await tx.patrocinante.update({ where: { id }, data: datos }) : await tx.patrocinante.create({ data: datos });
-      await tx.patrocinioEdicion.deleteMany({ where: { patrocinanteId: p.id } });
-      await tx.patrocinioEdicion.createMany({ data: ediciones.map((edicionId) => ({ patrocinanteId: p.id, edicionId })) });
       await registrar(sesion, id ? "patrocinante.editar" : "patrocinante.crear", "Patrocinante", p.id, undefined, tx);
       return p;
     });

@@ -226,7 +226,6 @@ model Edicion {
   categorias           EdicionCategoria[]
   equipos              Equipo[]
   partidos             Partido[]
-  patrocinios          PatrocinioEdicion[]
   preinscripciones     Preinscripcion[]
   avisos               SolicitudAviso[]
   bloques              BloqueHorario[]
@@ -466,17 +465,7 @@ model Patrocinante {
 
   empresa     Empresa             @relation(fields: [empresaId], references: [id])
   usuario     Usuario?            @relation(fields: [usuarioId], references: [id])
-  ediciones   PatrocinioEdicion[]
   impresiones ImpresionMarca[]
-}
-
-model PatrocinioEdicion {
-  patrocinanteId Int
-  edicionId      Int
-  patrocinante   Patrocinante @relation(fields: [patrocinanteId], references: [id], onDelete: Cascade)
-  edicion        Edicion      @relation(fields: [edicionId], references: [id], onDelete: Cascade)
-
-  @@id([patrocinanteId, edicionId])
 }
 
 model SolicitudPatrocinio {

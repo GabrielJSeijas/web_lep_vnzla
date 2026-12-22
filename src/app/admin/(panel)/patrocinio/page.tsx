@@ -7,7 +7,7 @@ import { Lista, Texto } from "@/components/formularios/campos";
 import { NIVELES_PATROCINIO } from "@/lib/constantes";
 import { alternarCarrusel, crearEmpresa, guardarPatrocinante, quitarPatrocinante } from "@/server/actions/admin/patrocinio";
 import { requirePanel } from "@/server/auth/guardas";
-import { listarEdiciones, listarEmpresas, listarPatrocinantes } from "@/server/queries/admin/panel";
+import { listarEmpresas, listarPatrocinantes } from "@/server/queries/admin/panel";
 
 export const metadata = { title: "Patrocinantes y logos" };
 
@@ -15,7 +15,7 @@ export default async function Patrocinantes({ searchParams }: PageProps<"/admin/
   await requirePanel(["ADMIN"]);
   const q = await searchParams;
   const tab = (Array.isArray(q.tab) ? q.tab[0] : q.tab) === "empresas" ? "empresas" : "patrocinantes";
-  const [patrocinantes, empresas, ediciones] = await Promise.all([listarPatrocinantes(), listarEmpresas(), listarEdiciones()]);
+  const [patrocinantes, empresas] = await Promise.all([listarPatrocinantes(), listarEmpresas()]);
   const opcionesEmpresa = empresas.map((e) => ({ valor: String(e.id), etiqueta: e.marca || e.nombre }));
 
   const camposEmpresa = (
@@ -28,26 +28,13 @@ export default async function Patrocinantes({ searchParams }: PageProps<"/admin/
   );
 
   const campos = (p?: (typeof patrocinantes)[number]) => (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Lista etiqueta="Empresa" nombre="empresaId" vacio="Elige la empresa" opciones={opcionesEmpresa} defaultValue={p ? String(p.empresaId) : ""} />
-        <Lista etiqueta="Nivel" nombre="nivel" vacio="Elige el nivel" opciones={[...NIVELES_PATROCINIO]} defaultValue={p?.nivel ?? ""} />
-        {/* TODO Vercel Blob: subir el archivo del logo. Hoy: URL o ruta en /public. */}
-        <Texto etiqueta="Logo (URL o ruta en /public)" nombre="logoUrl" defaultValue={p?.logoUrl ?? ""} placeholder={PH.logo} ayuda="Vacío: se usa el logo de la empresa." />
-        <Texto etiqueta="Orden" nombre="orden" filtro="entero" maxLength={3} placeholder={PH.orden} defaultValue={p?.orden ?? 0} />
-      </div>
-      <fieldset>
-        <legend className="mb-1.5 text-sm font-bold">Ediciones contratadas</legend>
-        <div className="flex flex-wrap gap-2">
-          {ediciones.map((e) => (
-            <label key={e.id} className="flex min-h-11 items-center gap-2 rounded-lg border border-marino/15 px-3 text-sm font-semibold has-checked:border-real has-checked:bg-gris">
-              <input type="checkbox" name="ediciones" value={e.id} defaultChecked={p?.ediciones.some((x) => x.edicionId === e.id)} className="accent-real" />
-              {e.ciudad} · {e.numero}.ª
-            </label>
-          ))}
-        </div>
-      </fieldset>
-    </>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Lista etiqueta="Empresa" nombre="empresaId" vacio="Elige la empresa" opciones={opcionesEmpresa} defaultValue={p ? String(p.empresaId) : ""} />
+      <Lista etiqueta="Nivel" nombre="nivel" vacio="Elige el nivel" opciones={[...NIVELES_PATROCINIO]} defaultValue={p?.nivel ?? ""} />
+      {/* TODO Vercel Blob: subir el archivo del logo. Hoy: URL o ruta en /public. */}
+      <Texto etiqueta="Logo (URL o ruta en /public)" nombre="logoUrl" defaultValue={p?.logoUrl ?? ""} placeholder={PH.logo} ayuda="Vacío: se usa el logo de la empresa." />
+      <Texto etiqueta="Orden" nombre="orden" filtro="entero" maxLength={3} placeholder={PH.orden} defaultValue={p?.orden ?? 0} />
+    </div>
   );
 
   const Logo = ({ url, nombre }: { url: string | null; nombre: string }) => (
@@ -92,7 +79,7 @@ export default async function Patrocinantes({ searchParams }: PageProps<"/admin/
                     <Logo url={p.logoUrl || p.empresa.logoUrl} nombre={p.empresa.marca || p.empresa.nombre} />
                     {p.empresa.marca || p.empresa.nombre}
                     <StatusBadge tono="neutro">{NIVELES_PATROCINIO.find((n) => n.valor === p.nivel)?.etiqueta.replace("Patrocinante ", "").replace("del ", "") ?? p.nivel}</StatusBadge>
-                    <span className="text-sm font-semibold text-texto">Orden {p.orden} · {p.ediciones.length} {p.ediciones.length === 1 ? "edición" : "ediciones"}</span>
+                    <span className="text-sm font-semibold text-texto">Orden {p.orden}</span>
                   </summary>
                   <div className="mt-4 flex flex-col gap-4">
                     <FormAdmin accion={guardarPatrocinante.bind(null, p.id)} validacion="patrocinante">{campos(p)}</FormAdmin>
