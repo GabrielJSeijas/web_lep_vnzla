@@ -5,10 +5,7 @@ import { TAGS } from "@/lib/tags";
 import { db } from "../../db";
 import { logo, type Logo } from "../../queries/compartido";
 
-/**
- * Patrocinantes del home por jerarquía. No depende de la edición.
- * TODO(back): S5, nivel principal/aliado/empresa definitivo y quitar PatrocinioEdicion — ver "Recomendaciones de Backend" en el reporte
- */
+/** Patrocinantes del home por jerarquía (globales, sin vínculo por edición). */
 export async function marcasPorJerarquia(): Promise<Record<"principales" | "aliados", Logo[]>> {
   "use cache";
   cacheLife("hours");

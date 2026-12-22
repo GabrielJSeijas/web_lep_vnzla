@@ -22,13 +22,14 @@ describe("podio", () => {
     { categoria: "6.ª", puesto: 2, equipo: "B" },
     { categoria: "6.ª", puesto: 1, equipo: "A" },
     { categoria: "7.ª", puesto: 1, equipo: "C" },
-    { categoria: "7.ª", puesto: 4, equipo: "X" },
+    { categoria: "7.ª", puesto: 4, equipo: "D" },
+    { categoria: "7.ª", puesto: 5, equipo: "X" },
   ];
-  it("ordena los puestos, ignora los que no son podio y ordena categorías", () => {
+  it("ordena los puestos (1.º a 4.º), ignora los que no son podio y ordena categorías", () => {
     const p = armarPodio(filas);
     expect(p.map((c) => c.categoria)).toEqual(["6.ª", "7.ª"]);
     expect(p[0].puestos.map((x) => x.puesto)).toEqual([1, 2]);
-    expect(p[1].puestos).toHaveLength(1);
+    expect(p[1].puestos.map((x) => x.puesto)).toEqual([1, 4]);
   });
   it("resume solo campeones", () => {
     expect(resumenCampeones(armarPodio(filas))).toBe("6.ª: A · 7.ª: C");

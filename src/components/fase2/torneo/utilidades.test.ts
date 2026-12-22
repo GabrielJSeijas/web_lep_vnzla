@@ -359,18 +359,6 @@ describe("utilidades · grupos (5A), horarios (5B), marcador y eliminatorias (5D
       expect(sug.cruces[1].visitante.id).toBe(2);
     }
 
-    const qf1 = makeSerie({
-      id: "qf1",
-      fase: "ELIMINATORIA",
-      ronda: "CUARTOS",
-      etiquetaLlave: "QF1",
-      siguienteSerieId: "sf1",
-      duelos: [
-        { id: 1, orden: 1, horaEstimada: "10:30", situacion: "JUGADO", ganadorId: 1, sets: [{ local: 6, visitante: 2 }, { local: 6, visitante: 2 }], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
-        { id: 2, orden: 2, horaEstimada: "11:40", situacion: "JUGADO", ganadorId: 1, sets: [{ local: 6, visitante: 2 }, { local: 6, visitante: 2 }], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
-        { id: 3, orden: 3, horaEstimada: "12:50", situacion: "PROGRAMADO", ganadorId: null, sets: [], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
-      ],
-    });
     const sf1 = makeSerie({
       id: "sf1",
       fase: "ELIMINATORIA",
@@ -379,7 +367,7 @@ describe("utilidades · grupos (5A), horarios (5B), marcador y eliminatorias (5D
       siguienteSerieId: "final",
       duelos: [
         { id: 4, orden: 1, horaEstimada: "14:00", situacion: "JUGADO", ganadorId: 1, sets: [{ local: 6, visitante: 3 }, { local: 6, visitante: 3 }], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
-        { id: 5, orden: 2, horaEstimada: "15:10", situacion: "PROGRAMADO", ganadorId: null, sets: [], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
+        { id: 5, orden: 2, horaEstimada: "15:10", situacion: "JUGADO", ganadorId: 1, sets: [{ local: 6, visitante: 3 }, { local: 6, visitante: 3 }], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
         { id: 6, orden: 3, horaEstimada: "16:20", situacion: "PROGRAMADO", ganadorId: null, sets: [], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
       ],
     });
@@ -388,15 +376,20 @@ describe("utilidades · grupos (5A), horarios (5B), marcador y eliminatorias (5D
       fase: "ELIMINATORIA",
       ronda: "FINAL",
       etiquetaLlave: "FINAL",
+      duelos: [
+        { id: 7, orden: 1, horaEstimada: "17:00", situacion: "JUGADO", ganadorId: 1, sets: [{ local: 6, visitante: 3 }, { local: 6, visitante: 3 }], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
+        { id: 8, orden: 2, horaEstimada: "18:10", situacion: "PROGRAMADO", ganadorId: null, sets: [], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
+        { id: 9, orden: 3, horaEstimada: "19:20", situacion: "PROGRAMADO", ganadorId: null, sets: [], jugadoresLocalIds: [], jugadoresVisitanteIds: [] },
+      ],
     });
 
-    const impacto = evaluarImpactoCascada([qf1, sf1, final], "qf1", 2);
+    const impacto = evaluarImpactoCascada([sf1, final], "sf1", 2);
     expect(impacto.requiereCascada).toBe(true);
-    expect(impacto.nodosAfectados.map((n) => n.serieId)).toEqual(["sf1", "final"]);
+    expect(impacto.nodosAfectados.map((n) => n.serieId)).toEqual(["final"]);
   });
 
   it("selecciona la mayor ronda elegible y filtra equipos participantes de series (5C↔5D)", () => {
-    expect(mayorRondaElegible(8)).toBe("CUARTOS");
+    expect(mayorRondaElegible(8)).toBe("SEMIFINAL");
     expect(mayorRondaElegible(6)).toBe("SEMIFINAL");
     expect(mayorRondaElegible(3)).toBe("FINAL");
     expect(mayorRondaElegible(1)).toBe("FINAL");

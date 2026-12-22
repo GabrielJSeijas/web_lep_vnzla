@@ -7,10 +7,9 @@ import { db } from "../../db";
 import {
   asignarBloqueYCancha,
   calcularHorasSerie,
-  planificarAsignacionSeries,
-  type SeriePlanificable,
 } from "../../services/bloques-horarios";
-import { puedeEditarEdicion, puedeTransicionarFaseEdicion } from "../../services/ediciones-fase";
+import { puedeEditarEdicion, puedeEditarResultadoEnEdicion, puedeTransicionarFaseEdicion } from "../../services/ediciones-fase";
+import { calcularPodioDesdeEliminatorias, cerrarEdicionAtomico } from "../../adapters/fase3/cierre";
 import {
   archivarBorradorEliminatoria,
   evaluarEdicionResultadoDAG,
@@ -23,14 +22,9 @@ import {
 import { registrarEventoPartido } from "../../services/eventos";
 import {
   descartarBorradorGruposBloque,
-  generarBorradorGrupos,
-  generarBorradorGruposBloque,
   publicarGrupos,
   publicarGruposBloque,
   reasignarCruceBorradorMismaJornada,
-  recalcularGruposAfectados,
-  type CategoriaGruposBloqueEntrada,
-  type GrupoConfiguracionEntrada,
 } from "../../services/grupos";
 import { validarAlineacionSerie, validarMarcador, type SetMarcador } from "../../services/marcador";
 import { accion, invalidar } from "./base";
@@ -57,6 +51,17 @@ export async function cambiarFaseEdicion(params: {
 
     const permitida = puedeTransicionarFaseEdicion(sesion.rol, edicion.situacion, params.hacia);
     if (!permitida.ok) return { ok: false, mensaje: permitida.error };
+
+    if (params.hacia === "FINALIZADA") {
+      const cierre = await cerrarEdicionAtomico({
+        edicionId: edicion.id,
+        actor: sesion,
+        motivo: params.motivo,
+      });
+      if (!cierre.ok) return { ok: false, mensaje: cierre.error };
+      invalidar(TAGS.ediciones, TAGS.partidos, TAGS.tabla(edicion.id), TAGS.portada);
+      return { ok: true, mensaje: "Edición finalizada con éxito." };
+    }
 
     await db.$transaction(async (tx) => {
       await tx.edicion.update({
@@ -101,7 +106,7 @@ export async function guardarMarcador(params: {
     const partido = await db.partido.findUnique({
       where: { id: params.partidoId },
       include: {
-        edicion: { select: { id: true, situacion: true } },
+        edicion: { select: { id: true, situacion: true, estadoJornadas: true } },
         sets: { orderBy: { numero: "asc" } },
         siguientePartido: { select: { id: true, situacion: true } },
       },
@@ -111,10 +116,34 @@ export async function guardarMarcador(params: {
       return { ok: false, mensaje: "El partido no existe o no está vigente." };
     }
 
-    if (!puedeEditarEdicion(sesion.rol, partido.edicion.situacion)) {
+    if (partido.edicion.estadoJornadas !== "PUBLICADAS" || partido.estadoLlave !== "OFICIAL") {
       return {
         ok: false,
-        mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica.",
+        mensaje: "Solo se pueden cargar resultados de partidos publicados.",
+      };
+    }
+
+    if (partido.localId === null || partido.visitanteId === null) {
+      return {
+        ok: false,
+        mensaje: "No se puede cargar el resultado: faltan equipos asignados en este partido.",
+      };
+    }
+
+    if (!puedeEditarResultadoEnEdicion(sesion.rol, partido.edicion.situacion, partido.ronda)) {
+      return {
+        ok: false,
+        mensaje:
+          partido.edicion.situacion === "FINALIZADA"
+            ? "La edición está FINALIZADA: solo el Administrador puede corregir resultados de semifinales, 3.º y 4.º o final."
+            : "No tienes permisos para editar resultados.",
+      };
+    }
+
+    if (partido.edicion.situacion === "FINALIZADA" && !params.motivo?.trim()) {
+      return {
+        ok: false,
+        mensaje: "Indica un motivo obligatorio para corregir un resultado en una edición finalizada.",
       };
     }
 
@@ -134,6 +163,29 @@ export async function guardarMarcador(params: {
       if (!validacion.ok) return { ok: false, mensaje: validacion.error };
       nuevoGanadorId = validacion.ganador === "local" ? partido.localId : partido.visitanteId;
       setsAGuardar = sets;
+    }
+
+    if (
+      partido.edicion.situacion === "FINALIZADA" &&
+      partido.ronda === "SEMIFINAL" &&
+      partido.ganadorId !== nuevoGanadorId
+    ) {
+      const posteriores = await db.partido.count({
+        where: {
+          edicionId: partido.edicionId,
+          categoriaId: partido.categoriaId,
+          esVigente: true,
+          ronda: { in: ["TERCER_PUESTO", "FINAL"] },
+          situacion: { in: ["JUGADO", "WO"] },
+        },
+      });
+      if (posteriores > 0) {
+        return {
+          ok: false,
+          mensaje:
+            "Cambiar el ganador de una semifinal hace un intercambio (swap) entre 3.º y 4.º y la Final. Debes actualizar obligatoriamente ambos partidos (3.º y 4.º y Final).",
+        };
+      }
     }
 
     const decisionDAG = evaluarEdicionResultadoDAG({
@@ -204,19 +256,21 @@ export async function guardarMarcador(params: {
         });
       }
 
-      if (enviaAlineacion) {
+      if (enviaAlineacion && partido.localId !== null && partido.visitanteId !== null) {
+        const localIdEquipo = partido.localId;
+        const visitanteIdEquipo = partido.visitanteId;
         await tx.partidoJugador.deleteMany({ where: { partidoId: partido.id } });
         const filasAlin = [
           ...localIds.map((jugadorId) => ({
             partidoId: partido.id,
             jugadorId,
-            equipoId: partido.localId,
+            equipoId: localIdEquipo,
             lado: "LOCAL" as const,
           })),
           ...visIds.map((jugadorId) => ({
             partidoId: partido.id,
             jugadorId,
-            equipoId: partido.visitanteId,
+            equipoId: visitanteIdEquipo,
             lado: "VISITANTE" as const,
           })),
         ];
@@ -232,6 +286,25 @@ export async function guardarMarcador(params: {
           ganadorId: nuevoGanadorId,
         },
       });
+
+      if (
+        partido.edicion.situacion === "FINALIZADA" &&
+        (partido.ronda === "FINAL" || partido.ronda === "TERCER_PUESTO")
+      ) {
+        const elim = await tx.partido.findMany({
+          where: {
+            edicionId: partido.edicionId,
+            categoriaId: partido.categoriaId,
+            esVigente: true,
+            ronda: { in: ["FINAL", "TERCER_PUESTO"] },
+            ganadorId: { not: null },
+          },
+          select: { categoriaId: true, ronda: true, localId: true, visitanteId: true, ganadorId: true },
+        });
+        for (const p of calcularPodioDesdeEliminatorias(elim)) {
+          await tx.equipo.update({ where: { id: p.equipoId }, data: { posicionFinal: p.posicionFinal } });
+        }
+      }
 
       await registrarEventoPartido(tx, {
         edicionId: partido.edicionId,
@@ -368,69 +441,6 @@ export async function registrarJugadorExpressAction(params: {
     } as Resultado;
   });
   return res as Resultado & { jugadorId?: number; alertas?: string[] };
-}
-
-export async function generarBorradorGruposAction(params: {
-  edicionId: number;
-  categoriaId: number;
-  equipoIds: number[];
-  jornadas: number;
-  grupo?: string;
-}) {
-  return accion(ROLES_OPERATIVOS, async () => {
-    const ed = await db.edicion.findUnique({ where: { id: params.edicionId }, select: { situacion: true } });
-    if (!ed) return { ok: false, mensaje: "La edición no existe." };
-    const res = await generarBorradorGrupos(params);
-    if (res.creados === 0) {
-      return { ok: false, mensaje: "No se generaron cruces (verifica equipos y jornadas)." };
-    }
-    invalidar(TAGS.partidos);
-    return { ok: true, mensaje: `Se crearon ${res.seriesCreadas} series (${res.creados} duelos) en borrador.` };
-  });
-}
-
-export async function generarBorradorGruposBloqueAction(params: {
-  edicionId: number;
-  categorias: CategoriaGruposBloqueEntrada[];
-  motivo?: string;
-}) {
-  return accion(ROLES_OPERATIVOS, async (sesion) => {
-    const ed = await db.edicion.findUnique({ where: { id: params.edicionId }, select: { situacion: true } });
-    if (!ed) return { ok: false, mensaje: "La edición no existe." };
-    if (!puedeEditarEdicion(sesion.rol, ed.situacion)) {
-      return { ok: false, mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica." };
-    }
-    const res = await generarBorradorGruposBloque({
-      ...params,
-      actor: { id: sesion.id, usuario: sesion.usuario },
-    });
-    if (!res.ok) return { ok: false, mensaje: res.error };
-    invalidar(TAGS.partidos);
-    return { ok: true, mensaje: `Borrador generado: ${res.seriesCreadas} series (${res.partidosCreados} duelos).` };
-  });
-}
-
-export async function recalcularGruposAfectadosAction(params: {
-  edicionId: number;
-  categoriaId: number;
-  gruposAfectados: GrupoConfiguracionEntrada[];
-  jornadas: number;
-  motivo?: string;
-}) {
-  return accion(ROLES_OPERATIVOS, async (sesion) => {
-    const ed = await db.edicion.findUnique({ where: { id: params.edicionId }, select: { situacion: true } });
-    if (!ed) return { ok: false, mensaje: "La edición no existe." };
-    if (!puedeEditarEdicion(sesion.rol, ed.situacion)) {
-      return { ok: false, mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica." };
-    }
-    const res = await recalcularGruposAfectados({
-      ...params,
-      actor: { id: sesion.id, usuario: sesion.usuario },
-    });
-    if (!res.ok) return { ok: false, mensaje: res.error };
-    invalidar(TAGS.partidos);
-    return { ok: true, mensaje: `Recalculados grupos ${res.gruposAfectados.join(", ")} (${res.seriesCreadas} series).` };
-  });
 }
 
 export async function reasignarCruceBorrador(params: {
@@ -692,68 +702,6 @@ export async function planificarGrillaAction(params: {
         fechaPorBloque.set(creado.id, creado.fecha);
       }
 
-      const partidos = await tx.partido.findMany({
-        where: {
-          edicionId: params.edicionId,
-          esVigente: true,
-          estadoLlave: "OFICIAL",
-          situacion: { not: "ANULADO" },
-        },
-        orderBy: [{ jornada: "asc" }, { ordenEnSerie: "asc" }, { id: "asc" }],
-        select: {
-          id: true,
-          serieId: true,
-          ordenEnSerie: true,
-          jornada: true,
-          localId: true,
-          visitanteId: true,
-        },
-      });
-
-      const mapaSeries = new Map<string, SeriePlanificable>();
-      for (const p of partidos) {
-        const sid = p.serieId ?? `p:${p.id}`;
-        const existente = mapaSeries.get(sid);
-        if (existente) {
-          existente.duelos.push({ id: p.id, ordenEnSerie: p.ordenEnSerie });
-        } else {
-          mapaSeries.set(sid, {
-            serieId: sid,
-            jornada: p.jornada,
-            localId: p.localId,
-            visitanteId: p.visitanteId,
-            duelos: [{ id: p.id, ordenEnSerie: p.ordenEnSerie }],
-          });
-        }
-      }
-
-      const plan = planificarAsignacionSeries(
-        [...mapaSeries.values()],
-        bloquesPlan,
-        params.canchas,
-        [],
-        { horasPorBloque, duracionPartidoMin: params.duracionPartidoMin },
-      );
-
-      for (const a of plan.asignaciones) {
-        const fecha = fechaPorBloque.get(a.bloqueHorarioId) ?? null;
-        const horaBase = horasPorBloque.get(a.bloqueHorarioId) ?? "10:30";
-        const serie = mapaSeries.get(a.serieId);
-        if (!serie) continue;
-        for (const d of serie.duelos) {
-          await tx.partido.update({
-            where: { id: d.id },
-            data: {
-              bloqueHorarioId: a.bloqueHorarioId,
-              cancha: a.cancha,
-              fecha,
-              hora: calcularHorasSerie(horaBase, params.duracionPartidoMin, d.ordenEnSerie),
-              estadoConflicto: null,
-            },
-          });
-        }
-      }
-
       await registrarEventoPartido(tx, {
         edicionId: params.edicionId,
         partidoId: null,
@@ -761,19 +709,17 @@ export async function planificarGrillaAction(params: {
         version: 1,
         usuarioId: sesion.id,
         usuario: sesion.usuario,
-        motivo: params.motivo?.trim() || "Configuración y planificación automática de grilla",
+        motivo: params.motivo?.trim() || "Configuración manual de bloques y canchas",
         valorNuevo: {
           bloques: bloquesPlan.length,
           canchas: params.canchas.length,
-          seriesAsignadas: plan.asignaciones.length,
-          seriesSinAsignar: plan.sinAsignar.length,
         },
       });
 
       return {
         bloquesCreados: bloquesPlan.length,
-        seriesAsignadas: plan.asignaciones.length,
-        seriesSinAsignar: plan.sinAsignar.length,
+        seriesAsignadas: 0,
+        seriesSinAsignar: 0,
       };
     });
 
@@ -800,11 +746,28 @@ export async function asignarBloqueYCanchaAction(params: {
   return accion(ROLES_OPERATIVOS, async (sesion) => {
     const p = await db.partido.findUnique({
       where: { id: params.partidoId },
-      select: { edicion: { select: { situacion: true } } },
+      select: {
+        situacion: true,
+        edicion: { select: { situacion: true, estadoJornadas: true } },
+      },
     });
     if (!p) return { ok: false, mensaje: "El partido no existe." };
+    if (p.edicion.situacion === "FINALIZADA") {
+      return { ok: false, mensaje: "La edición está FINALIZADA: no se pueden modificar horarios ni canchas." };
+    }
     if (!puedeEditarEdicion(sesion.rol, p.edicion.situacion)) {
       return { ok: false, mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica." };
+    }
+    if (p.edicion.estadoJornadas === "PUBLICADAS") {
+      if (sesion.rol !== "ADMIN") {
+        return { ok: false, mensaje: "Las jornadas ya están publicadas: solo el Administrador puede reubicar partidos." };
+      }
+      if (p.situacion !== "PROGRAMADO") {
+        return { ok: false, mensaje: "No se puede reubicar un partido que ya tiene resultado cargado." };
+      }
+      if (!params.motivo?.trim()) {
+        return { ok: false, mensaje: "Indica un motivo obligatorio para reubicar un partido ya publicado." };
+      }
     }
     const res = await asignarBloqueYCancha({
       ...params,
@@ -910,7 +873,7 @@ export async function reabrirLlaveEliminatoriaAction(params: {
 export async function generarSiguienteRondaAction(params: {
   edicionId: number;
   categoriaId: number;
-  rondaOrigen: "CUARTOS" | "SEMIFINAL";
+  rondaOrigen: "SEMIFINAL";
   motivo?: string;
 }) {
   return accion(ROLES_OPERATIVOS, async (sesion) => {

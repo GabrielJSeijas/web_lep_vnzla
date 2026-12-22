@@ -1,17 +1,24 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type * as z from "zod";
-import { COMO_SUPO, INSTAGRAM_JUGADOR, LOGO_VECTORIZADO, MAX_JUGADORES, PREINSCRIPCION_V2, SECTORES } from "@/lib/constantes";
+import { COMO_SUPO, INSTAGRAM_JUGADOR, LOGO_VECTORIZADO, MAX_JUGADORES, SECTORES } from "@/lib/constantes";
 import { WHATSAPP_URL } from "@/lib/contacto";
 import { CALENDARIO_FORMATO, microcopyInscripcion, etiquetaEdicion, type DatosFormato } from "@/lib/formato";
 import { PH } from "@/lib/placeholders";
-import { esquemaPreinscripcion, esquemaPreinscripcionV2 } from "@/lib/schemas";
+import { esquemaPreinscripcionV2 } from "@/lib/schemas";
 import { preinscribir } from "@/server/actions/inscripcion";
 import { Boton } from "../Boton";
 import { AvisoApertura } from "./AvisoApertura";
 import {
-  Aceptacion, Casillas, ErrorServidor, Exito, Honeypot, Lista, MensajeError, tarjetaFormulario, Texto,
+  guardarBorrador,
+  leerBorrador,
+  limpiarBorrador,
+  serializarFormulario,
+  type BorradorInscripcion,
+} from "./borrador-inscripcion";
+import {
+  Aceptacion, ErrorServidor, Exito, Honeypot, Lista, MensajeError, tarjetaFormulario, Texto,
 } from "./campos";
 import { campo, useEnvio } from "./useEnvio";
 
@@ -44,11 +51,70 @@ export function FormInscripcion({
   const parada = paradas.find((p) => String(p.id) === edicionId);
 
   const [errorLogo, setErrorLogo] = useState("");
+  const [borradorRetomado, setBorradorRetomado] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const pendienteRestaurar = useRef<BorradorInscripcion | null>(null);
+
+  useEffect(() => {
+    const b = leerBorrador();
+    if (!b) return;
+    pendienteRestaurar.current = b;
+    setFilas(b.filas);
+    setSiguiente(b.siguiente);
+    if (typeof b.campos.edicionId === "string" && b.campos.edicionId) {
+      setEdicionId(b.campos.edicionId);
+    }
+    setBorradorRetomado(true);
+  }, []);
+
+  useEffect(() => {
+    const b = pendienteRestaurar.current;
+    const form = formRef.current;
+    if (!b || !form) return;
+    const frame = requestAnimationFrame(() => {
+      for (const el of Array.from(form.elements)) {
+        if (
+          !(el instanceof HTMLInputElement) &&
+          !(el instanceof HTMLSelectElement) &&
+          !(el instanceof HTMLTextAreaElement)
+        ) {
+          continue;
+        }
+        if (!el.name || !(el.name in b.campos) || (el instanceof HTMLInputElement && el.type === "file")) {
+          continue;
+        }
+        const val = b.campos[el.name];
+        if (el instanceof HTMLInputElement && el.type === "checkbox") {
+          el.checked = Boolean(val);
+        } else if (typeof val === "string") {
+          el.value = val;
+        }
+      }
+      pendienteRestaurar.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [filas]);
+
+  function guardarAhora(filasActuales = filas, sigActual = siguiente) {
+    const form = formRef.current;
+    if (!form) return;
+    guardarBorrador(serializarFormulario(form, filasActuales, sigActual));
+  }
+
+  function reiniciarBorrador() {
+    limpiarBorrador();
+    pendienteRestaurar.current = null;
+    setBorradorRetomado(false);
+    setFilas([]);
+    setSiguiente(0);
+    setEdicionId(inicial ? String(inicial.id) : "");
+    formRef.current?.reset();
+  }
 
   const { errores, estado, respuesta, onSubmit } = useEnvio(
-    () => (PREINSCRIPCION_V2 ? esquemaPreinscripcionV2() : esquemaPreinscripcion()) as z.ZodType,
+    () => esquemaPreinscripcionV2() as z.ZodType,
     (f) => ({
-      ...(PREINSCRIPCION_V2 ? leerPlanillaNueva(f) : {}),
+      ...leerPlanillaNueva(f),
       empresa: campo(f, "empresa"),
       marca: campo(f, "marca"),
       sector: campo(f, "sector"),
@@ -64,17 +130,13 @@ export function FormInscripcion({
       jugadores: filas
         .map((n) => ({
           nombre: campo(f, `jugador-${n}-nombre`),
+          apellido: campo(f, `jugador-${n}-apellido`),
           cedula: campo(f, `jugador-${n}-cedula`),
-          categoria: PREINSCRIPCION_V2 ? campo(f, "categorias") : campo(f, `jugador-${n}-categoria`),
-          ...(PREINSCRIPCION_V2
-            ? {
-                fechaNacimiento: campo(f, `jugador-${n}-nacimiento`),
-                apellido: campo(f, `jugador-${n}-apellido`),
-                celular: campo(f, `jugador-${n}-celular`),
-                correo: campo(f, `jugador-${n}-correo`),
-                instagram: campo(f, `jugador-${n}-instagram`),
-              }
-            : {}),
+          categoria: campo(f, "categorias"),
+          fechaNacimiento: campo(f, `jugador-${n}-nacimiento`),
+          celular: campo(f, `jugador-${n}-celular`),
+          correo: campo(f, `jugador-${n}-correo`),
+          instagram: campo(f, `jugador-${n}-instagram`),
         }))
         .filter((j) => j.nombre.trim() || j.cedula.trim()),
     }),
@@ -83,18 +145,22 @@ export function FormInscripcion({
 
   /** El logo se revisa aparte: un archivo no viaja en el objeto que valida el esquema. */
   function alEnviar(e: FormEvent<HTMLFormElement>) {
-    if (PREINSCRIPCION_V2) {
-      const archivo = (e.currentTarget.elements.namedItem("logo") as HTMLInputElement | null)?.files?.[0];
-      const problema = revisarLogo(archivo);
-      setErrorLogo(problema);
-      if (problema) {
-        e.preventDefault();
-        requestAnimationFrame(() => document.getElementById("logo")?.focus());
-        return;
-      }
+    const archivo = (e.currentTarget.elements.namedItem("logo") as HTMLInputElement | null)?.files?.[0];
+    const problema = revisarLogo(archivo);
+    setErrorLogo(problema);
+    if (problema) {
+      e.preventDefault();
+      requestAnimationFrame(() => document.getElementById("logo")?.focus());
+      return;
     }
     return onSubmit(e);
   }
+
+  useEffect(() => {
+    if (estado === "listo") {
+      limpiarBorrador();
+    }
+  }, [estado]);
 
   if (estado === "listo") {
     return (
@@ -112,15 +178,30 @@ export function FormInscripcion({
 
   return (
     <div className="flex flex-col gap-6">
-    <form noValidate onSubmit={alEnviar} className={tarjetaFormulario}>
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={alEnviar}
+      onInput={() => guardarAhora()}
+      onChange={() => guardarAhora()}
+      className={tarjetaFormulario}
+    >
+      {borradorRetomado && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-gris p-3 text-sm font-semibold text-texto">
+          <span>Retomaste tu borrador guardado en este navegador.</span>
+          <button type="button" onClick={reiniciarBorrador} className="font-bold text-real underline">
+            Empezar de cero
+          </button>
+        </div>
+      )}
       <Honeypot />
       <div className="grid gap-5 sm:grid-cols-2">
         <Texto etiqueta="Nombre de tu empresa" nombre="empresa" autoComplete="organization" placeholder={PH.empresa} error={errores.empresa} />
         <Texto
-          etiqueta={PREINSCRIPCION_V2 ? "Nombre del equipo" : "Marca con la que van a jugar"}
+          etiqueta="Nombre del equipo"
           nombre="marca"
           placeholder={PH.marca}
-          ayuda={PREINSCRIPCION_V2 ? "Puede ser distinto al de la empresa. Ejemplo: la empresa Regional juega como Cardenal Ultra" : "Si juegan con otra marca, pónganla aquí. Ejemplo: Regional juega como Cardenal Ultra"}
+          ayuda="Puede ser distinto al de la empresa. Ejemplo: la empresa Regional juega como Cardenal Ultra"
           error={errores.marca}
         />
         <Lista etiqueta="Sector" nombre="sector" vacio="Elige el sector de tu empresa" opciones={opciones(SECTORES)} error={errores.sector} />
@@ -144,24 +225,14 @@ export function FormInscripcion({
         </p>
       )}
 
-      {PREINSCRIPCION_V2 ? (
-        <Lista
-          etiqueta="Categoría del equipo"
-          nombre="categorias"
-          vacio="Elige la categoría"
-          opciones={opcionesCategoria}
-          ayuda="Un formulario por categoría. Si inscriben más de un equipo, llenen un formulario por cada uno."
-          error={errores.categorias}
-        />
-      ) : (
-        <Casillas
-          etiqueta="Categorías"
-          nombre="categorias"
-          ayuda="Pueden inscribir de una a cuatro: 7.ª, 6.ª, Suma 11 y Master 45"
-          opciones={opcionesCategoria}
-          error={errores.categorias}
-        />
-      )}
+      <Lista
+        etiqueta="Categoría del equipo"
+        nombre="categorias"
+        vacio="Elige la categoría"
+        opciones={opcionesCategoria}
+        ayuda="Un formulario por categoría. Si inscriben más de un equipo, llenen un formulario por cada uno."
+        error={errores.categorias}
+      />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Texto etiqueta="Tu nombre" nombre="contacto" autoComplete="name" placeholder={PH.tuNombre} error={errores.contacto} />
@@ -170,9 +241,7 @@ export function FormInscripcion({
         <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" placeholder={PH.correo} error={errores.correo} />
       </div>
 
-      {PREINSCRIPCION_V2 && (
-        <PlanillaNueva errores={errores} errorLogo={errorLogo} />
-      )}
+      <PlanillaNueva errores={errores} errorLogo={errorLogo} />
 
       <fieldset>
         <legend className="mb-1.5 text-sm font-bold">Jugadores</legend>
@@ -184,18 +253,13 @@ export function FormInscripcion({
             const e = (c: string) => errores[`jugadores.${i}.${c}`];
             return (
               <li key={n} className="grid gap-3 rounded-lg bg-gris p-4 sm:grid-cols-2">
-                <Texto etiqueta={PREINSCRIPCION_V2 ? "Nombre" : "Nombre y apellido"} nombre={`jugador-${n}-nombre`} placeholder={PREINSCRIPCION_V2 ? PH.nombreJugador : PH.jugadorNombre} error={e("nombre")} />
-                {PREINSCRIPCION_V2 && <Texto etiqueta="Apellido" nombre={`jugador-${n}-apellido`} placeholder={PH.apellidoJugador} error={e("apellido")} />}
+                <Texto etiqueta="Nombre" nombre={`jugador-${n}-nombre`} placeholder={PH.nombreJugador} error={e("nombre")} />
+                <Texto etiqueta="Apellido" nombre={`jugador-${n}-apellido`} placeholder={PH.apellidoJugador} error={e("apellido")} />
                 <Texto etiqueta="Cédula" nombre={`jugador-${n}-cedula`} filtro="cedula" placeholder={PH.cedula} ayuda="Solo números. Si no eres venezolano, escribe E al inicio" error={e("cedula")} />
-                {!PREINSCRIPCION_V2 && <Lista etiqueta="Categoría" nombre={`jugador-${n}-categoria`} vacio="Elige su categoría" opciones={opcionesCategoria} error={e("categoria")} />}
-                {PREINSCRIPCION_V2 && (
-                  <>
-                    <Texto etiqueta="Fecha de nacimiento" nombre={`jugador-${n}-nacimiento`} type="date" autoComplete="off" error={e("fechaNacimiento")} />
-                    <Texto etiqueta="Celular" nombre={`jugador-${n}-celular`} filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={e("celular")} />
-                    <Texto etiqueta="Correo" nombre={`jugador-${n}-correo`} type="email" autoComplete="off" placeholder={PH.correo} error={e("correo")} />
-                    {INSTAGRAM_JUGADOR && <Texto etiqueta="Instagram (opcional)" nombre={`jugador-${n}-instagram`} placeholder={PH.instagram} error={e("instagram")} />}
-                  </>
-                )}
+                <Texto etiqueta="Fecha de nacimiento" nombre={`jugador-${n}-nacimiento`} type="date" autoComplete="off" error={e("fechaNacimiento")} />
+                <Texto etiqueta="Celular" nombre={`jugador-${n}-celular`} filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={e("celular")} />
+                <Texto etiqueta="Correo" nombre={`jugador-${n}-correo`} type="email" autoComplete="off" placeholder={PH.correo} error={e("correo")} />
+                {INSTAGRAM_JUGADOR && <Texto etiqueta="Instagram (opcional)" nombre={`jugador-${n}-instagram`} placeholder={PH.instagram} error={e("instagram")} />}
                 <button type="button" onClick={() => setFilas(filas.filter((x) => x !== n))} className="justify-self-start text-sm font-bold text-real underline sm:col-span-2">
                   Quitar jugador {i + 1}
                 </button>
@@ -203,7 +267,7 @@ export function FormInscripcion({
             );
           })}
         </ol>
-        {PREINSCRIPCION_V2 && filas.length >= MAX_JUGADORES ? (
+        {filas.length >= MAX_JUGADORES ? (
           <p className="mt-3 text-sm font-semibold text-texto">Llegaste al máximo de {MAX_JUGADORES} jugadores por equipo.</p>
         ) : (
           <Boton

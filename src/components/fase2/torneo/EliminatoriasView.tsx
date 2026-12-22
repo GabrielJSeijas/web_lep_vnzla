@@ -57,10 +57,10 @@ export interface EliminatoriasViewProps {
   llaveInicial: string;
 }
 
-const RONDAS_ORDEN: RondaEliminatoria[] = ["CUARTOS", "SEMIFINAL", "FINAL"];
+const RONDAS_ORDEN: RondaEliminatoria[] = ["SEMIFINAL", "TERCER_PUESTO", "FINAL"];
 const REQUERIDOS: Record<RondaEliminatoria, number> = {
-  CUARTOS: 8,
   SEMIFINAL: 4,
+  TERCER_PUESTO: 2,
   FINAL: 2,
 };
 
@@ -123,7 +123,7 @@ export function EliminatoriasView({
   const [versionVista, setVersionVista] = useState<number | null>(null);
   const [panelHistorial, setPanelHistorial] = useState(false);
   const [llaveSelId, setLlaveSelId] = useState<string | null>(llaveInicial || null);
-  const [rondaMovil, setRondaMovil] = useState<RondaEliminatoria>("CUARTOS");
+  const [rondaMovil, setRondaMovil] = useState<RondaEliminatoria>("SEMIFINAL");
 
   const [generando, setGenerando] = useState(false);
   const [abriendoSiguiente, setAbriendoSiguiente] = useState(false);
@@ -484,23 +484,16 @@ export function EliminatoriasView({
     }
   }
 
-  // Detectar si la ronda más alta (CUARTOS o SEMIFINAL) ya está 100% definida (2/3) y falta la siguiente ronda
+  // Detectar si SEMIFINAL ya está 100% definida (2/3) y falta la FINAL
   const siguienteRondaDisponible = useMemo(() => {
     if (infoElim.estado !== "OFICIAL" || viendoArchivada || soloLectura) return null;
     const tieneFinal = seriesVersionVisible.some((s) => s.ronda === "FINAL");
     const tieneSF = seriesVersionVisible.some((s) => s.ronda === "SEMIFINAL");
-    const tieneQF = seriesVersionVisible.some((s) => s.ronda === "CUARTOS");
 
     if (tieneSF && !tieneFinal) {
       const sfs = seriesVersionVisible.filter((s) => s.ronda === "SEMIFINAL");
       if (sfs.length === 2 && sfs.every((s) => resumirSerie(s).ganadorSerieId !== null)) {
         return { origen: "SEMIFINAL" as const, destinoLabel: "Final" };
-      }
-    }
-    if (tieneQF && !tieneSF) {
-      const qfs = seriesVersionVisible.filter((s) => s.ronda === "CUARTOS");
-      if (qfs.length === 4 && qfs.every((s) => resumirSerie(s).ganadorSerieId !== null)) {
-        return { origen: "CUARTOS" as const, destinoLabel: "Semifinal" };
       }
     }
     return null;
@@ -1186,7 +1179,7 @@ export function EliminatoriasView({
               {rondasPresentes.map((r, rIdx) => {
                 const nodos = seriesVersionVisible.filter((s) => s.ronda === r);
                 const esUltima = rIdx === rondasPresentes.length - 1;
-                const gapY = r === "CUARTOS" ? "gap-5" : r === "SEMIFINAL" ? "gap-24" : "gap-6";
+                const gapY = r === "SEMIFINAL" ? "gap-24" : "gap-6";
 
                 return (
                   <div key={r} className="flex items-center">

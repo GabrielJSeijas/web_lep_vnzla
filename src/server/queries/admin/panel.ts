@@ -126,7 +126,6 @@ export const listarPatrocinantes = () =>
     orderBy: [{ nivel: "asc" }, { orden: "asc" }],
     include: {
       empresa: { select: { id: true, nombre: true, marca: true, logoUrl: true } },
-      ediciones: { select: { edicionId: true } },
     },
   });
 

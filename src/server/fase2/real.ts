@@ -25,7 +25,6 @@ import {
 } from "../services/eliminatorias";
 import { registrarEventoPartido } from "../services/eventos";
 import {
-  generarBorradorGrupos,
   publicarGrupos,
   reasignarCruceBorradorMismaJornada,
 } from "../services/grupos";
@@ -197,8 +196,12 @@ export const consultasReal: ConsultasFase2 = {
       hora: p.hora,
       cancha: p.cancha,
       situacion: p.situacion,
-      local: { id: p.local.id, nombre: nombreEquipo(p.local) ?? `Equipo ${p.local.id}` },
-      visitante: { id: p.visitante.id, nombre: nombreEquipo(p.visitante) ?? `Equipo ${p.visitante.id}` },
+      local: p.local
+        ? { id: p.local.id, nombre: nombreEquipo(p.local) ?? `Equipo ${p.local.id}` }
+        : { id: 0, nombre: "Por definir" },
+      visitante: p.visitante
+        ? { id: p.visitante.id, nombre: nombreEquipo(p.visitante) ?? `Equipo ${p.visitante.id}` }
+        : { id: 0, nombre: "Por definir" },
       ganadorId: p.ganadorId,
       sets: p.sets.map((s) => ({ local: s.juegosLocal, visitante: s.juegosVisitante })),
       jugadoresLocalIds: p.alineacion.filter((a) => a.lado === "LOCAL").map((a) => a.jugadorId),
@@ -262,26 +265,6 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
   const actor = { id: sesion.id, usuario: sesion.usuario };
 
   return {
-    async generarBorradorGrupos({ edicionId, categoriaId, jornadas }) {
-      const equipos = await db.equipo.findMany({
-        where: { edicionId, categoriaId, situacion: "APROBADO" },
-        select: { id: true },
-        orderBy: { id: "asc" },
-      });
-      if (equipos.length < 2) {
-        return { ok: false, mensaje: "Necesitas al menos 2 equipos aprobados en la categoría." };
-      }
-      const res = await generarBorradorGrupos({
-        edicionId,
-        categoriaId,
-        equipoIds: equipos.map((e) => e.id),
-        jornadas,
-      });
-      if (res.creados === 0) return { ok: false, mensaje: "No se generaron cruces." };
-      invalidar(TAGS.partidos);
-      return { ok: true, mensaje: `Se generaron ${res.creados} cruces en borrador.` };
-    },
-
     async publicarGrupos({ edicionId, categoriaId }) {
       const res = await publicarGrupos({ edicionId, categoriaId, actor });
       if (!res.ok) return { ok: false, mensaje: res.error };
@@ -437,14 +420,16 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
       ]);
       const tabla = computeStandings(
         equipos.map((e) => ({ id: e.id, nombre: nombreEquipo(e) ?? `Equipo ${e.id}` })),
-        partidos.map((p) => ({
-          localId: p.localId,
-          visitanteId: p.visitanteId,
-          jornada: p.jornada,
-          situacion: p.situacion,
-          ganadorId: p.ganadorId,
-          sets: p.sets.map((s) => ({ juegosLocal: s.juegosLocal, juegosVisitante: s.juegosVisitante })),
-        })),
+        partidos
+          .filter((p): p is typeof p & { localId: number; visitanteId: number } => p.localId !== null && p.visitanteId !== null)
+          .map((p) => ({
+            localId: p.localId,
+            visitanteId: p.visitanteId,
+            jornada: p.jornada,
+            situacion: p.situacion,
+            ganadorId: p.ganadorId,
+            sets: p.sets.map((s) => ({ juegosLocal: s.juegosLocal, juegosVisitante: s.juegosVisitante })),
+          })),
       );
       const res = await generarBorradorEliminatoria({
         edicionId,

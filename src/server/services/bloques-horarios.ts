@@ -160,88 +160,6 @@ export type AsignacionSeriePlanificada = {
 };
 
 /**
- * Planifica series completas de 3 duelos sobre bloques horarios y canchas,
- * garantizando que D1/D2/D3 compartan `(bloqueHorarioId, cancha)` con horas escalonadas.
- */
-export function planificarAsignacionSeries(
-  series: SeriePlanificable[],
-  bloques: BloquePlanificable[],
-  canchas: string[],
-  ocupacionesIniciales: OcupacionPartido[] = [],
-  meta?: { horasPorBloque?: Map<number, string>; duracionPartidoMin?: number },
-): { asignaciones: AsignacionSeriePlanificada[]; sinAsignar: string[] } {
-  const ocupaciones: OcupacionPartido[] = [...ocupacionesIniciales];
-  const asignaciones: AsignacionSeriePlanificada[] = [];
-  const sinAsignar: string[] = [];
-  const duracion = meta?.duracionPartidoMin ?? 70;
-
-  const bloquesOrdenados = [...bloques].sort(
-    (a, b) => a.jornada - b.jornada || a.orden - b.orden || a.id - b.id,
-  );
-  const seriesOrdenadas = [...series].sort(
-    (a, b) => a.jornada - b.jornada || a.serieId.localeCompare(b.serieId),
-  );
-
-  for (const s of seriesOrdenadas) {
-    let asignada = false;
-    const candidatos = bloquesOrdenados.filter((b) => b.jornada === s.jornada);
-    const idRep = s.duelos[0]?.id ?? -1;
-
-    for (const bloque of candidatos) {
-      // Cuenta series distintas ya ubicadas en el bloque (si no hay serieId, cuenta partidos).
-      const clavesUsadas = new Set(
-        ocupaciones
-          .filter((o) => o.esVigente && o.bloqueHorarioId === bloque.id)
-          .map((o) => o.serieId ?? `p:${o.id}`),
-      );
-      if (clavesUsadas.size >= bloque.partidosPorBloque) continue;
-
-      for (const cancha of canchas) {
-        const conflicto = detectarConflictoSerie(
-          { id: idRep, serieId: s.serieId, localId: s.localId, visitanteId: s.visitanteId },
-          bloque.id,
-          cancha,
-          ocupaciones,
-        );
-        if (!conflicto) {
-          const horaBase = meta?.horasPorBloque?.get(bloque.id) ?? "10:30";
-          const duelosAsignados = [...s.duelos]
-            .sort((a, b) => a.ordenEnSerie - b.ordenEnSerie)
-            .map((d) => ({
-              partidoId: d.id,
-              hora: calcularHorasSerie(horaBase, duracion, d.ordenEnSerie),
-            }));
-          asignaciones.push({
-            serieId: s.serieId,
-            bloqueHorarioId: bloque.id,
-            cancha,
-            duelos: duelosAsignados,
-          });
-          for (const d of s.duelos) {
-            ocupaciones.push({
-              id: d.id,
-              serieId: s.serieId,
-              bloqueHorarioId: bloque.id,
-              cancha,
-              localId: s.localId,
-              visitanteId: s.visitanteId,
-              esVigente: true,
-            });
-          }
-          asignada = true;
-          break;
-        }
-      }
-      if (asignada) break;
-    }
-
-    if (!asignada) sinAsignar.push(s.serieId);
-  }
-
-  return { asignaciones, sinAsignar };
-}
-
-/**
  * Asigna o desasigna una serie completa (o un partido suelto si `serieId` es null)
  * a un bloque horario y cancha dentro de una transacción atómica:
  * - Desasignación: `bloqueHorarioId: null, cancha: null` limpia ubicación y `estadoConflicto`.
@@ -377,7 +295,18 @@ export async function asignarBloqueYCancha(params: {
       },
     });
 
-    const conflicto = detectarConflictoSerie(partido, bloque.id, canchaLimpia, otros);
+    const otrosCompletos = otros.filter(
+      (o): o is typeof o & { localId: number; visitanteId: number } => o.localId !== null && o.visitanteId !== null,
+    );
+    const conflicto =
+      partido.localId !== null && partido.visitanteId !== null
+        ? detectarConflictoSerie(
+            { ...partido, localId: partido.localId, visitanteId: partido.visitanteId },
+            bloque.id,
+            canchaLimpia,
+            otrosCompletos,
+          )
+        : null;
     const motivoLimpio = params.motivo?.trim() ?? "";
 
     let estadoConflictoNuevo: "CONFLICTO_PENDIENTE" | "EXCEPCION_CONFIRMADA" | null = null;

@@ -27,9 +27,6 @@ async function ejecutar(f: (acciones: AccionesFase2) => Promise<Resultado>): Pro
 
 type Entrada<K extends keyof AccionesFase2> = Parameters<AccionesFase2[K]>[0];
 
-export async function generarBorradorGrupos(e: Entrada<"generarBorradorGrupos">) {
-  return ejecutar((a) => a.generarBorradorGrupos(e));
-}
 export async function publicarGrupos(e: Entrada<"publicarGrupos">) {
   return ejecutar((a) => a.publicarGrupos(e));
 }

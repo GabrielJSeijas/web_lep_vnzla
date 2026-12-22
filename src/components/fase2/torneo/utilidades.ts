@@ -937,7 +937,6 @@ export function extraerPartidosDeSeries(series: SerieTorneo[]): PartidoParaTabla
  * Evita preseleccionar una ronda deshabilitada en 5D Estado A.
  */
 export function mayorRondaElegible(numEquipos: number): RondaEliminatoria {
-  if (numEquipos >= 8) return "CUARTOS";
   if (numEquipos >= 4) return "SEMIFINAL";
   return "FINAL";
 }
@@ -976,7 +975,7 @@ export function sugerirCrucesEliminatoria(params: {
   rankingGeneral: FilaTablaExplicada[];
 }): { ok: true; cruces: CruceEliminatoriaSugerido[]; esCruzado: boolean } | { ok: false; error: string } {
   const { ronda, tablasPorGrupo, rankingGeneral } = params;
-  const requeridos = ronda === "CUARTOS" ? 8 : ronda === "SEMIFINAL" ? 4 : 2;
+  const requeridos = ronda === "SEMIFINAL" ? 4 : 2;
   const nombresGrupos = Object.keys(tablasPorGrupo).sort();
 
   const wrap = (f: FilaTablaExplicada, seedLabel: string) => ({
@@ -1018,35 +1017,6 @@ export function sugerirCrucesEliminatoria(params: {
             etiqueta: "SF2",
             local: wrap(gB[0], `1.º ${nombresGrupos[1]}`),
             visitante: wrap(gA[1], `2.º ${nombresGrupos[0]}`),
-          },
-        ],
-      };
-    }
-
-    if (ronda === "CUARTOS" && nombresGrupos.length === 2 && gA.length >= 4 && gB.length >= 4) {
-      return {
-        ok: true,
-        esCruzado: true,
-        cruces: [
-          {
-            etiqueta: "QF1",
-            local: wrap(gA[0], `1.º ${nombresGrupos[0]}`),
-            visitante: wrap(gB[3], `4.º ${nombresGrupos[1]}`),
-          },
-          {
-            etiqueta: "QF2",
-            local: wrap(gB[1], `2.º ${nombresGrupos[1]}`),
-            visitante: wrap(gA[2], `3.º ${nombresGrupos[0]}`),
-          },
-          {
-            etiqueta: "QF3",
-            local: wrap(gB[0], `1.º ${nombresGrupos[1]}`),
-            visitante: wrap(gA[3], `4.º ${nombresGrupos[0]}`),
-          },
-          {
-            etiqueta: "QF4",
-            local: wrap(gA[1], `2.º ${nombresGrupos[0]}`),
-            visitante: wrap(gB[2], `3.º ${nombresGrupos[1]}`),
           },
         ],
       };

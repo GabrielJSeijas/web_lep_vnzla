@@ -81,7 +81,6 @@ export const esquemaPatrocinante = z.object({
   nivel: z.enum(["CIRCUITO", "REGIONAL", "ALIADO"], { error: "Elige el nivel" }),
   logoUrl: opcional(300),
   orden: entero("Falta el orden", 0),
-  ediciones: z.array(z.coerce.number().int().positive()),
 });
 
 export const esquemaCifra = z.object({

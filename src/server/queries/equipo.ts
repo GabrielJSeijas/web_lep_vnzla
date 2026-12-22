@@ -81,7 +81,11 @@ export async function getCalendarioDeMiEdicion(mi: MiEquipo, categoriaId?: numbe
     orderBy: [{ jornada: "asc" }, { fecha: "asc" }, { hora: "asc" }, { id: "asc" }],
     select: partidoSelect,
   });
-  return partidos.map((p) => ({ ...p, nombreLocal: nombreEquipo(p.local), nombreVisitante: nombreEquipo(p.visitante) }));
+  return partidos.map((p) => ({
+    ...p,
+    nombreLocal: p.local ? nombreEquipo(p.local) : "Por definir",
+    nombreVisitante: p.visitante ? nombreEquipo(p.visitante) : "Por definir",
+  }));
 }
 export type PartidoEquipo = Awaited<ReturnType<typeof getCalendarioDeMiEdicion>>[number];
 

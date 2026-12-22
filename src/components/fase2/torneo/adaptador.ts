@@ -8,7 +8,6 @@ import {
   descartarBorrador,
   descartarGruposBloqueAction,
   generarBorradorEliminatoriaAction,
-  generarBorradorGruposBloqueAction,
   generarSiguienteRondaAction,
   guardarMarcador,
   planificarGrillaAction,
@@ -16,7 +15,6 @@ import {
   publicarGruposBloqueAction,
   reabrirLlaveEliminatoriaAction,
   reasignarCruceBorradorMismaJornadaAction,
-  recalcularGruposAfectadosAction,
   registrarJugadorExpressAction,
   restaurarVersionLlaveAction,
 } from "@/server/actions/admin/fase2";
@@ -177,7 +175,7 @@ export function construirSeriesDesdeTablero(params: {
     const ref = ordenados[0];
     const rondaKey = ref.ronda ?? "FINAL";
     contadoresRonda[rondaKey] = (contadoresRonda[rondaKey] ?? 0) + 1;
-    const pref = ref.ronda === "CUARTOS" ? "QF" : ref.ronda === "SEMIFINAL" ? "SF" : "FINAL";
+    const pref = ref.ronda === "SEMIFINAL" ? "SF" : ref.ronda === "TERCER_PUESTO" ? "3P" : "FINAL";
     const etiquetaLlave = pref === "FINAL" ? "FINAL" : `${pref}${contadoresRonda[rondaKey]}`;
     const bloque = ref.bloqueHorarioId !== null ? bloquesMap.get(ref.bloqueHorarioId) : undefined;
     const horaInicio = bloque?.horaInicio ?? ref.hora;
@@ -217,55 +215,6 @@ export function construirSeriesDesdeTablero(params: {
 }
 
 // ───────────────────── Acciones reales contra PostgreSQL ─────────────────────
-
-export async function ejecutarGenerarGruposBloque(params: {
-  edicionId: number;
-  configuraciones: ConfigGrupoCategoria[];
-  equiposPorCategoria: Record<number, { id: number; nombre: string }[]>;
-  usuario: string;
-}): Promise<Resultado> {
-  const categorias = params.configuraciones
-    .filter((c) => c.incluir && c.equiposAprobados >= 2)
-    .map((cfg) => {
-      const eqs = params.equiposPorCategoria[cfg.categoriaId] ?? [];
-      const grupos = repartirEquiposEnGrupos(
-        eqs.map((e) => e.id),
-        cfg.numGrupos,
-      ).map((g) => ({
-        grupo: g.letra,
-        equipoIds: g.equipoIds,
-      }));
-      return {
-        categoriaId: cfg.categoriaId,
-        jornadas: cfg.jornadas,
-        grupos,
-      };
-    });
-
-  return generarBorradorGruposBloqueAction({
-    edicionId: params.edicionId,
-    categorias,
-  });
-}
-
-export async function ejecutarRecalcularGruposAfectados(params: {
-  edicionId: number;
-  categoriaId: number;
-  gruposAfectados: GrupoBorrador[];
-  jornadas: number;
-  motivo?: string;
-}): Promise<Resultado> {
-  return recalcularGruposAfectadosAction({
-    edicionId: params.edicionId,
-    categoriaId: params.categoriaId,
-    gruposAfectados: params.gruposAfectados.map((g) => ({
-      grupo: g.letra,
-      equipoIds: g.equipoIds,
-    })),
-    jornadas: params.jornadas,
-    motivo: params.motivo,
-  });
-}
 
 export async function ejecutarReasignarCruceBorrador(params: {
   partidoId: number;
@@ -513,7 +462,7 @@ export async function ejecutarDescartarEliminatoria(params: {
 export async function ejecutarGenerarSiguienteRonda(params: {
   edicionId: number;
   categoriaId: number;
-  rondaOrigen: "CUARTOS" | "SEMIFINAL";
+  rondaOrigen: "SEMIFINAL";
   motivo?: string;
 }): Promise<Resultado> {
   return generarSiguienteRondaAction(params);

@@ -45,9 +45,16 @@ export async function edicionesPrevias(): Promise<EdicionPrevia[]> {
       podio,
     };
   });
-  // Las dos de Caracas ya conocidas se muestran mientras Caracas no tenga ediciones finalizadas cargadas.
+  // Las 3 ediciones previas (1 de 2025 y 2 de 2026) se muestran mientras Caracas no tenga finalizadas cargadas en BD.
   const conocidas: EdicionPrevia[] = cargadas.some((e) => e.estadoSlug === "caracas")
     ? []
-    : EDICIONES_ANTERIORES.map((e, i) => ({ clave: `anterior-${i}`, titulo: e.titulo, estadoSlug: "caracas", fechas: null, ganador: null, podio: [] }));
+    : EDICIONES_ANTERIORES.map((e, i) => ({
+        clave: `anterior-${i}`,
+        titulo: e.titulo,
+        estadoSlug: e.estadoSlug,
+        fechas: e.fechas,
+        ganador: resumenCampeones(e.podio) || null,
+        podio: e.podio,
+      }));
   return [...cargadas, ...conocidas];
 }

@@ -23,7 +23,7 @@ export const VALIDACIONES = {
   // La casilla «Es una final» llega como "on"; el servidor la convierte igual.
   partido: { esquema: esquemaPartido, extra: (fd: FormData) => ({ esFinal: fd.get("esFinal") === "on" }) },
   cifra: { esquema: esquemaCifra },
-  patrocinante: { esquema: esquemaPatrocinante, listas: ["ediciones"] },
+  patrocinante: { esquema: esquemaPatrocinante },
   usuario: { esquema: esquemaUsuario },
   // Crear el usuario de un equipo: el rol lo fija el servidor.
   usuarioEquipo: { esquema: esquemaUsuario, extra: () => ({ rol: "EQUIPO" }) },

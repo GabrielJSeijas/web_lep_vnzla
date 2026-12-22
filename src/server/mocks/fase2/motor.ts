@@ -9,7 +9,6 @@ import { nombreEquipo } from "@/lib/formato";
 import { db } from "../../db";
 import type { Sesion } from "../../auth/guardas";
 import { calcularTablas } from "../../queries/tablas";
-import { generarCruces } from "../../services/cruces";
 import { validarMarcador } from "../../services/marcador";
 
 /**
@@ -115,11 +114,11 @@ function ticket(a: Almacen, s: Sesion, t: { edicionId: number; partidoId?: numbe
 }
 
 const RONDAS: Record<RondaEliminatoria, { equipos: number; siguiente: RondaEliminatoria | null }> = {
-  CUARTOS: { equipos: 8, siguiente: "SEMIFINAL" },
   SEMIFINAL: { equipos: 4, siguiente: "FINAL" },
+  TERCER_PUESTO: { equipos: 2, siguiente: null },
   FINAL: { equipos: 2, siguiente: null },
 };
-const ORDEN_RONDAS: RondaEliminatoria[] = ["CUARTOS", "SEMIFINAL", "FINAL"];
+const ORDEN_RONDAS: RondaEliminatoria[] = ["SEMIFINAL", "TERCER_PUESTO", "FINAL"];
 
 /** Cruces por ranking: 1.º contra el último, etc. (1-8, 4-5, 2-7, 3-6 para que 1 y 2 se junten en la final). */
 function emparejar(n: number): [number, number][] {
@@ -128,7 +127,7 @@ function emparejar(n: number): [number, number][] {
   return [[0, 7], [3, 4], [1, 6], [2, 5]];
 }
 
-/** El hijo de una fila en la llave se deduce de su clave: CUARTOS-i → SEMIFINAL-⌊i/2⌋ → FINAL-0. */
+/** El hijo de una fila en la llave se deduce de su clave: SEMIFINAL-⌊i/2⌋ → FINAL-0. */
 function claveHijo(f: Fila): { clave: string; slot: "LOCAL" | "VISITANTE" } | null {
   if (f.fase !== "ELIMINATORIA" || !f.ronda) return null;
   const sig = RONDAS[f.ronda].siguiente;
@@ -161,30 +160,6 @@ const maxVersion = (a: Almacen, edicionId: number, categoriaId: number) =>
 
 export function accionesMock(s: Sesion): AccionesFase2 {
   return {
-    async generarBorradorGrupos({ edicionId, categoriaId, jornadas }) {
-      const a = await almacen();
-      const bloqueo = await puedeOperar(a, s, edicionId);
-      if (bloqueo) return bloqueo;
-      if (!Number.isInteger(jornadas) || jornadas < 1) return fallo("Revisa las jornadas.", { jornadas: "Escribe cuántas jornadas se juegan (1 o más)" });
-      if (vigentes(a, edicionId, categoriaId, "GRUPOS").length) {
-        return fallo("Ya hay cruces de grupos. Descarta el borrador antes de generar otro.");
-      }
-      const equipos = await equiposDe(edicionId, categoriaId);
-      if (equipos.length < 2) return fallo("Hacen falta al menos dos equipos aprobados en la categoría.");
-      const nombres = new Map(equipos.map((e) => [e.id, e.nombre]));
-      // Aproximación: todos contra todos recortado a J jornadas. El algoritmo híbrido es del backend.
-      const cruces = generarCruces(equipos.map((e) => e.id)).filter((c) => c.jornada <= jornadas);
-      for (const c of cruces) {
-        a.filas.push(nuevaFila(a, {
-          edicionId, categoriaId, fase: "GRUPOS", ronda: null, jornada: c.jornada, versionLlave: 1,
-          estadoLlave: "BORRADOR", esVigente: true, clave: `G-${a.siguienteId}`,
-          local: { id: c.localId, nombre: nombres.get(c.localId)! }, visitante: { id: c.visitanteId, nombre: nombres.get(c.visitanteId)! },
-        }));
-      }
-      ticket(a, s, { edicionId, tipo: "CREACION_CRUCE", motivo: "Generación del borrador de grupos", despues: { estadoLlave: "BORRADOR", cruces: cruces.length, jornadas } });
-      return ok(`Borrador creado con ${cruces.length} cruces. Revísalo y publícalo cuando esté listo.`);
-    },
-
     async publicarGrupos({ edicionId, categoriaId }) {
       const a = await almacen();
       const bloqueo = await puedeOperar(a, s, edicionId);
@@ -328,7 +303,7 @@ export function accionesMock(s: Sesion): AccionesFase2 {
       const { equipos: n } = RONDAS[ronda] ?? {};
       if (!n) return fallo("Elige la ronda.", { ronda: "Elige la ronda" });
       const equipos = await equiposDe(edicionId, categoriaId);
-      if (equipos.length < n) return fallo(`Para empezar en ${ronda === "CUARTOS" ? "cuartos" : ronda === "SEMIFINAL" ? "semifinales" : "la final"} hacen falta ${n} equipos aprobados.`, { ronda: `Hacen falta ${n} equipos` });
+      if (equipos.length < n) return fallo(`Para empezar en ${ronda === "SEMIFINAL" ? "semifinales" : ronda === "TERCER_PUESTO" ? "3.º y 4.º" : "la final"} hacen falta ${n} equipos aprobados.`, { ronda: `Hacen falta ${n} equipos` });
       // Ranking sugerido: la tabla actual. Si todavía no hay partidos, el orden de la lista.
       const tabla = (await calcularTablas(edicionId)).find((t) => t.categoriaId === categoriaId)?.filas.map((fl) => fl.equipoId) ?? [];
       const orden = [...equipos].sort((x, y) => {
