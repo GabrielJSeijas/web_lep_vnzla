@@ -1,4 +1,4 @@
-import type { Rol, SituacionEdicion } from "@prisma/client";
+import type { Rol, RondaEliminatoria, SituacionEdicion } from "@prisma/client";
 
 export type FaseOperativaEdicion = "PRE_TORNEO" | "EN_JUEGO" | "FINALIZADO";
 
@@ -38,6 +38,21 @@ export function puedeEditarEdicion(rol: Rol, situacion: SituacionEdicion): boole
   if (rol === "ADMIN") return true;
   if (rol === "MESA_TECNICA") return situacion !== "FINALIZADA";
   return false;
+}
+
+const RONDAS_EDITABLES_FINALIZADA = new Set<RondaEliminatoria>(["SEMIFINAL", "TERCER_PUESTO", "FINAL"]);
+
+/**
+ * Regla E6: en una edición `FINALIZADA`, solo el `ADMIN` puede corregir resultados
+ * y únicamente de `SEMIFINAL`, `TERCER_PUESTO` o `FINAL`.
+ */
+export function puedeEditarResultadoEnEdicion(
+  rol: Rol,
+  situacion: SituacionEdicion,
+  ronda: RondaEliminatoria | null,
+): boolean {
+  if (situacion !== "FINALIZADA") return rol === "ADMIN" || rol === "MESA_TECNICA";
+  return rol === "ADMIN" && ronda !== null && RONDAS_EDITABLES_FINALIZADA.has(ronda);
 }
 
 /**

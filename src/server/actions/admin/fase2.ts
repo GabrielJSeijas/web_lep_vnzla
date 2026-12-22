@@ -8,7 +8,8 @@ import {
   asignarBloqueYCancha,
   calcularHorasSerie,
 } from "../../services/bloques-horarios";
-import { puedeEditarEdicion, puedeTransicionarFaseEdicion } from "../../services/ediciones-fase";
+import { puedeEditarEdicion, puedeEditarResultadoEnEdicion, puedeTransicionarFaseEdicion } from "../../services/ediciones-fase";
+import { cerrarEdicionAtomico } from "../../adapters/fase3/cierre";
 import {
   archivarBorradorEliminatoria,
   evaluarEdicionResultadoDAG,
@@ -50,6 +51,17 @@ export async function cambiarFaseEdicion(params: {
 
     const permitida = puedeTransicionarFaseEdicion(sesion.rol, edicion.situacion, params.hacia);
     if (!permitida.ok) return { ok: false, mensaje: permitida.error };
+
+    if (params.hacia === "FINALIZADA") {
+      const cierre = await cerrarEdicionAtomico({
+        edicionId: edicion.id,
+        actor: sesion,
+        motivo: params.motivo,
+      });
+      if (!cierre.ok) return { ok: false, mensaje: cierre.error };
+      invalidar(TAGS.ediciones, TAGS.partidos, TAGS.tabla(edicion.id), TAGS.portada);
+      return { ok: true, mensaje: "Edición finalizada con éxito." };
+    }
 
     await db.$transaction(async (tx) => {
       await tx.edicion.update({
@@ -118,10 +130,20 @@ export async function guardarMarcador(params: {
       };
     }
 
-    if (!puedeEditarEdicion(sesion.rol, partido.edicion.situacion)) {
+    if (!puedeEditarResultadoEnEdicion(sesion.rol, partido.edicion.situacion, partido.ronda)) {
       return {
         ok: false,
-        mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica.",
+        mensaje:
+          partido.edicion.situacion === "FINALIZADA"
+            ? "La edición está FINALIZADA: solo el Administrador puede corregir resultados de semifinales, 3.º y 4.º o final."
+            : "No tienes permisos para editar resultados.",
+      };
+    }
+
+    if (partido.edicion.situacion === "FINALIZADA" && !params.motivo?.trim()) {
+      return {
+        ok: false,
+        mensaje: "Indica un motivo obligatorio para corregir un resultado en una edición finalizada.",
       };
     }
 
@@ -688,6 +710,9 @@ export async function asignarBloqueYCanchaAction(params: {
       },
     });
     if (!p) return { ok: false, mensaje: "El partido no existe." };
+    if (p.edicion.situacion === "FINALIZADA") {
+      return { ok: false, mensaje: "La edición está FINALIZADA: no se pueden modificar horarios ni canchas." };
+    }
     if (!puedeEditarEdicion(sesion.rol, p.edicion.situacion)) {
       return { ok: false, mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica." };
     }
