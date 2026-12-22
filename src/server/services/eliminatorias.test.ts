@@ -136,7 +136,7 @@ describe("RF-07 · Reglas puras del DAG de eliminatorias", () => {
     ]);
   });
 
-  it("sugiere cruces cruzados A/B en CUARTOS y FINAL, y fallback a ranking con 1 grupo", () => {
+  it("sugiere cruces en FINAL y fallback a ranking con 1 grupo", () => {
     const final2 = sugerirLlavesPorGrupos(
       [
         { grupo: "A", equipoIds: [11, 12] },
@@ -145,23 +145,6 @@ describe("RF-07 · Reglas puras del DAG de eliminatorias", () => {
       "FINAL",
     );
     expect(final2).toEqual({ ok: true, llaves: [{ orden: 1, localId: 11, visitanteId: 21 }] });
-
-    const cuartos2 = sugerirLlavesPorGrupos(
-      [
-        { grupo: "A", equipoIds: [1, 2, 3, 4] },
-        { grupo: "B", equipoIds: [5, 6, 7, 8] },
-      ],
-      "CUARTOS",
-    );
-    expect(cuartos2).toEqual({
-      ok: true,
-      llaves: [
-        { orden: 1, localId: 1, visitanteId: 8 },
-        { orden: 2, localId: 6, visitanteId: 3 },
-        { orden: 3, localId: 5, visitanteId: 4 },
-        { orden: 4, localId: 2, visitanteId: 7 },
-      ],
-    });
 
     const unGrupo = sugerirLlavesPorGrupos([{ grupo: "A", equipoIds: [10, 20, 30, 40] }], "SEMIFINAL");
     expect(unGrupo).toEqual({

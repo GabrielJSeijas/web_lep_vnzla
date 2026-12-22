@@ -25,7 +25,7 @@ export type TipoEventoPartido = (typeof TIPOS_EVENTO)[number];
 
 export type EstadoLlave = "BORRADOR" | "OFICIAL" | "ARCHIVADA";
 export type FasePartido = "GRUPOS" | "ELIMINATORIA";
-export type RondaEliminatoria = "CUARTOS" | "SEMIFINAL" | "TERCER_PUESTO" | "FINAL";
+export type RondaEliminatoria = "SEMIFINAL" | "TERCER_PUESTO" | "FINAL";
 export type SlotSiguiente = "LOCAL" | "VISITANTE";
 
 /** Json de Prisma tal como llega a la interfaz. */

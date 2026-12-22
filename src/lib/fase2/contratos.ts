@@ -21,7 +21,6 @@ import type {
  */
 export const CLAVE_CONFLICTO = "conflicto";
 
-export type EntradaGenerarGrupos = { edicionId: number; categoriaId: number; jornadas: number };
 export type EntradaCategoria = { edicionId: number; categoriaId: number };
 /** Propuesta: mover un equipo dentro de un borrador antes de publicar (DEC-01, DEC-04). */
 export type EntradaReasignarCruce = { partidoId: number; lado: "LOCAL" | "VISITANTE"; equipoId: number };
@@ -48,7 +47,6 @@ export type EntradaRestaurarVersion = EntradaCategoria & { version: number; moti
 export type EntradaCambiarFase = { edicionId: number; nueva: SituacionEdicion; motivo: string };
 
 export type AccionesFase2 = {
-  generarBorradorGrupos: (e: EntradaGenerarGrupos) => Promise<Resultado>;
   publicarGrupos: (e: EntradaCategoria) => Promise<Resultado>;
   reasignarCruceBorrador: (e: EntradaReasignarCruce) => Promise<Resultado>;
   descartarBorrador: (e: EntradaDescartarBorrador) => Promise<Resultado>;

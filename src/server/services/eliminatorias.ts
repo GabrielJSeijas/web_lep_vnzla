@@ -50,12 +50,11 @@ const EQUIPOS_POR_RONDA: Record<RondaEliminatoria, number> = {
   FINAL: 2,
   TERCER_PUESTO: 2,
   SEMIFINAL: 4,
-  CUARTOS: 8,
 };
 
 /**
  * Sugiere los cruces de una ronda eliminatoria a partir del ranking vigente
- * (ej. SEMIFINAL: 1º vs 4º, 2º vs 3º; CUARTOS: 1º vs 8º, 4º vs 5º, 2º vs 7º, 3º vs 6º).
+ * (ej. SEMIFINAL: 1º vs 4º, 2º vs 3º).
  */
 export function sugerirLlavesPorRanking(
   rankingEquipoIds: number[],
@@ -71,26 +70,14 @@ export function sugerirLlavesPorRanking(
   }
 
   const r = unicos.slice(0, requeridos);
-  if (ronda === "FINAL") {
+  if (ronda === "FINAL" || ronda === "TERCER_PUESTO") {
     return { ok: true, llaves: [{ orden: 1, localId: r[0], visitanteId: r[1] }] };
   }
-  if (ronda === "SEMIFINAL") {
-    return {
-      ok: true,
-      llaves: [
-        { orden: 1, localId: r[0], visitanteId: r[3] },
-        { orden: 2, localId: r[1], visitanteId: r[2] },
-      ],
-    };
-  }
-  // CUARTOS
   return {
     ok: true,
     llaves: [
-      { orden: 1, localId: r[0], visitanteId: r[7] },
-      { orden: 2, localId: r[3], visitanteId: r[4] },
-      { orden: 3, localId: r[1], visitanteId: r[6] },
-      { orden: 4, localId: r[2], visitanteId: r[5] },
+      { orden: 1, localId: r[0], visitanteId: r[3] },
+      { orden: 2, localId: r[1], visitanteId: r[2] },
     ],
   };
 }
@@ -144,30 +131,6 @@ export function sugerirLlavesPorGrupos(
     return sugerirLlavesPorRanking(ordenados.flatMap((g) => g.equipoIds), ronda);
   }
 
-  // CUARTOS
-  if (ordenados.length >= 4 && ordenados.slice(0, 4).every((g) => g.equipoIds.length >= 2)) {
-    const [gA, gB, gC, gD] = ordenados.slice(0, 4).map((g) => g.equipoIds);
-    return {
-      ok: true,
-      llaves: [
-        { orden: 1, localId: gA[0], visitanteId: gD[1] },
-        { orden: 2, localId: gC[0], visitanteId: gB[1] },
-        { orden: 3, localId: gB[0], visitanteId: gC[1] },
-        { orden: 4, localId: gD[0], visitanteId: gA[1] },
-      ],
-    };
-  }
-  if (ordenados.length === 2 && a.length >= 4 && b.length >= 4) {
-    return {
-      ok: true,
-      llaves: [
-        { orden: 1, localId: a[0], visitanteId: b[3] },
-        { orden: 2, localId: b[1], visitanteId: a[2] },
-        { orden: 3, localId: b[0], visitanteId: a[3] },
-        { orden: 4, localId: a[1], visitanteId: b[2] },
-      ],
-    };
-  }
   return sugerirLlavesPorRanking(ordenados.flatMap((g) => g.equipoIds), ronda);
 }
 
@@ -559,7 +522,7 @@ export async function reabrirLlaveEliminatoria(params: {
 }
 
 /**
- * Abre la siguiente ronda eliminatoria (`CUARTOS -> SEMIFINAL` o `SEMIFINAL -> FINAL`)
+ * Abre la siguiente ronda eliminatoria (`SEMIFINAL -> FINAL`)
  * tomando los ganadores `2/3` de todas las series vigentes de `rondaOrigen`,
  * creando series completas de 3 duelos (`D1–D3`) y enlazando `siguientePartidoId`
  * + `slotSiguiente` desde los duelos padre hacia el `D1` de la llave hija.
@@ -567,12 +530,11 @@ export async function reabrirLlaveEliminatoria(params: {
 export async function generarSiguienteRondaEliminatoria(params: {
   edicionId: number;
   categoriaId: number;
-  rondaOrigen: "CUARTOS" | "SEMIFINAL";
+  rondaOrigen: "SEMIFINAL";
   actor: ActorEvento;
   motivo?: string;
 }) {
-  const rondaDestino: RondaEliminatoria =
-    params.rondaOrigen === "CUARTOS" ? "SEMIFINAL" : "FINAL";
+  const rondaDestino: RondaEliminatoria = "FINAL";
 
   return db.$transaction(async (tx) => {
     const origen = await tx.partido.findMany({
@@ -624,7 +586,7 @@ export async function generarSiguienteRondaEliminatoria(params: {
     }
 
     const series = [...seriesMap.values()];
-    const requeridas = params.rondaOrigen === "CUARTOS" ? 4 : 2;
+    const requeridas = 2;
     if (series.length !== requeridas) {
       return {
         ok: false as const,

@@ -7,8 +7,6 @@ import { db } from "../../db";
 import {
   asignarBloqueYCancha,
   calcularHorasSerie,
-  planificarAsignacionSeries,
-  type SeriePlanificable,
 } from "../../services/bloques-horarios";
 import { puedeEditarEdicion, puedeTransicionarFaseEdicion } from "../../services/ediciones-fase";
 import {
@@ -23,14 +21,9 @@ import {
 import { registrarEventoPartido } from "../../services/eventos";
 import {
   descartarBorradorGruposBloque,
-  generarBorradorGrupos,
-  generarBorradorGruposBloque,
   publicarGrupos,
   publicarGruposBloque,
   reasignarCruceBorradorMismaJornada,
-  recalcularGruposAfectados,
-  type CategoriaGruposBloqueEntrada,
-  type GrupoConfiguracionEntrada,
 } from "../../services/grupos";
 import { validarAlineacionSerie, validarMarcador, type SetMarcador } from "../../services/marcador";
 import { accion, invalidar } from "./base";
@@ -372,69 +365,6 @@ export async function registrarJugadorExpressAction(params: {
   return res as Resultado & { jugadorId?: number; alertas?: string[] };
 }
 
-export async function generarBorradorGruposAction(params: {
-  edicionId: number;
-  categoriaId: number;
-  equipoIds: number[];
-  jornadas: number;
-  grupo?: string;
-}) {
-  return accion(ROLES_OPERATIVOS, async () => {
-    const ed = await db.edicion.findUnique({ where: { id: params.edicionId }, select: { situacion: true } });
-    if (!ed) return { ok: false, mensaje: "La edición no existe." };
-    const res = await generarBorradorGrupos(params);
-    if (res.creados === 0) {
-      return { ok: false, mensaje: "No se generaron cruces (verifica equipos y jornadas)." };
-    }
-    invalidar(TAGS.partidos);
-    return { ok: true, mensaje: `Se crearon ${res.seriesCreadas} series (${res.creados} duelos) en borrador.` };
-  });
-}
-
-export async function generarBorradorGruposBloqueAction(params: {
-  edicionId: number;
-  categorias: CategoriaGruposBloqueEntrada[];
-  motivo?: string;
-}) {
-  return accion(ROLES_OPERATIVOS, async (sesion) => {
-    const ed = await db.edicion.findUnique({ where: { id: params.edicionId }, select: { situacion: true } });
-    if (!ed) return { ok: false, mensaje: "La edición no existe." };
-    if (!puedeEditarEdicion(sesion.rol, ed.situacion)) {
-      return { ok: false, mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica." };
-    }
-    const res = await generarBorradorGruposBloque({
-      ...params,
-      actor: { id: sesion.id, usuario: sesion.usuario },
-    });
-    if (!res.ok) return { ok: false, mensaje: res.error };
-    invalidar(TAGS.partidos);
-    return { ok: true, mensaje: `Borrador generado: ${res.seriesCreadas} series (${res.partidosCreados} duelos).` };
-  });
-}
-
-export async function recalcularGruposAfectadosAction(params: {
-  edicionId: number;
-  categoriaId: number;
-  gruposAfectados: GrupoConfiguracionEntrada[];
-  jornadas: number;
-  motivo?: string;
-}) {
-  return accion(ROLES_OPERATIVOS, async (sesion) => {
-    const ed = await db.edicion.findUnique({ where: { id: params.edicionId }, select: { situacion: true } });
-    if (!ed) return { ok: false, mensaje: "La edición no existe." };
-    if (!puedeEditarEdicion(sesion.rol, ed.situacion)) {
-      return { ok: false, mensaje: "La edición está FINALIZADA: solo lectura para Mesa Técnica." };
-    }
-    const res = await recalcularGruposAfectados({
-      ...params,
-      actor: { id: sesion.id, usuario: sesion.usuario },
-    });
-    if (!res.ok) return { ok: false, mensaje: res.error };
-    invalidar(TAGS.partidos);
-    return { ok: true, mensaje: `Recalculados grupos ${res.gruposAfectados.join(", ")} (${res.seriesCreadas} series).` };
-  });
-}
-
 export async function reasignarCruceBorrador(params: {
   partidoId: number;
   lado: "LOCAL" | "VISITANTE";
@@ -694,69 +624,6 @@ export async function planificarGrillaAction(params: {
         fechaPorBloque.set(creado.id, creado.fecha);
       }
 
-      const partidos = await tx.partido.findMany({
-        where: {
-          edicionId: params.edicionId,
-          esVigente: true,
-          estadoLlave: "OFICIAL",
-          situacion: { not: "ANULADO" },
-        },
-        orderBy: [{ jornada: "asc" }, { ordenEnSerie: "asc" }, { id: "asc" }],
-        select: {
-          id: true,
-          serieId: true,
-          ordenEnSerie: true,
-          jornada: true,
-          localId: true,
-          visitanteId: true,
-        },
-      });
-
-      const mapaSeries = new Map<string, SeriePlanificable>();
-      for (const p of partidos) {
-        if (p.localId === null || p.visitanteId === null) continue;
-        const sid = p.serieId ?? `p:${p.id}`;
-        const existente = mapaSeries.get(sid);
-        if (existente) {
-          existente.duelos.push({ id: p.id, ordenEnSerie: p.ordenEnSerie });
-        } else {
-          mapaSeries.set(sid, {
-            serieId: sid,
-            jornada: p.jornada,
-            localId: p.localId,
-            visitanteId: p.visitanteId,
-            duelos: [{ id: p.id, ordenEnSerie: p.ordenEnSerie }],
-          });
-        }
-      }
-
-      const plan = planificarAsignacionSeries(
-        [...mapaSeries.values()],
-        bloquesPlan,
-        params.canchas,
-        [],
-        { horasPorBloque, duracionPartidoMin: params.duracionPartidoMin },
-      );
-
-      for (const a of plan.asignaciones) {
-        const fecha = fechaPorBloque.get(a.bloqueHorarioId) ?? null;
-        const horaBase = horasPorBloque.get(a.bloqueHorarioId) ?? "10:30";
-        const serie = mapaSeries.get(a.serieId);
-        if (!serie) continue;
-        for (const d of serie.duelos) {
-          await tx.partido.update({
-            where: { id: d.id },
-            data: {
-              bloqueHorarioId: a.bloqueHorarioId,
-              cancha: a.cancha,
-              fecha,
-              hora: calcularHorasSerie(horaBase, params.duracionPartidoMin, d.ordenEnSerie),
-              estadoConflicto: null,
-            },
-          });
-        }
-      }
-
       await registrarEventoPartido(tx, {
         edicionId: params.edicionId,
         partidoId: null,
@@ -764,19 +631,17 @@ export async function planificarGrillaAction(params: {
         version: 1,
         usuarioId: sesion.id,
         usuario: sesion.usuario,
-        motivo: params.motivo?.trim() || "Configuración y planificación automática de grilla",
+        motivo: params.motivo?.trim() || "Configuración manual de bloques y canchas",
         valorNuevo: {
           bloques: bloquesPlan.length,
           canchas: params.canchas.length,
-          seriesAsignadas: plan.asignaciones.length,
-          seriesSinAsignar: plan.sinAsignar.length,
         },
       });
 
       return {
         bloquesCreados: bloquesPlan.length,
-        seriesAsignadas: plan.asignaciones.length,
-        seriesSinAsignar: plan.sinAsignar.length,
+        seriesAsignadas: 0,
+        seriesSinAsignar: 0,
       };
     });
 
@@ -913,7 +778,7 @@ export async function reabrirLlaveEliminatoriaAction(params: {
 export async function generarSiguienteRondaAction(params: {
   edicionId: number;
   categoriaId: number;
-  rondaOrigen: "CUARTOS" | "SEMIFINAL";
+  rondaOrigen: "SEMIFINAL";
   motivo?: string;
 }) {
   return accion(ROLES_OPERATIVOS, async (sesion) => {

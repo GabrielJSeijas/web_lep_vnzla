@@ -25,7 +25,6 @@ import {
 } from "../services/eliminatorias";
 import { registrarEventoPartido } from "../services/eventos";
 import {
-  generarBorradorGrupos,
   publicarGrupos,
   reasignarCruceBorradorMismaJornada,
 } from "../services/grupos";
@@ -266,26 +265,6 @@ export function accionesReal(sesion: Sesion): AccionesFase2 {
   const actor = { id: sesion.id, usuario: sesion.usuario };
 
   return {
-    async generarBorradorGrupos({ edicionId, categoriaId, jornadas }) {
-      const equipos = await db.equipo.findMany({
-        where: { edicionId, categoriaId, situacion: "APROBADO" },
-        select: { id: true },
-        orderBy: { id: "asc" },
-      });
-      if (equipos.length < 2) {
-        return { ok: false, mensaje: "Necesitas al menos 2 equipos aprobados en la categoría." };
-      }
-      const res = await generarBorradorGrupos({
-        edicionId,
-        categoriaId,
-        equipoIds: equipos.map((e) => e.id),
-        jornadas,
-      });
-      if (res.creados === 0) return { ok: false, mensaje: "No se generaron cruces." };
-      invalidar(TAGS.partidos);
-      return { ok: true, mensaje: `Se generaron ${res.creados} cruces en borrador.` };
-    },
-
     async publicarGrupos({ edicionId, categoriaId }) {
       const res = await publicarGrupos({ edicionId, categoriaId, actor });
       if (!res.ok) return { ok: false, mensaje: res.error };

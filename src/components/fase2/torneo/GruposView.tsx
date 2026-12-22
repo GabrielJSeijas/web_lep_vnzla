@@ -12,12 +12,9 @@ import type { EstadoLlave, SituacionEdicion, TableroFase2 } from "@/lib/fase2/ti
 import {
   construirSeriesDesdeTablero,
   ejecutarDescartarGruposBloque,
-  ejecutarGenerarGruposBloque,
   ejecutarPublicarGruposBloque,
   ejecutarReasignarCruceBorrador,
-  ejecutarRecalcularGruposAfectados,
 } from "./adaptador";
-import { ModalGenerarGrupos } from "./ModalGenerarGrupos";
 import { TorneoTabs } from "./TorneoTabs";
 import type {
   ConfigGrupoCategoria,
@@ -257,28 +254,8 @@ export function GruposView({
   }
 
   async function recalcularGruposAfectados(catId: number) {
-    const actual = estadoPorCategoria.get(catId);
-    if (!actual) return;
-    const afectados = actual.grupos.filter((gr) => gr.desactualizado);
-    if (afectados.length === 0) return;
-
-    const res = await ejecutarRecalcularGruposAfectados({
-      edicionId,
-      categoriaId: catId,
-      gruposAfectados: afectados,
-      jornadas: actual.numJornadas,
-    });
-    if (!res.ok) {
-      toast.error(res.mensaje ?? "No se pudieron recalcular los grupos.");
-      return;
-    }
-    setGruposEditados((prev) => {
-      const next = { ...prev };
-      delete next[catId];
-      return next;
-    });
-    toast.ok(res.mensaje ?? "Cruces recalculados en BD.");
-    router.refresh();
+    void catId;
+    toast.error("El generador automático de grupos fue retirado. Arma los partidos manualmente en Jornadas.");
   }
 
   async function clickSwapCruce(serie: SerieTorneo, lado: "LOCAL" | "VISITANTE") {
@@ -337,31 +314,9 @@ export function GruposView({
   }
 
   async function handleConfirmarGenerar(configs: ConfigGrupoCategoria[]) {
-    setGenerando(true);
-    try {
-      const equiposPorCategoria: Record<number, { id: number; nombre: string }[]> = {};
-      for (const c of categorias) {
-        equiposPorCategoria[c.id] = tablerosPorCat.get(c.id)?.equipos ?? [];
-      }
-      const res = await ejecutarGenerarGruposBloque({
-        edicionId,
-        configuraciones: configs,
-        equiposPorCategoria,
-        usuario,
-      });
-      setModalGenerar(false);
-      if (res.ok) {
-        setGruposEditados({});
-        const primera = configs.find((x) => x.incluir && x.equiposAprobados >= 2);
-        if (primera) setCatActivaId(primera.categoriaId);
-        toast.ok(res.mensaje ?? "Borradores generados.");
-        router.refresh();
-      } else {
-        toast.error(res.mensaje ?? "No se pudieron generar los grupos.");
-      }
-    } finally {
-      setGenerando(false);
-    }
+    void configs;
+    setModalGenerar(false);
+    toast.error("El generador automático de grupos fue retirado. Arma los partidos manualmente en Jornadas.");
   }
 
   async function handlePublicarBloque() {
@@ -1281,25 +1236,6 @@ export function GruposView({
           )}
         </>
       )}
-
-      {/* Modal Estado B (si ya hay categorías publicadas, solo ofrece las pendientes con ≥2 eq.) */}
-      <ModalGenerarGrupos
-        abierto={modalGenerar}
-        categorias={categorias
-          .filter((c) => {
-            if (sinGrupos) return true;
-            const inf = estadoPorCategoria.get(c.id);
-            return (!inf || inf.estado === null) && (inf?.equipos.length ?? 0) >= 2;
-          })
-          .map((c) => ({
-            id: c.id,
-            nombre: c.nombre,
-            equiposAprobados: estadoPorCategoria.get(c.id)?.equipos.length ?? 0,
-          }))}
-        guardando={generando}
-        onCerrar={() => setModalGenerar(false)}
-        onConfirmar={(cfgs) => void handleConfirmarGenerar(cfgs)}
-      />
 
       {/* ConfirmDialog · Descartar borrador en bloque */}
       <ConfirmDialog

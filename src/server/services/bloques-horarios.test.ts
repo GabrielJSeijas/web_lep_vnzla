@@ -27,7 +27,6 @@ import {
   detectarConflictoHorario,
   detectarConflictoSerie,
   planificarAsignacionBloques,
-  planificarAsignacionSeries,
   type OcupacionPartido,
 } from "./bloques-horarios";
 
@@ -100,44 +99,6 @@ describe("RF-03 · Motor de bloques horarios y anti-choques", () => {
     expect(
       detectarConflictoSerie({ id: 201, serieId: "s2", localId: 3, visitanteId: 4 }, 10, "Cancha 1", conSerie)?.tipo,
     ).toBe("CANCHA_OCUPADA");
-  });
-
-  it("planifica series completas compartiendo bloque y cancha con horas escalonadas", () => {
-    const series = [
-      {
-        serieId: "s1",
-        jornada: 1,
-        localId: 1,
-        visitanteId: 2,
-        duelos: [
-          { id: 11, ordenEnSerie: 1 },
-          { id: 12, ordenEnSerie: 2 },
-          { id: 13, ordenEnSerie: 3 },
-        ],
-      },
-      {
-        serieId: "s2",
-        jornada: 1,
-        localId: 3,
-        visitanteId: 4,
-        duelos: [
-          { id: 21, ordenEnSerie: 1 },
-          { id: 22, ordenEnSerie: 2 },
-          { id: 23, ordenEnSerie: 3 },
-        ],
-      },
-    ];
-    const bloques = [{ id: 1, jornada: 1, partidosPorBloque: 2, orden: 1 }];
-    const horasPorBloque = new Map([[1, "10:30"]]);
-    const res = planificarAsignacionSeries(series, bloques, ["Cancha 1", "Cancha 2"], [], {
-      horasPorBloque,
-      duracionPartidoMin: 70,
-    });
-    expect(res.sinAsignar).toEqual([]);
-    expect(res.asignaciones).toHaveLength(2);
-    expect(res.asignaciones[0].cancha).toBe("Cancha 1");
-    expect(res.asignaciones[1].cancha).toBe("Cancha 2");
-    expect(res.asignaciones[0].duelos.map((d) => d.hora)).toEqual(["10:30", "11:40", "12:50"]);
   });
 });
 

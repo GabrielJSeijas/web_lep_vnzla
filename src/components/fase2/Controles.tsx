@@ -9,7 +9,7 @@ import { ETIQUETA_RONDA } from "@/lib/fase2/ui";
 import { PH } from "@/lib/placeholders";
 import type { Resultado } from "@/lib/resultado";
 import {
-  asignarBloqueYCancha, cambiarFaseEdicion, descartarBorrador, generarBorradorEliminatoria, generarBorradorGrupos,
+  asignarBloqueYCancha, cambiarFaseEdicion, descartarBorrador, generarBorradorEliminatoria,
   guardarBloqueHorario, guardarMarcador, publicarEliminatoria, publicarGrupos, reabrirLlaveEliminatoria,
   reasignarCruceBorrador, restaurarVersionLlave,
 } from "@/server/actions/fase2";
@@ -22,17 +22,6 @@ const num = (fd: FormData, k: string) => {
 const texto = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
 // ───────────── Grupos
-
-export function GenerarGrupos({ edicionId, categoriaId }: { edicionId: number; categoriaId: number }) {
-  return (
-    <FormAdmin
-      enviar="Generar borrador"
-      accion={async (_p, fd) => generarBorradorGrupos({ edicionId, categoriaId, jornadas: num(fd, "jornadas") })}
-    >
-      <Texto etiqueta="Jornadas" nombre="jornadas" filtro="entero" maxLength={2} placeholder={PH.jornadas} ayuda="Cuántas jornadas se juegan en la fase de grupos." />
-    </FormAdmin>
-  );
-}
 
 export function PublicarGrupos({ edicionId, categoriaId }: { edicionId: number; categoriaId: number }) {
   return (
@@ -106,7 +95,7 @@ export function GenerarEliminatoria({ edicionId, categoriaId }: { edicionId: num
         etiqueta="Empezar en"
         nombre="ronda"
         vacio="Elige la ronda inicial"
-        opciones={(["CUARTOS", "SEMIFINAL", "FINAL"] as const).map((r) => ({ valor: r, etiqueta: ETIQUETA_RONDA[r] }))}
+        opciones={(["SEMIFINAL", "TERCER_PUESTO", "FINAL"] as const).map((r) => ({ valor: r, etiqueta: ETIQUETA_RONDA[r] }))}
         ayuda="El sistema sugiere los cruces por ranking. Antes de publicar puedes cambiarlos a mano."
       />
     </FormAdmin>
