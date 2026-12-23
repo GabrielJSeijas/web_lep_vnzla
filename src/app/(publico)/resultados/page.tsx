@@ -63,7 +63,7 @@ async function Contenido() {
             {inscritas.length > 0 ? (
               <div className="mt-8"><CarruselLogos logos={inscritas} version="participantes" /></div>
             ) : (
-              <p className="t-texto mt-4 text-center">Muy pronto verás aquí a las empresas que ya están dentro.</p>
+              <p className="t-texto mx-auto mt-4 text-center">Muy pronto verás aquí a las empresas que ya están dentro.</p>
             )}
             <div className="mx-auto mt-12 max-w-xl"><AccesoEquipos /></div>
           </div>

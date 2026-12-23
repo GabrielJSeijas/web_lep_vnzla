@@ -8,7 +8,7 @@ import { Empresas, UltimosResultados } from "./_secciones/portada/EmpresasYResul
 import { Heroe } from "./_secciones/portada/Heroe";
 import { Intercambio } from "@/components/portada/Intercambio";
 import { Lepworking } from "@/components/portada/Lepworking";
-import { Patrocinantes } from "./_secciones/portada/Patrocinantes";
+import { Aliados, Patrocinantes } from "./_secciones/portada/Patrocinantes";
 import { Cierre, Preguntas } from "@/components/portada/PreguntasYCierre";
 import { QueIncluye } from "@/components/portada/QueIncluye";
 import { QuienesSomos } from "@/components/portada/QuienesSomos";
@@ -38,6 +38,9 @@ export default function Portada() {
       <Tarjetas /> {/* 10 */}
       <Lepworking /> {/* 11 */}
       <FranjaBolsa /> {/* 12 */}
+      <Suspense>
+        <Aliados />
+      </Suspense>
       <Suspense>
         <Empresas /> {/* 13 */}
       </Suspense>

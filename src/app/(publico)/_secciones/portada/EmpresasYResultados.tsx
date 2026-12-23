@@ -1,18 +1,18 @@
 import Link from "next/link";
-import { getEmpresasCarrusel } from "@/server/queries/empresas";
 import { getUltimosResultados, hayPartidosJugados } from "@/server/queries/partidos";
 import { obtenerConfigWeb } from "@/server/queries/config";
 import { CarruselLogos } from "@/components/CarruselLogos";
 import { TarjetaPartido } from "@/components/TarjetaPartido";
+import { PATROCINANTES_2026, logosVisibles } from "@/data/patrocinantes";
+import { getEmpresasCarrusel } from "@/server/queries/empresas";
 
 export async function Empresas() {
-  const logos = await getEmpresasCarrusel();
-  if (logos.length === 0) return null;
+  const logos = logosVisibles(await getEmpresasCarrusel(), PATROCINANTES_2026.equipos);
   return (
-    <section className="py-16">
+    <section className="py-12">
       <div className="contenedor">
-        <h2 className="t-antetitulo mb-8 text-center text-lima-oscuro">Empresas que ya jugaron</h2>
-        <CarruselLogos logos={logos} version="equipos" />
+        <h2 className="t-antetitulo mb-6 text-center text-lima-oscuro">Equipos</h2>
+        <CarruselLogos logos={logos} version="equiposMini" />
       </div>
     </section>
   );

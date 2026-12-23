@@ -5,7 +5,7 @@ export function AccesoEquipos({ banda = false }: { banda?: boolean }) {
   const cuerpo = (
     <>
       <p className="t-subtitulo font-extrabold">¿Juegas con un equipo inscrito?</p>
-      <p className="t-texto mt-2">Entra con la clave de tu equipo y revisa tabla, calendario, canchas y marcadores.</p>
+      <p className="t-texto mx-auto mt-2">Entra con la clave de tu equipo y revisa tabla, calendario, canchas y marcadores.</p>
       <Boton href="/equipo/login" className="mt-5">Acceso para equipos</Boton>
     </>
   );
