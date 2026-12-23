@@ -14,7 +14,7 @@ export async function CuadroDeHonorPublico() {
       <div className="contenedor">
         {/* TODO(copy): confirmar con Andrea/Tony */}
         <h2 className="t-seccion text-center">Cuadro de Honor</h2>
-        <p className="t-texto mt-3 text-center">Los equipos que llegaron más lejos en cada parada.</p>
+        <p className="t-texto mx-auto mt-3 text-center">Los equipos que llegaron más lejos en cada parada.</p>
         {cuadros.map((c) => (
           <div key={c.edicionId} className="mt-10">
             <h3 className="t-antetitulo mb-4 text-lima-oscuro">{c.ciudad}, {c.estado}</h3>

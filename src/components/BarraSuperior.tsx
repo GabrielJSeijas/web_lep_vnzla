@@ -15,14 +15,20 @@ export function BarraSuperior() {
   return (
     <header className="sticky top-0 z-50 bg-marino/95 text-blanco backdrop-blur">
       <div className="contenedor flex h-[74px] items-center justify-between gap-2 sm:gap-4">
-        <Link href="/" onClick={cerrar} className="shrink-0">
-          <Logo />
-        </Link>
+        <div className="flex items-center gap-3 sm:gap-5">
+          <Link href="/" onClick={cerrar} className="shrink-0">
+            <Logo />
+          </Link>
+          {/* Solo para equipos. Admin y Mesa Técnica entran por su enlace aparte. */}
+          <Boton href="/equipo/login" onClick={cerrar} className="min-h-11! px-3! text-[12px]! whitespace-nowrap sm:px-5! sm:text-[13px]!">
+            Iniciar sesión
+          </Boton>
+        </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 lg:gap-8">
-          <nav aria-label="Principal" className="hidden items-center gap-4 lg:flex xl:gap-8">
+        <div className="flex items-center gap-2 sm:gap-3 xl:gap-6">
+          <nav aria-label="Principal" className="hidden items-center gap-5 xl:flex 2xl:gap-8">
             {enlaces.map((e) => (
-              <Link key={e.href} href={e.href} className="text-[14px] font-semibold hover:text-lima xl:text-[15px]">
+              <Link key={e.href} href={e.href} className="text-[14px] font-semibold whitespace-nowrap hover:text-lima 2xl:text-[15px]">
                 {e.texto}
               </Link>
             ))}
@@ -32,27 +38,13 @@ export function BarraSuperior() {
             Escríbenos
           </Boton>
 
-          {/* Solo para equipos. Admin y Mesa Técnica entran por su enlace aparte. */}
-          <Link
-            href="/equipo/login"
-            aria-label="Iniciar sesión"
-            title="Iniciar sesión"
-            className="group grid size-11 shrink-0 place-items-center rounded-full bg-blanco/10 text-blanco ring-1 ring-blanco/40 transition hover:bg-lima hover:text-marino hover:ring-lima focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lima"
-          >
-            <svg viewBox="0 0 24 24" className="size-5 transition group-hover:translate-x-px" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M15 3h3a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-3" />
-              <path d="M10 17l5-5-5-5" />
-              <path d="M15 12H3" />
-            </svg>
-          </Link>
-
           <button
             type="button"
             aria-expanded={abierto}
             aria-controls="menu-movil"
             aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
             onClick={() => setAbierto(!abierto)}
-            className="grid size-11 place-items-center rounded-lg lg:hidden"
+            className="grid size-11 place-items-center rounded-lg xl:hidden"
           >
             <svg viewBox="0 0 24 24" className="size-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d={abierto ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} />
@@ -62,7 +54,7 @@ export function BarraSuperior() {
       </div>
 
       {abierto && (
-        <nav id="menu-movil" aria-label="Principal" className="border-t border-blanco/15 bg-marino lg:hidden">
+        <nav id="menu-movil" aria-label="Principal" className="border-t border-blanco/15 bg-marino xl:hidden">
           <ul className="contenedor py-2">
             {enlaces.map((e) => (
               <li key={e.href}>
