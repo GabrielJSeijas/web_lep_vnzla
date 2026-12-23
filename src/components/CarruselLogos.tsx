@@ -4,35 +4,43 @@ import type { Logo } from "@/server/queries/compartido";
 const versiones = {
   patrocinantes: {
     caja: "h-24 w-56 bg-blanco/10",
-    imagen: "max-h-14 max-w-40 brightness-0 invert",
+    imagen: "h-auto w-auto max-h-14 max-w-40 brightness-0 invert",
     nombre: "text-blanco/70",
   },
+  /** Tamaño 1: logos a color en fichas blancas sobre el azul (160 px de alto). */
   principales: {
-    caja: "h-28 w-64 bg-blanco/10",
-    imagen: "max-h-16 max-w-48 brightness-0 invert",
-    nombre: "text-blanco/70",
+    caja: "h-32 w-56 bg-blanco sm:h-48 sm:w-80",
+    imagen: "h-28 w-48 sm:h-40 sm:w-72",
+    nombre: "text-marino/70",
   },
+  /** Mitad del tamaño de los principales (80 px de alto): logos a color en fichas blancas sobre la franja azul. */
   aliados: {
-    caja: "h-14 w-32 bg-blanco/10",
-    imagen: "max-h-8 max-w-24 brightness-0 invert",
-    nombre: "text-blanco/70",
+    caja: "h-20 w-52 bg-blanco sm:h-28 sm:w-72",
+    imagen: "h-14 w-40 sm:h-20 sm:w-56",
+    nombre: "text-marino/70",
+  },
+  /** Un cuarto del tamaño de los principales (40 px de alto). */
+  equiposMini: {
+    caja: "h-12 w-28 bg-gris sm:h-16 sm:w-40",
+    imagen: "h-8 w-24 mix-blend-multiply sm:h-10 sm:w-32",
+    nombre: "text-texto/70",
   },
   equipos: {
     caja: "h-11 w-28 bg-gris",
     imagen:
-      "max-h-8 max-w-20 mix-blend-multiply grayscale opacity-70 transition group-hover:grayscale-0 group-hover:opacity-100",
+      "h-auto w-auto max-h-8 max-w-20 mix-blend-multiply grayscale opacity-70 transition group-hover:grayscale-0 group-hover:opacity-100",
     nombre: "text-texto/70",
   },
   participantes: {
     caja: "h-[62px] w-[152px] bg-gris",
     imagen:
-      "max-h-11 max-w-30 mix-blend-multiply grayscale opacity-70 transition group-hover:grayscale-0 group-hover:opacity-100",
+      "h-auto w-auto max-h-11 max-w-30 mix-blend-multiply grayscale opacity-70 transition group-hover:grayscale-0 group-hover:opacity-100",
     nombre: "text-texto/70",
   },
 } as const;
 
 /** A partir de esta cantidad los logos desfilan; con menos quedan centrados. */
-const MINIMO_PARA_DESFILAR = { patrocinantes: 5, principales: 5, aliados: 6, equipos: 8, participantes: 8 };
+const MINIMO_PARA_DESFILAR = { patrocinantes: 5, principales: 5, aliados: 6, equiposMini: 10, equipos: 8, participantes: 8 };
 
 export function CarruselLogos({
   logos,
@@ -56,10 +64,10 @@ export function CarruselLogos({
             <Image
               src={l.logoUrl}
               alt={copia ? "" : l.confirmado ? l.nombre : "Logo de empresa participante"}
-              width={150}
-              height={70}
+              width={400}
+              height={160}
               loading="lazy"
-              className={`h-auto w-auto object-contain ${v.imagen}`}
+              className={`object-contain ${v.imagen}`}
             />
           ) : (
             <span className={`text-center text-xs font-bold uppercase ${v.nombre}`}>{l.nombre}</span>

@@ -9,10 +9,9 @@ const INCLUYE = [
 ];
 
 /**
- * TODO(asset): logo de Aguafiel (no hay vectorizado ni en la lista del cliente).
- * Guardarlo como public/logos/aguafiel.svg (o .png) y cambiar la extensión aquí si hace falta.
+ * TODO(asset): logo de Aguafiel en PNG (sin versión vectorial); reemplazar si llega el vectorizado.
  */
-const LOGO_AGUAFIEL = "/logos/aguafiel.svg";
+const LOGO_AGUAFIEL = "/logos/aguafiel.png";
 const hayLogoAguafiel = () => existsSync(join(process.cwd(), "public", LOGO_AGUAFIEL));
 
 export function QueIncluye() {
@@ -23,12 +22,12 @@ export function QueIncluye() {
         <h2 className="t-seccion text-center">La liga se encarga de todo</h2>
         <ul className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-[22px]">
           {INCLUYE.map((x) => (
-            <li key={x} className="grid min-h-16 place-items-center rounded-xl bg-blanco px-3 py-4 text-center text-sm font-bold">
+            <li key={x} className={`grid min-h-16 place-items-center rounded-xl bg-blanco px-3 text-center text-sm font-bold ${x === "Hidratación" ? "py-8" : "py-4"}`}>
               {x === "Hidratación" ? (
-                <span className="flex flex-col items-center gap-1.5">
+                <span className="flex flex-col items-center gap-2.5">
                   {x}
                   {logo ? (
-                    <Image src={LOGO_AGUAFIEL} alt="Aguafiel" width={96} height={32} className="h-8 w-auto" />
+                    <Image src={LOGO_AGUAFIEL} alt="Aguafiel" width={154} height={80} className="h-12 w-auto" />
                   ) : (
                     <span className="rounded border border-dashed border-marino/30 px-2 py-0.5 text-xs font-bold text-marino/60">Aguafiel</span>
                   )}
