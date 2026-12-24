@@ -12,9 +12,11 @@ export type EdicionPrevia = {
   estadoSlug: string;
   /** Fecha ya redactada; null si no se conoce. */
   fechas: string | null;
-  /** Campeones por categoría, ya redactados. TODO(back): S7, que el cierre guarde las posiciones. */
+  /** Lugar / sede; null si no se conoce. */
+  lugar: string | null;
+  /** Campeones por categoría, ya redactados. */
   ganador: string | null;
-  /** Cuadro de honor: campeón, segundo y tercero por categoría. TODO(decisión: D-01) */
+  /** Cuadro de honor: campeón, subcampeón, tercer y cuarto lugar por categoría. */
   podio: PodioCategoria[];
 };
 
@@ -30,7 +32,7 @@ export async function edicionesPrevias(): Promise<EdicionPrevia[]> {
   const filas = await db.edicion.findMany({
     where: { situacion: "FINALIZADA" },
     orderBy: { fechaInicio: "desc" },
-    select: { id: true, ciudad: true, numero: true, fechaInicio: true, estado: { select: { slug: true } } },
+    select: { id: true, ciudad: true, numero: true, fechaInicio: true, estado: { select: { slug: true } }, sede: { select: { nombre: true } } },
   });
   const fecha = (d: Date) => new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
   const podios = await obtenerPodios(filas.map((e) => e.id));
@@ -41,6 +43,7 @@ export async function edicionesPrevias(): Promise<EdicionPrevia[]> {
       titulo: `${e.numero}.ª edición en ${e.ciudad}`,
       estadoSlug: e.estado.slug,
       fechas: fecha(e.fechaInicio),
+      lugar: e.sede?.nombre ?? null,
       ganador: resumenCampeones(podio) || null,
       podio,
     };
@@ -53,6 +56,7 @@ export async function edicionesPrevias(): Promise<EdicionPrevia[]> {
         titulo: e.titulo,
         estadoSlug: e.estadoSlug,
         fechas: e.fechas,
+        lugar: e.lugar,
         ganador: resumenCampeones(e.podio) || null,
         podio: e.podio,
       }));

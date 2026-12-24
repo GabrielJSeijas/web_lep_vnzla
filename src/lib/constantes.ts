@@ -68,12 +68,106 @@ export type EdicionPreviaPlantilla = {
 
 /**
  * Ediciones previas ya jugadas (1 de 2025 y 2 de 2026).
- * TODO(dato): reemplazar `fechas`, `lugar` y `podio` con la información real que envíe Tony.
  */
 export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
-  { estadoSlug: "caracas", ciudad: "Caracas", titulo: "1.ª edición · Caracas (2025)", fechas: null, lugar: "Caracas", podio: [] },
-  { estadoSlug: "caracas", ciudad: "Caracas", titulo: "2.ª edición · Caracas (2026)", fechas: null, lugar: "Caracas", podio: [] },
-  { estadoSlug: "caracas", ciudad: "Caracas", titulo: "3.ª edición · Caracas (2026)", fechas: null, lugar: "Caracas", podio: [] },
+  {
+    estadoSlug: "caracas",
+    ciudad: "Caracas",
+    titulo: "1.ª edición · Caracas (2025)",
+    fechas: "27 de septiembre al 15 de noviembre de 2025 (solo sábados)",
+    lugar: "Las Mercedes Padel Club",
+    podio: [
+      {
+        categoria: "6.ª Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Perfect Smile" },
+          { puesto: 2, equipo: "Banco Plaza" },
+          { puesto: 3, equipo: "Automercado Santa Rosa" },
+        ],
+      },
+      {
+        categoria: "Suma 11 Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Agua Vip" },
+          { puesto: 2, equipo: "La Parada" },
+        ],
+      },
+      {
+        categoria: "Mixto Suma 11",
+        puestos: [
+          { puesto: 1, equipo: "Agua Vip" },
+          { puesto: 2, equipo: "Raabta" },
+          { puesto: 3, equipo: "Megalicor" },
+        ],
+      },
+    ],
+  },
+  {
+    estadoSlug: "caracas",
+    ciudad: "Caracas",
+    titulo: "2.ª edición · Caracas (2026)",
+    fechas: "7 de marzo al 25 de abril de 2026 (solo sábados)",
+    lugar: "Punto Padel",
+    podio: [
+      {
+        categoria: "6.ª Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Banco Plaza" },
+          { puesto: 2, equipo: "Abside" },
+          { puesto: 3, equipo: "Purolomo" },
+        ],
+      },
+      {
+        categoria: "Suma 11 Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Lubvenca" },
+          { puesto: 2, equipo: "DeyDonuts" },
+          { puesto: 3, equipo: "Camimpeg" },
+        ],
+      },
+      {
+        categoria: "Master 45",
+        puestos: [
+          { puesto: 1, equipo: "Automercado Santa Rosa" },
+          { puesto: 2, equipo: "Replay" },
+          { puesto: 3, equipo: "SPS" },
+        ],
+      },
+    ],
+  },
+  {
+    estadoSlug: "caracas",
+    ciudad: "Caracas",
+    titulo: "3.ª edición · Caracas (2026)",
+    fechas: "26 de septiembre al 14 de noviembre de 2026 (solo sábados)",
+    lugar: "Punto Padel",
+    podio: [
+      {
+        categoria: "6.ª Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Maxiautos" },
+          { puesto: 2, equipo: "Cima Constructora" },
+          { puesto: 3, equipo: "G-Network" },
+        ],
+      },
+      {
+        categoria: "Suma 11 Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Apuestas 07" },
+          { puesto: 2, equipo: "Lubvenca" },
+          { puesto: 3, equipo: "SkyClean" },
+        ],
+      },
+      {
+        categoria: "Master 45",
+        puestos: [
+          { puesto: 1, equipo: "Automercado Santa Rosa" },
+          { puesto: 2, equipo: "Replay" },
+          { puesto: 3, equipo: "BAIC" },
+        ],
+      },
+    ],
+  },
 ];
 
 /** Tope de jugadores por equipo en la planilla nueva. TODO(decisión: D-19) */
