@@ -14,6 +14,7 @@ export async function EdicionesPrevias({ estado }: { estado?: string }) {
             <li key={e.clave} className="rounded-xl bg-blanco p-6 text-center shadow-[0_8px_30px_rgb(22_41_110/0.1)]">
               <p className="text-lg font-extrabold text-marino">{e.titulo}</p>
               <p className="mt-1 text-sm text-texto">{e.fechas ?? "Jugada"}</p>
+              {e.lugar && <p className="mt-0.5 text-xs font-semibold text-texto/80">{e.lugar}</p>}
               {e.podio.length > 0 ? (
                 <div className="mt-3 space-y-3 text-left" aria-label={`Cuadro de honor de ${e.titulo}`}>
                   {e.podio.map((c) => (
