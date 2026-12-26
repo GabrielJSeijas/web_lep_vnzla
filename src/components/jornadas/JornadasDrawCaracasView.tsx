@@ -10,6 +10,10 @@ import {
   type PartidoFixtureEquipo,
 } from "@/components/jornadas/DrawerFixtureEquipo";
 import { rutaGrilla, rutaGrupos } from "@/lib/admin/rutas";
+import {
+  horariosDeFormato,
+  type FormatoTorneo,
+} from "@/lib/jornadas/formato-torneo";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 
 export interface PartidoDrawCaracas {
@@ -45,6 +49,7 @@ export interface CategoriaDrawCaracas {
 export interface JornadasDrawCaracasViewProps {
   edicionId: number;
   edicionNombre: string;
+  formato?: FormatoTorneo;
   categorias: CategoriaDrawCaracas[];
   partidos: PartidoDrawCaracas[];
 }
@@ -118,9 +123,14 @@ function LadoEquipo({
 export function JornadasDrawCaracasView({
   edicionId,
   edicionNombre,
+  formato = "CARACAS",
   categorias,
   partidos,
 }: JornadasDrawCaracasViewProps) {
+  const bloquesOrden = useMemo(
+    () => horariosDeFormato(formato).map((h) => ({ key: h.value, label: `Bloque ${h.label}` })),
+    [formato],
+  );
   // 0 = Todas las categorías (una jornada agrupa todo el torneo)
   const [catFiltroId, setCatFiltroId] = useState<number>(0);
   const [equipoSel, setEquipoSel] = useState<EquipoFixtureSeleccionado | null>(null);
@@ -180,7 +190,7 @@ export function JornadasDrawCaracasView({
         const tieneElim = items.some((i) => i.fase === "ELIMINATORIA");
         const soloElim = items.every((i) => i.fase === "ELIMINATORIA");
 
-        const clavesBase = new Set<string>(BLOQUES_HORA_ORDEN.map((b) => b.key));
+        const clavesBase = new Set<string>(bloquesOrden.map((b) => b.key));
         const clavesExtra = [
           ...new Set(
             items
@@ -190,7 +200,7 @@ export function JornadasDrawCaracasView({
         ].sort();
 
         const bloques = [
-          ...BLOQUES_HORA_ORDEN.map((b) => ({
+          ...bloquesOrden.map((b) => ({
             key: b.key as string,
             label: b.label as string,
             items: items.filter((i) => normalizarHoraClave(i.hora) === b.key),
@@ -207,7 +217,7 @@ export function JornadasDrawCaracasView({
 
         return { numero, fecha, tieneElim, soloElim, total: items.length, bloques };
       });
-  }, [partidosVisibles]);
+  }, [partidosVisibles, bloquesOrden]);
 
   return (
     <div className="space-y-6">
@@ -354,7 +364,7 @@ export function JornadasDrawCaracasView({
                 )}
               </header>
 
-              <div className="grid gap-4 p-4 lg:grid-cols-3">
+              <div className={`grid gap-4 p-4 ${j.bloques.length <= 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
                 {j.bloques.map((bloque) => (
                   <div
                     key={bloque.key}

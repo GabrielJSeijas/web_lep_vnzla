@@ -37,25 +37,11 @@ async function Contenido({
     );
   }
 
-  if (estado.formato !== "CARACAS") {
+  if (estado.equipos.length === 0) {
     return (
       <>
         <Titulo sub="Configuración manual de grupos, jornadas y horarios.">
           Armar torneo · {estado.ciudad}
-        </Titulo>
-        <EmptyState
-          titulo="Lógica en preparación para este formato"
-          descripcion="Armar torneo ya está visible para todas las paradas. Por ahora el flujo de armado manual está activo para paradas formato Caracas; la lógica de las demás sedes se trabajará aparte."
-        />
-      </>
-    );
-  }
-
-  if (estado.equipos.length === 0) {
-    return (
-      <>
-        <Titulo sub="Configuración manual de grupos, jornadas y horarios para paradas formato Caracas.">
-          Armar torneo
         </Titulo>
         <EmptyState
           titulo="No hay equipos aprobados todavía"

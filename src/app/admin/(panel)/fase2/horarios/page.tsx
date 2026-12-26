@@ -12,6 +12,7 @@ import {
   type PartidoHorarioCaracas,
 } from "@/components/fase2/torneo/HorariosGrillaCaracasView";
 import type { JugadorOpcion } from "@/components/fase2/torneo/ManejarSerieModal";
+import { ETIQUETA_TIEBREAK_DESEMPATE } from "@/lib/jornadas/formato-torneo";
 import { rutaArmarTorneo } from "@/lib/admin/rutas";
 import { nombreEquipo } from "@/lib/formato";
 import { obtenerGrillaPublicada } from "@/server/adapters/jornadas";
@@ -128,8 +129,8 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
 
   const grillaPublicada = await obtenerGrillaPublicada(edicion.id);
 
-  // Flujo automático simplificado exclusivo para Caracas (sin configuración manual de bloques ni fechas inventadas).
-  if (edicion.formato === "CARACAS") {
+  // Flujo automático simplificado unificado para Caracas y Regiones (INTERIOR).
+  if (edicion.formato === "CARACAS" || edicion.formato === "INTERIOR") {
     if (!grillaPublicada) {
       return (
         <>
@@ -234,14 +235,26 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
       gruposPorCat.set(r.categoriaId, set);
     }
 
-    // Agrupa D1/D2/D3 en una sola tarjeta por serie (clave incluye equipos para
-    // tolerar claves legacy compartidas antes de la primera expansión).
+    // Agrupa D1/D2(/D3) en una sola tarjeta por serie y separa el tie-break de desempate en Regiones.
     const seriesMap = new Map<string, PartidoHorarioCaracas>();
     for (const r of rows) {
       const clave =
         r.localId != null && r.visitanteId != null && r.serieId
           ? `${r.serieId}|${r.localId}|${r.visitanteId}`
           : `ROW|${r.id}`;
+
+      if (r.etiqueta === ETIQUETA_TIEBREAK_DESEMPATE) {
+        const tbSet = r.sets[0];
+        const existenteTb = seriesMap.get(clave);
+        if (existenteTb && tbSet) {
+          existenteTb.tiebreak = {
+            local: tbSet.juegosLocal,
+            visitante: tbSet.juegosVisitante,
+            ganadorId: r.ganadorId,
+          };
+        }
+        continue;
+      }
       const duelo = {
         orden: (r.ordenEnSerie === 2 || r.ordenEnSerie === 3 ? r.ordenEnSerie : 1) as
           | 1
@@ -299,6 +312,7 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
         <HorariosGrillaCaracasView
           edicionId={edicion.id}
           edicionNombre={edicion.ciudad}
+          formato={edicion.formato === "CARACAS" ? "CARACAS" : "INTERIOR"}
           sedeNombre={sede?.nombre ?? "Sede principal"}
           totalCanchas={sede?.canchas && sede.canchas > 0 ? sede.canchas : 5}
           soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}

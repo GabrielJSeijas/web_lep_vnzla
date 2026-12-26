@@ -21,11 +21,11 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/admin/jor
   const { edicion } = await resolverParadaActiva(await searchParams);
   if (!edicion) return <EmptyState titulo="Aún no hay paradas" descripcion="Cuando exista una parada, aquí verás sus jornadas." />;
 
-  // Vista limpia tipo draw para paradas formato Caracas (separada de Armar torneo).
-  if (edicion.formato === "CARACAS") {
+  // Vista limpia tipo draw unificada para Caracas y Regiones (INTERIOR).
+  if (edicion.formato === "CARACAS" || edicion.formato === "INTERIOR") {
     const edMeta = await db.edicion.findUnique({
       where: { id: edicion.id },
-      select: { estadoJornadas: true, ciudad: true },
+      select: { estadoJornadas: true, ciudad: true, formato: true },
     });
 
     if (edMeta?.estadoJornadas !== "PUBLICADAS") {
@@ -137,6 +137,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/admin/jor
         <JornadasDrawCaracasView
           edicionId={edicion.id}
           edicionNombre={edMeta.ciudad}
+          formato={edMeta.formato === "CARACAS" ? "CARACAS" : "INTERIOR"}
           categorias={categorias}
           partidos={partidos}
         />

@@ -44,7 +44,6 @@ export async function datosResumen(edicion: {
   estadoJornadas?: string;
 }): Promise<DatosResumen> {
   const id = edicion.id;
-  const esCaracas = edicion.formato === "CARACAS";
   const hoy = new Date(`${hoyVE()}T00:00:00.000Z`);
   const vigentes = { edicionId: id, esVigente: true, situacion: { not: "ANULADO" as const } };
   const oficiales = { ...vigentes, estadoLlave: "OFICIAL" as const };
@@ -81,9 +80,7 @@ export async function datosResumen(edicion: {
     db.partido.findMany({ where: { ...oficiales, fecha: hoy, situacion: "PROGRAMADO" }, select: { id: true, serieId: true } }),
     db.partido.findFirst({ where: { ...oficiales, fecha: { gt: hoy }, situacion: "PROGRAMADO" }, orderBy: { fecha: "asc" }, select: { fecha: true } }),
     db.partido.findMany({
-      where: esCaracas
-        ? { ...oficiales, situacion: "PROGRAMADO", cancha: null }
-        : { ...oficiales, situacion: "PROGRAMADO", bloqueHorarioId: null },
+      where: { ...oficiales, situacion: "PROGRAMADO", cancha: null },
       select: { id: true, serieId: true },
     }),
     db.partido.findMany({ where: { ...oficiales, estadoConflicto: "CONFLICTO_PENDIENTE" }, select: { id: true, serieId: true } }),

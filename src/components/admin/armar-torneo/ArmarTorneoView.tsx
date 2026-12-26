@@ -19,17 +19,12 @@ import {
   type PartidoArmado,
   type RondaArmado,
 } from "@/lib/jornadas/armar-torneo-tipos";
+import { horariosDeFormato } from "@/lib/jornadas/formato-torneo";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 import {
   guardarBorradorArmadoAction,
   publicarArmadoAction,
 } from "@/server/actions/admin/armar-torneo";
-
-const HORARIOS_CARACAS = [
-  { value: "10:30", label: "10:30 am" },
-  { value: "14:00", label: "2:00 pm" },
-  { value: "17:30", label: "5:30 pm" },
-] as const;
 
 type Paso = 1 | 2;
 
@@ -72,6 +67,11 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
   const toast = useToast();
   const { setHasUnsavedChanges } = useUnsavedChanges();
   const [ocupado, iniciar] = useTransition();
+  const opcionesHorario = useMemo(
+    () => horariosDeFormato(inicial.formato),
+    [inicial.formato],
+  );
+  const horaDefecto = opcionesHorario[0]?.value ?? "17:30";
 
   const [paso, setPaso] = useState<Paso>(1);
   const [catActivaId, setCatActivaId] = useState<number>(
@@ -247,7 +247,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         grupo,
         jornada,
         fecha: null,
-        hora: opciones?.hora ?? "10:30",
+        hora: opciones?.hora ?? horaDefecto,
         fase,
         ronda: opciones?.ronda ?? null,
         localId: null,
@@ -284,7 +284,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         grupo: g1,
         jornada: jornadaElim,
         fecha: null,
-        hora: "10:30",
+        hora: horaDefecto,
         fase: "ELIMINATORIA",
         ronda: "SEMIFINAL",
         localId: null,
@@ -299,7 +299,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         grupo: g1,
         jornada: jornadaElim,
         fecha: null,
-        hora: "10:30",
+        hora: horaDefecto,
         fase: "ELIMINATORIA",
         ronda: "SEMIFINAL",
         localId: null,
@@ -314,7 +314,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         grupo: g1,
         jornada: jornadaElim,
         fecha: null,
-        hora: "14:00",
+        hora: opcionesHorario[1]?.value ?? horaDefecto,
         fase: "ELIMINATORIA",
         ronda: "TERCER_PUESTO",
         localId: null,
@@ -329,7 +329,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         grupo: g1,
         jornada: jornadaElim,
         fecha: null,
-        hora: "17:30",
+        hora: opcionesHorario[opcionesHorario.length - 1]?.value ?? horaDefecto,
         fase: "ELIMINATORIA",
         ronda: "FINAL",
         localId: null,
@@ -883,20 +883,20 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
 
                             <select
                               aria-label="Hora del partido"
-                              value={p.hora ?? "10:30"}
+                              value={p.hora ?? horaDefecto}
                               onChange={(e) =>
                                 actualizarPartido(p.uid, { hora: e.target.value })
                               }
                               className="rounded-md border bg-white px-2 py-1.5 text-xs font-bold text-[var(--lep-navy)]"
                               style={{ borderColor: "var(--lep-border-strong)" }}
                             >
-                              {HORARIOS_CARACAS.map((h) => (
+                              {opcionesHorario.map((h) => (
                                 <option key={h.value} value={h.value}>
                                   {h.label}
                                 </option>
                               ))}
                               {p.hora &&
-                                !HORARIOS_CARACAS.some((h) => h.value === p.hora) && (
+                                !opcionesHorario.some((h) => h.value === p.hora) && (
                                   <option value={p.hora}>{p.hora}</option>
                                 )}
                             </select>

@@ -8,6 +8,11 @@ import { useToast } from "@/components/admin/ToastProvider";
 import { StatusBadge } from "@/components/admin/ui";
 import { rutaGrupos, rutaJornadas } from "@/lib/admin/rutas";
 import { claveBloqueHorario } from "@/lib/jornadas/auto-canchas";
+import {
+  horariosDeFormato,
+  partidosPorSerieDe,
+  type FormatoTorneo,
+} from "@/lib/jornadas/formato-torneo";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 import { asignarCanchasAutomaticoAction } from "@/server/actions/admin/armar-torneo";
 import {
@@ -39,11 +44,13 @@ export interface PartidoHorarioCaracas {
   reglaVisitante: string | null;
   ganadorId: number | null;
   duelos: DueloSerieVista[];
+  tiebreak?: { local: number; visitante: number; ganadorId: number | null } | null;
 }
 
 export interface HorariosGrillaCaracasViewProps {
   edicionId: number;
   edicionNombre: string;
+  formato?: FormatoTorneo;
   sedeNombre: string;
   totalCanchas: number;
   soloLectura: boolean;
@@ -67,6 +74,7 @@ function horaClave(hora: string | null): string {
 export function HorariosGrillaCaracasView({
   edicionId,
   edicionNombre,
+  formato = "CARACAS",
   sedeNombre,
   totalCanchas,
   soloLectura,
@@ -76,6 +84,11 @@ export function HorariosGrillaCaracasView({
   const router = useRouter();
   const toast = useToast();
   const [ocupado, iniciar] = useTransition();
+  const bloquesOrden = useMemo(
+    () => horariosDeFormato(formato).map((h) => ({ key: h.value, label: h.label })),
+    [formato],
+  );
+  const partidosPorSerie = partidosPorSerieDe(formato);
 
   const numerosJornada = useMemo(
     () => [...new Set(partidos.map((p) => p.jornada))].sort((a, b) => a - b),
@@ -104,7 +117,7 @@ export function HorariosGrillaCaracasView({
   );
 
   const bloques = useMemo(() => {
-    const baseKeys = new Set<string>(BLOQUES_ORDEN.map((b) => b.key));
+    const baseKeys = new Set<string>(bloquesOrden.map((b) => b.key));
     const extras = [
       ...new Set(
         partidosJornada
@@ -114,7 +127,7 @@ export function HorariosGrillaCaracasView({
     ].sort();
 
     return [
-      ...BLOQUES_ORDEN.map((b) => ({
+      ...bloquesOrden.map((b) => ({
         key: b.key as string,
         label: b.label as string,
         items: partidosJornada.filter((p) => horaClave(p.hora) === b.key),
@@ -125,7 +138,7 @@ export function HorariosGrillaCaracasView({
         items: partidosJornada.filter((p) => horaClave(p.hora) === k),
       })),
     ].filter((b) => b.items.length > 0);
-  }, [partidosJornada]);
+  }, [partidosJornada, bloquesOrden]);
 
   function autoAsignar(soloEstaJornada: boolean) {
     iniciar(async () => {
@@ -146,6 +159,7 @@ export function HorariosGrillaCaracasView({
     if (p.localId == null || p.visitanteId == null) return;
     setSerieAbierta({
       partidoBaseId: p.id,
+      formato,
       categoriaNombre: p.categoriaNombre,
       grupo: p.grupo,
       multiplesGrupos: p.multiplesGrupos,
@@ -160,6 +174,7 @@ export function HorariosGrillaCaracasView({
       visitanteNombre: p.visitanteNombre ?? `Equipo ${p.visitanteId}`,
       visitanteLogo: p.visitanteLogo,
       duelos: p.duelos,
+      tiebreak: p.tiebreak ? { local: p.tiebreak.local, visitante: p.tiebreak.visitante } : null,
     });
   }
 
@@ -178,8 +193,20 @@ export function HorariosGrillaCaracasView({
       }
     }
     if (jugados === 0) return { texto: null, ganador: null, completa: false };
-    const ganador = gLocal > gVis ? p.localId : gVis > gLocal ? p.visitanteId : null;
-    return { texto: `${gLocal}–${gVis}`, ganador, completa: jugados === 3 };
+    const ganador =
+      gLocal > gVis
+        ? p.localId
+        : gVis > gLocal
+          ? p.visitanteId
+          : (p.tiebreak?.ganadorId ?? null);
+    const conTb = gLocal === 1 && gVis === 1 && p.tiebreak != null;
+    return {
+      texto: conTb ? `1–1 (TB)` : `${gLocal}–${gVis}`,
+      ganador,
+      completa:
+        jugados >= partidosPorSerie &&
+        (partidosPorSerie === 3 || gLocal !== gVis || p.tiebreak != null),
+    };
   }
 
   function renderCard(p: PartidoHorarioCaracas, etiquetaCancha?: string) {
@@ -307,7 +334,7 @@ export function HorariosGrillaCaracasView({
             Horarios y Resultados · {edicionNombre}
           </h1>
           <p className="mt-1 text-sm text-[var(--lep-text-muted)]">
-            Asigna canchas por jornada y maneja cada serie (3 partidos y alineaciones) · {sedeNombre} ({totalCanchas} canchas).
+            Asigna canchas por jornada y maneja cada serie ({partidosPorSerie} partidos y alineaciones) · {sedeNombre} ({totalCanchas} canchas).
           </p>
         </div>
 

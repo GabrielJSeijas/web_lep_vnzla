@@ -87,7 +87,7 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
   let cuerpo: ReactNode;
 
   if (edicion.situacion === "EN_JUEGO") {
-    const esCaracas = edicion.formato === "CARACAS";
+    const esCaracas = true;
     cuerpo = (
       <>
         {d.hayGrilla ? (

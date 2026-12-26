@@ -11,6 +11,7 @@ import { GruposView } from "@/components/fase2/torneo/GruposView";
 import { COOKIE_PARADA_ACTIVA, rutaArmarTorneo } from "@/lib/admin/rutas";
 import type { TableroFase2 } from "@/lib/fase2/tipos";
 import { soloLecturaParaMesa } from "@/lib/fase2/ui";
+import { ETIQUETA_TIEBREAK_DESEMPATE } from "@/lib/jornadas/formato-torneo";
 import { nombreEquipo } from "@/lib/formato";
 import { requirePanel } from "@/server/auth/guardas";
 import { db } from "@/server/db";
@@ -66,8 +67,8 @@ async function GruposContenido({ searchParams }: { searchParams: SearchParamsPro
     );
   }
 
-  // Flujo limpio exclusivo para paradas formato Caracas (separado de Armar torneo).
-  if (edicion.formato === "CARACAS") {
+  // Flujo limpio unificado para Caracas y Regiones (separado de Armar torneo).
+  if (edicion.formato === "CARACAS" || edicion.formato === "INTERIOR") {
     const edMeta = await db.edicion.findUnique({
       where: { id: edicion.id },
       select: { estadoJornadas: true },
@@ -136,6 +137,12 @@ async function GruposContenido({ searchParams }: { searchParams: SearchParamsPro
       }),
     ]);
 
+    const idsTiebreak = new Set(
+      partidosOficialesDb
+        .filter((p) => p.etiqueta === ETIQUETA_TIEBREAK_DESEMPATE)
+        .map((p) => p.id),
+    );
+
     const infoEquipo = new Map(
       equiposDb.map((e) => [
         e.id,
@@ -179,6 +186,13 @@ async function GruposContenido({ searchParams }: { searchParams: SearchParamsPro
           jugados: 0,
         };
         accSeries.set(clave, s);
+      }
+      if (p.etiqueta === ETIQUETA_TIEBREAK_DESEMPATE) {
+        if (p.situacion === "JUGADO" || p.situacion === "WO") {
+          if (p.ganadorId === p.localId) s.winsLocal += 0;
+          else if (p.ganadorId === p.visitanteId) s.winsVis += 0;
+        }
+        continue;
       }
       if (!s.cancha && p.cancha) s.cancha = p.cancha;
       if (p.situacion === "JUGADO" || p.situacion === "WO") {
@@ -273,6 +287,7 @@ async function GruposContenido({ searchParams }: { searchParams: SearchParamsPro
               visitanteId: p.visitante!.id,
               situacion: p.situacion,
               ganadorId: p.ganadorId,
+              esTiebreakDesempate: idsTiebreak.has(p.id),
               sets: p.sets.map((s) => ({
                 juegosLocal: s.local,
                 juegosVisitante: s.visitante,

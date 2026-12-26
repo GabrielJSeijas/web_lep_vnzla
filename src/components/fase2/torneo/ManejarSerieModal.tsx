@@ -6,6 +6,10 @@ import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
 import { useToast } from "@/components/admin/ToastProvider";
 import { StatusBadge } from "@/components/admin/ui";
 import {
+  partidosPorSerieDe,
+  type FormatoTorneo,
+} from "@/lib/jornadas/formato-torneo";
+import {
   calcularGanadorDuelo,
   validarAlineacionSerie,
 } from "@/lib/jornadas/serie-validacion";
@@ -28,6 +32,7 @@ export interface DueloSerieVista {
 
 export interface SerieParaManejar {
   partidoBaseId: number;
+  formato: FormatoTorneo;
   categoriaNombre: string;
   grupo: string;
   multiplesGrupos: boolean;
@@ -42,6 +47,7 @@ export interface SerieParaManejar {
   visitanteNombre: string;
   visitanteLogo: string | null;
   duelos: DueloSerieVista[];
+  tiebreak?: { local: number; visitante: number } | null;
 }
 
 type DueloEstado = {
@@ -58,7 +64,9 @@ type DueloEstado = {
 };
 
 function inicializarDuelos(serie: SerieParaManejar): DueloEstado[] {
-  return ([1, 2, 3] as const).map((orden) => {
+  const maxDuelos = partidosPorSerieDe(serie.formato);
+  const ordenes = maxDuelos === 2 ? ([1, 2] as const) : ([1, 2, 3] as const);
+  return ordenes.map((orden) => {
     const d = serie.duelos.find((x) => x.orden === orden);
     return {
       orden,
@@ -106,7 +114,14 @@ export function ManejarSerieModal({
   const router = useRouter();
   const toast = useToast();
   const [ocupado, iniciar] = useTransition();
+  const esInterior = serie.formato === "INTERIOR";
   const [duelos, setDuelos] = useState<DueloEstado[]>(() => inicializarDuelos(serie));
+  const [tbLocal, setTbLocal] = useState<string>(
+    serie.tiebreak ? String(serie.tiebreak.local) : "",
+  );
+  const [tbVisitante, setTbVisitante] = useState<string>(
+    serie.tiebreak ? String(serie.tiebreak.visitante) : "",
+  );
   const [motivo, setMotivo] = useState("");
 
   // IDs ya seleccionados en toda la serie por equipo (para evitar repetir jugador)
@@ -179,6 +194,9 @@ export function ManejarSerieModal({
     );
   }
 
+  const empataUnoAUno =
+    esInterior && marcadorSerie.gLocal === 1 && marcadorSerie.gVis === 1;
+
   function guardar() {
     const payload = duelos.map((d) => ({
       orden: d.orden,
@@ -202,10 +220,26 @@ export function ManejarSerieModal({
       return;
     }
 
+    let tiebreakPayload: { local: number; visitante: number } | null = null;
+    if (empataUnoAUno && (tbLocal.trim() !== "" || tbVisitante.trim() !== "")) {
+      if (tbLocal.trim() === "" || tbVisitante.trim() === "") {
+        toast.error("Completa ambos puntajes del tie-break de desempate.");
+        return;
+      }
+      const l = Number(tbLocal);
+      const v = Number(tbVisitante);
+      if (l === v) {
+        toast.error("El tie-break de desempate no puede quedar empatado.");
+        return;
+      }
+      tiebreakPayload = { local: l, visitante: v };
+    }
+
     iniciar(async () => {
       const r = await guardarSerieCompletaAction({
         partidoBaseId: serie.partidoBaseId,
         duelos: payload,
+        tiebreak: tiebreakPayload,
         motivo: motivo.trim() || undefined,
       });
       if (r.ok) {
@@ -288,7 +322,7 @@ export function ManejarSerieModal({
                 {marcadorSerie.gLocal} – {marcadorSerie.gVis}
               </span>
               <span className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--lep-text-muted)]">
-                Serie (3 partidos)
+                Serie ({esInterior ? "2 partidos" : "3 partidos"})
               </span>
             </div>
 
@@ -309,7 +343,15 @@ export function ManejarSerieModal({
         {/* Cuerpo: 3 partidos (6 jugadores por equipo, 2 por partido) */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           <p className="text-xs text-[var(--lep-text-muted)]">
-            Selecciona los <strong>6 jugadores aprobados</strong> de cada equipo (2 por partido, sin repetir jugador dentro de la serie) y carga el resultado de cada encuentro.
+            {esInterior ? (
+              <>
+                Selecciona los <strong>4 jugadores aprobados</strong> de cada equipo (2 por partido, sin repetir dentro de la serie) y carga el resultado de ambos encuentros. Si quedan <strong>1–1</strong>, se juega un <strong>tie-break normal</strong> (cuenta como 1 set ganado, no como partido).
+              </>
+            ) : (
+              <>
+                Selecciona los <strong>6 jugadores aprobados</strong> de cada equipo (2 por partido, sin repetir jugador dentro de la serie) y carga el resultado de cada encuentro.
+              </>
+            )}
           </p>
 
           {duelos.map((d) => (
@@ -507,6 +549,58 @@ export function ManejarSerieModal({
             </section>
           ))}
 
+          {empataUnoAUno && (
+            <section
+              className="rounded-2xl border-2 p-4"
+              style={{
+                background: "#eef3fb",
+                borderColor: "var(--lep-navy)",
+              }}
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-black text-[var(--lep-navy)]">
+                    Tie-break de desempate (serie 1–1)
+                  </h3>
+                  <p className="text-xs text-[var(--lep-text-muted)]">
+                    Tie-break normal: decide la serie y suma <strong>1 set ganado</strong> al ganador (no cuenta como partido jugado).
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-[1fr_76px_auto_76px_1fr] items-center gap-2 text-xs">
+                <span className="truncate text-right font-bold text-[var(--lep-navy)]">
+                  {serie.localNombre}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={40}
+                  disabled={soloLectura}
+                  aria-label="Tie-break local"
+                  value={tbLocal}
+                  onChange={(e) => setTbLocal(e.target.value)}
+                  className="rounded-lg border bg-white px-2 py-2 text-center text-sm font-black text-[var(--lep-navy)]"
+                  style={{ borderColor: "var(--lep-border-strong)" }}
+                />
+                <span className="font-black text-[var(--lep-text-muted)]">-</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={40}
+                  disabled={soloLectura}
+                  aria-label="Tie-break visitante"
+                  value={tbVisitante}
+                  onChange={(e) => setTbVisitante(e.target.value)}
+                  className="rounded-lg border bg-white px-2 py-2 text-center text-sm font-black text-[var(--lep-navy)]"
+                  style={{ borderColor: "var(--lep-border-strong)" }}
+                />
+                <span className="truncate font-bold text-[var(--lep-navy)]">
+                  {serie.visitanteNombre}
+                </span>
+              </div>
+            </section>
+          )}
+
           {!soloLectura && (
             <div className="space-y-1">
               <label className="block text-xs font-bold text-[var(--lep-navy)]">
@@ -540,6 +634,58 @@ export function ManejarSerieModal({
           >
             Cancelar
           </button>
+          {empataUnoAUno && (
+            <section
+              className="rounded-2xl border-2 p-4"
+              style={{
+                background: "#eef3fb",
+                borderColor: "var(--lep-navy)",
+              }}
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-black text-[var(--lep-navy)]">
+                    Tie-break de desempate (serie 1–1)
+                  </h3>
+                  <p className="text-xs text-[var(--lep-text-muted)]">
+                    Tie-break normal: decide la serie y suma <strong>1 set ganado</strong> al ganador (no cuenta como partido jugado).
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-[1fr_76px_auto_76px_1fr] items-center gap-2 text-xs">
+                <span className="truncate text-right font-bold text-[var(--lep-navy)]">
+                  {serie.localNombre}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={40}
+                  disabled={soloLectura}
+                  aria-label="Tie-break local"
+                  value={tbLocal}
+                  onChange={(e) => setTbLocal(e.target.value)}
+                  className="rounded-lg border bg-white px-2 py-2 text-center text-sm font-black text-[var(--lep-navy)]"
+                  style={{ borderColor: "var(--lep-border-strong)" }}
+                />
+                <span className="font-black text-[var(--lep-text-muted)]">-</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={40}
+                  disabled={soloLectura}
+                  aria-label="Tie-break visitante"
+                  value={tbVisitante}
+                  onChange={(e) => setTbVisitante(e.target.value)}
+                  className="rounded-lg border bg-white px-2 py-2 text-center text-sm font-black text-[var(--lep-navy)]"
+                  style={{ borderColor: "var(--lep-border-strong)" }}
+                />
+                <span className="truncate font-bold text-[var(--lep-navy)]">
+                  {serie.visitanteNombre}
+                </span>
+              </div>
+            </section>
+          )}
+
           {!soloLectura && (
             <button
               type="button"
