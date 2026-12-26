@@ -182,7 +182,7 @@ export function HorariosGrillaCaracasView({
     return { texto: `${gLocal}–${gVis}`, ganador, completa: jugados === 3 };
   }
 
-  function renderCard(p: PartidoHorarioCaracas) {
+  function renderCard(p: PartidoHorarioCaracas, etiquetaCancha?: string) {
     const localLabel =
       p.localNombre ??
       etiquetaReglaPosicion(p.reglaLocal, { multiplesGrupos: p.multiplesGrupos });
@@ -191,27 +191,36 @@ export function HorariosGrillaCaracasView({
       etiquetaReglaPosicion(p.reglaVisitante, { multiplesGrupos: p.multiplesGrupos });
     const listoParaJugar = p.localId != null && p.visitanteId != null;
     const res = resumenSerie(p);
+    const textoCancha = etiquetaCancha ?? (p.cancha ? `Cancha ${p.cancha}` : "Sin cancha");
 
     return (
       <div
         key={p.id}
-        className="flex h-full flex-col justify-between gap-2 rounded-xl border bg-white p-2.5 shadow-2xs"
+        className="flex h-full min-h-[152px] flex-col justify-between gap-3 rounded-xl border bg-white p-3.5 shadow-2xs"
         style={{
           borderColor: res.completa ? "#10b981" : "var(--lep-border)",
         }}
       >
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              href={`${rutaGrupos(edicionId)}${rutaGrupos(edicionId).includes("?") ? "&" : "?"}cat=${p.categoriaId}`}
-              className="rounded px-2 py-0.5 text-[10.5px] font-black uppercase underline underline-offset-2 transition-opacity hover:opacity-80"
-              style={{
-                background: "var(--lep-lime)",
-                color: "var(--lep-navy)",
-              }}
-            >
-              {p.categoriaNombre}
-            </Link>
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className="text-[11px] font-black uppercase tracking-wide"
+                style={{ color: "var(--lep-navy)" }}
+              >
+                {textoCancha}
+              </span>
+              <Link
+                href={`${rutaGrupos(edicionId)}${rutaGrupos(edicionId).includes("?") ? "&" : "?"}cat=${p.categoriaId}`}
+                className="rounded px-2 py-0.5 text-[10.5px] font-black uppercase underline underline-offset-2 transition-opacity hover:opacity-80"
+                style={{
+                  background: "var(--lep-lime)",
+                  color: "var(--lep-navy)",
+                }}
+              >
+                {p.categoriaNombre}
+              </Link>
+            </div>
             {p.fase === "ELIMINATORIA" ? (
               <span
                 className="text-[10.5px] font-black"
@@ -229,7 +238,7 @@ export function HorariosGrillaCaracasView({
             ) : null}
           </div>
 
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-1.5 py-1.5">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-2 py-1">
             {p.localId ? (
               <LogoEquipoEquilibrado
                 nombre={localLabel}
@@ -437,29 +446,25 @@ export function HorariosGrillaCaracasView({
                   const partidoEnCancha = bloque.items.find(
                     (p) => (p.cancha?.trim() || null) === c,
                   );
+                  if (partidoEnCancha) {
+                    return renderCard(partidoEnCancha, `Cancha ${c}`);
+                  }
                   return (
                     <div
                       key={c}
-                      className="flex min-h-[140px] flex-col rounded-xl border p-2"
+                      className="flex min-h-[152px] flex-col justify-between rounded-xl border border-dashed p-3.5"
                       style={{
                         background: "var(--lep-surface-muted)",
-                        borderColor: "var(--lep-border)",
+                        borderColor: "var(--lep-border-strong)",
                       }}
                     >
-                      <div className="mb-2 flex items-center justify-between px-1">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[var(--lep-navy)]">
-                          Cancha {c}
-                        </span>
-                      </div>
-                      {partidoEnCancha ? (
-                        <div className="flex-1">
-                          {renderCard(partidoEnCancha)}
-                        </div>
-                      ) : (
-                        <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-[11px] text-[var(--lep-text-muted)]">
-                          Libre
-                        </div>
-                      )}
+                      <span className="text-[11px] font-black uppercase tracking-wide text-[var(--lep-navy)]">
+                        Cancha {c}
+                      </span>
+                      <span className="text-center text-xs font-semibold text-[var(--lep-text-muted)]">
+                        Libre
+                      </span>
+                      <span aria-hidden />
                     </div>
                   );
                 })}
