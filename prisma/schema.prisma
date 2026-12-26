@@ -334,6 +334,8 @@ model Partido {
   jornada            Int
   localId            Int?
   visitanteId        Int?
+  reglaLocal         String?                 // Ej: "POS:A:1", "GANADOR:SEMI1", "PERDEDOR:SEMI2"
+  reglaVisitante     String?
   fecha              DateTime?               @db.Date
   hora               String?                 // "17:30"
   cancha             String?
