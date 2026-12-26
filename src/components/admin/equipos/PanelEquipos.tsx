@@ -289,6 +289,7 @@ export function PanelEquipos({
 
       {credActual && (
         <CredentialsModal abierto titulo="Credenciales del equipo" subtitulo={`${credActual.cred.equipo} · ${credActual.cred.categoria}`} usuario={credActual.cred.usuario} clave={credActual.cred.clave}
+          logoUrl={equipos.find((e) => e.nombre === credActual.cred.equipo)?.logoUrl ?? actual?.logoUrl ?? null}
           telefonoWhatsApp={credActual.telefono}
           mensajeWhatsApp={mensajeCredenciales({ equipo: credActual.cred.equipo, usuario: credActual.cred.usuario, clave: credActual.cred.clave, url: `${typeof window === "undefined" ? "" : window.location.origin}/equipo/login` })}
           onClose={() => setCola((c) => c.slice(1))} />

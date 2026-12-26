@@ -12,6 +12,7 @@ export interface CredentialsModalProps {
   resumen?: string;
   telefonoWhatsApp?: string | null;
   mensajeWhatsApp: string;
+  logoUrl?: string | null;
   onClose: () => void;
 }
 
@@ -32,6 +33,7 @@ function CredentialsModalInner({
   resumen,
   telefonoWhatsApp,
   mensajeWhatsApp,
+  logoUrl,
   onClose,
 }: CredentialsModalProps) {
   const [haCopiado, setHaCopiado] = useState(false);
@@ -88,15 +90,25 @@ function CredentialsModalInner({
           style={{ background: "var(--lep-navy, #0f2147)", color: "#ffffff" }}
         >
           <div className="flex items-start gap-3">
-            <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
-              style={{
-                background: "var(--lep-lime, #c4f200)",
-                color: "var(--lep-navy, #0f2147)",
-              }}
-            >
-              <IconoCheck size={20} />
-            </div>
+            {logoUrl ? (
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white p-1">
+                <img
+                  src={logoUrl}
+                  alt={subtitulo ?? titulo}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            ) : (
+              <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
+                style={{
+                  background: "var(--lep-lime, #c4f200)",
+                  color: "var(--lep-navy, #0f2147)",
+                }}
+              >
+                <IconoCheck size={20} />
+              </div>
+            )}
             <div>
               <h2
                 id="lep-cred-title"
