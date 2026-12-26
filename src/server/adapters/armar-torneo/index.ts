@@ -31,13 +31,13 @@ function parsearFechaIso(iso: string | null | undefined): Date | null {
   return new Date(`${iso}T00:00:00.000Z`);
 }
 
-function claveSerieDePartido(p: PartidoArmado, ordenSemi: number): string {
+function claveSerieDePartido(p: PartidoArmado, indice: number, ordenSemi: number): string {
   if (p.fase === "ELIMINATORIA") {
     if (p.ronda === "SEMIFINAL") return `C${p.categoriaId}-SEMI-${ordenSemi}`;
     if (p.ronda === "TERCER_PUESTO") return `C${p.categoriaId}-3RO`;
     if (p.ronda === "FINAL") return `C${p.categoriaId}-FINAL`;
   }
-  return `C${p.categoriaId}-G${normalizarGrupo(p.grupo)}-J${p.jornada}`;
+  return `C${p.categoriaId}-G${normalizarGrupo(p.grupo)}-J${p.jornada}-${indice + 1}`;
 }
 
 export async function obtenerEstadoArmadoTorneo(
@@ -230,7 +230,8 @@ async function persistirArmado(
     });
 
     const semiCountPorCat = new Map<number, number>();
-    for (const p of input.partidos) {
+    for (let idxPartido = 0; idxPartido < input.partidos.length; idxPartido++) {
+      const p = input.partidos[idxPartido]!;
       const reglaLocal = p.reglaLocal && parsearReglaPosicion(p.reglaLocal) ? p.reglaLocal.trim().toUpperCase() : null;
       const reglaVisitante =
         p.reglaVisitante && parsearReglaPosicion(p.reglaVisitante)
@@ -248,7 +249,7 @@ async function persistirArmado(
           edicionId,
           categoriaId: p.categoriaId,
           grupo: normalizarGrupo(p.grupo),
-          serieId: claveSerieDePartido(p, semiIdx),
+          serieId: claveSerieDePartido(p, idxPartido, semiIdx),
           ordenEnSerie: p.ronda === "SEMIFINAL" ? semiIdx : 1,
           jornada: Math.max(1, Math.floor(p.jornada)),
           fecha: parsearFechaIso(p.fecha),

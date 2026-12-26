@@ -197,7 +197,7 @@ export function JornadasDrawCaracasView({
             className="rounded-lg px-3.5 py-2 text-xs font-extrabold text-[var(--lep-navy)]"
             style={{ background: "var(--lep-lime)" }}
           >
-            Ir a Horarios
+            Ir a Horarios y Resultados
           </Link>
         </div>
       </div>

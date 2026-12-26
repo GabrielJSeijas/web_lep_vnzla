@@ -116,12 +116,13 @@ function vistaActualDesdeRuta(pathname: string): string {
   if (pathname === "/admin") return "Resumen";
   if (pathname.startsWith("/admin/preinscripciones")) return "Preinscripciones";
   if (pathname.startsWith("/admin/equipos")) return "Equipos";
+  if (pathname.startsWith("/admin/armar-torneo")) return "Armar torneo";
   if (pathname.startsWith("/admin/jornadas")) return "Jornadas";
-  if (pathname.startsWith("/admin/fase2/grupos")) return "Torneo / Grupos y cruces";
-  if (pathname.startsWith("/admin/fase2/horarios")) return "Torneo / Grilla y resultados";
-  if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Torneo / Eliminatorias";
-  if (pathname.startsWith("/admin/resultados")) return "Torneo / Tablas de posiciones";
-  if (pathname.startsWith("/admin/fase2")) return "Torneo";
+  if (pathname.startsWith("/admin/fase2/grupos")) return "Grupos";
+  if (pathname.startsWith("/admin/fase2/horarios")) return "Horarios y Resultados";
+  if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Grupos / Eliminatorias";
+  if (pathname.startsWith("/admin/resultados")) return "Grupos / Tablas de posiciones";
+  if (pathname.startsWith("/admin/fase2")) return "Grupos";
   if (pathname.startsWith("/admin/bolsa")) return "Bolsa de jugadores";
   if (pathname.startsWith("/admin/historial")) return "Historial de auditoría";
   if (pathname.startsWith("/admin/ediciones")) return "Ediciones";
@@ -307,7 +308,7 @@ export function AdminShell({
       },
       {
         id: "horarios",
-        label: "Horarios",
+        label: "Horarios y Resultados",
         href: "/admin/fase2/horarios",
         icono: IconoEdiciones,
         activo: (p) => p.startsWith("/admin/fase2/horarios"),

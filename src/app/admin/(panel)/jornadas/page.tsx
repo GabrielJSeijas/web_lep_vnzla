@@ -58,7 +58,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/admin/jor
     }
 
     const partidosDb = await db.partido.findMany({
-      where: { edicionId: edicion.id, esVigente: true, estadoLlave: "OFICIAL" },
+      where: { edicionId: edicion.id, esVigente: true, estadoLlave: "OFICIAL", ordenEnSerie: 1 },
       orderBy: [{ jornada: "asc" }, { fase: "asc" }, { hora: "asc" }, { id: "asc" }],
       select: {
         id: true,

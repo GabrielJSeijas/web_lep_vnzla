@@ -11,6 +11,7 @@ import {
   HorariosGrillaCaracasView,
   type PartidoHorarioCaracas,
 } from "@/components/fase2/torneo/HorariosGrillaCaracasView";
+import type { JugadorOpcion } from "@/components/fase2/torneo/ManejarSerieModal";
 import { rutaArmarTorneo } from "@/lib/admin/rutas";
 import { nombreEquipo } from "@/lib/formato";
 import { obtenerGrillaPublicada } from "@/server/adapters/jornadas";
@@ -23,7 +24,7 @@ import {
 } from "@/server/queries/admin/panel";
 import { getTableroFase2, listarBloques, modoFase2 } from "@/server/queries/fase2";
 
-export const metadata = { title: "Torneo · Grilla y resultados" };
+export const metadata = { title: "Horarios y Resultados" };
 
 function strParam(v: string | string[] | undefined): string {
   return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
@@ -132,8 +133,8 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
     if (!grillaPublicada) {
       return (
         <>
-          <Titulo sub="Grilla automática por jornada y asignación de canchas.">
-            Horarios
+          <Titulo sub="Asignación de canchas y manejo de series por jornada.">
+            Horarios y Resultados
           </Titulo>
           <EmptyState
             titulo="El torneo aún no está publicado"
@@ -158,45 +159,72 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
       );
     }
 
-    const rows = await db.partido.findMany({
-      where: { edicionId: edicion.id, esVigente: true, estadoLlave: "OFICIAL" },
-      orderBy: [{ jornada: "asc" }, { hora: "asc" }, { id: "asc" }],
-      select: {
-        id: true,
-        categoriaId: true,
-        grupo: true,
-        jornada: true,
-        hora: true,
-        cancha: true,
-        fase: true,
-        etiqueta: true,
-        situacion: true,
-        localId: true,
-        visitanteId: true,
-        ganadorId: true,
-        reglaLocal: true,
-        reglaVisitante: true,
-        categoria: { select: { nombre: true } },
-        local: {
-          select: {
-            sufijo: true,
-            logoUrl: true,
-            empresa: { select: { nombre: true, marca: true, logoUrl: true } },
+    const [rows, jugadoresAprobados] = await Promise.all([
+      db.partido.findMany({
+        where: { edicionId: edicion.id, esVigente: true, estadoLlave: "OFICIAL" },
+        orderBy: [
+          { jornada: "asc" },
+          { hora: "asc" },
+          { ordenEnSerie: "asc" },
+          { id: "asc" },
+        ],
+        select: {
+          id: true,
+          categoriaId: true,
+          grupo: true,
+          serieId: true,
+          ordenEnSerie: true,
+          jornada: true,
+          hora: true,
+          cancha: true,
+          fase: true,
+          etiqueta: true,
+          situacion: true,
+          localId: true,
+          visitanteId: true,
+          ganadorId: true,
+          reglaLocal: true,
+          reglaVisitante: true,
+          categoria: { select: { nombre: true } },
+          local: {
+            select: {
+              sufijo: true,
+              logoUrl: true,
+              empresa: { select: { nombre: true, marca: true, logoUrl: true } },
+            },
+          },
+          visitante: {
+            select: {
+              sufijo: true,
+              logoUrl: true,
+              empresa: { select: { nombre: true, marca: true, logoUrl: true } },
+            },
+          },
+          sets: {
+            orderBy: { numero: "asc" },
+            select: { juegosLocal: true, juegosVisitante: true },
+          },
+          alineacion: {
+            select: { jugadorId: true, lado: true },
           },
         },
-        visitante: {
-          select: {
-            sufijo: true,
-            logoUrl: true,
-            empresa: { select: { nombre: true, marca: true, logoUrl: true } },
-          },
-        },
-        sets: {
-          orderBy: { numero: "asc" },
-          select: { juegosLocal: true, juegosVisitante: true },
-        },
-      },
-    });
+      }),
+      db.jugador.findMany({
+        where: { equipo: { edicionId: edicion.id }, estado: "APROBADO" },
+        orderBy: { nombre: "asc" },
+        select: { id: true, equipoId: true, nombre: true, apellido: true, posicion: true },
+      }),
+    ]);
+
+    const jugadoresPorEquipo: Record<number, JugadorOpcion[]> = {};
+    for (const j of jugadoresAprobados) {
+      const lista = (jugadoresPorEquipo[j.equipoId] ??= []);
+      lista.push({
+        id: j.id,
+        nombre: j.apellido ? `${j.nombre} ${j.apellido}` : j.nombre,
+        posicion: j.posicion,
+      });
+    }
 
     const gruposPorCat = new Map<number, Set<string>>();
     for (const r of rows) {
@@ -206,34 +234,65 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
       gruposPorCat.set(r.categoriaId, set);
     }
 
-    const partidosCaracas: PartidoHorarioCaracas[] = rows.map((r) => ({
-      id: r.id,
-      categoriaId: r.categoriaId,
-      categoriaNombre: r.categoria.nombre,
-      grupo: r.grupo || "A",
-      multiplesGrupos: (gruposPorCat.get(r.categoriaId)?.size ?? 0) > 1,
-      jornada: r.jornada,
-      hora: r.hora,
-      cancha: r.cancha,
-      fase: r.fase === "ELIMINATORIA" ? "ELIMINATORIA" : "GRUPOS",
-      etiqueta: r.etiqueta,
-      situacion: r.situacion,
-      localId: r.localId,
-      localNombre: r.local ? nombreEquipo(r.local) : null,
-      localLogo: r.local ? (r.local.logoUrl ?? r.local.empresa.logoUrl) : null,
-      visitanteId: r.visitanteId,
-      visitanteNombre: r.visitante ? nombreEquipo(r.visitante) : null,
-      visitanteLogo: r.visitante
-        ? (r.visitante.logoUrl ?? r.visitante.empresa.logoUrl)
-        : null,
-      reglaLocal: r.reglaLocal,
-      reglaVisitante: r.reglaVisitante,
-      ganadorId: r.ganadorId,
-      sets: r.sets.map((s) => ({
-        local: s.juegosLocal,
-        visitante: s.juegosVisitante,
-      })),
-    }));
+    // Agrupa D1/D2/D3 en una sola tarjeta por serie (clave incluye equipos para
+    // tolerar claves legacy compartidas antes de la primera expansión).
+    const seriesMap = new Map<string, PartidoHorarioCaracas>();
+    for (const r of rows) {
+      const clave =
+        r.localId != null && r.visitanteId != null && r.serieId
+          ? `${r.serieId}|${r.localId}|${r.visitanteId}`
+          : `ROW|${r.id}`;
+      const duelo = {
+        orden: (r.ordenEnSerie === 2 || r.ordenEnSerie === 3 ? r.ordenEnSerie : 1) as
+          | 1
+          | 2
+          | 3,
+        situacion: r.situacion,
+        ganadorId: r.ganadorId,
+        localJugadoresIds: r.alineacion
+          .filter((a) => a.lado === "LOCAL")
+          .map((a) => a.jugadorId),
+        visitanteJugadoresIds: r.alineacion
+          .filter((a) => a.lado === "VISITANTE")
+          .map((a) => a.jugadorId),
+        sets: r.sets.map((s) => ({
+          local: s.juegosLocal,
+          visitante: s.juegosVisitante,
+        })),
+      };
+
+      const existente = seriesMap.get(clave);
+      if (existente) {
+        existente.duelos.push(duelo);
+        if (!existente.cancha && r.cancha) existente.cancha = r.cancha;
+      } else {
+        seriesMap.set(clave, {
+          id: r.id,
+          categoriaId: r.categoriaId,
+          categoriaNombre: r.categoria.nombre,
+          grupo: r.grupo || "A",
+          multiplesGrupos: (gruposPorCat.get(r.categoriaId)?.size ?? 0) > 1,
+          jornada: r.jornada,
+          hora: r.hora,
+          cancha: r.cancha,
+          fase: r.fase === "ELIMINATORIA" ? "ELIMINATORIA" : "GRUPOS",
+          etiqueta: r.etiqueta,
+          situacion: r.situacion,
+          localId: r.localId,
+          localNombre: r.local ? nombreEquipo(r.local) : null,
+          localLogo: r.local ? (r.local.logoUrl ?? r.local.empresa.logoUrl) : null,
+          visitanteId: r.visitanteId,
+          visitanteNombre: r.visitante ? nombreEquipo(r.visitante) : null,
+          visitanteLogo: r.visitante
+            ? (r.visitante.logoUrl ?? r.visitante.empresa.logoUrl)
+            : null,
+          reglaLocal: r.reglaLocal,
+          reglaVisitante: r.reglaVisitante,
+          ganadorId: r.ganadorId,
+          duelos: [duelo],
+        });
+      }
+    }
 
     return (
       <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-52px)] flex-col sm:-mx-7 sm:-my-6">
@@ -243,7 +302,8 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
           sedeNombre={sede?.nombre ?? "Sede principal"}
           totalCanchas={sede?.canchas && sede.canchas > 0 ? sede.canchas : 5}
           soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
-          partidos={partidosCaracas}
+          partidos={[...seriesMap.values()]}
+          jugadoresPorEquipo={jugadoresPorEquipo}
         />
       </div>
     );

@@ -72,6 +72,9 @@ export async function asignarCanchaPartidoAction(params: {
       select: {
         id: true,
         edicionId: true,
+        serieId: true,
+        localId: true,
+        visitanteId: true,
         jornada: true,
         hora: true,
         estadoLlave: true,
@@ -93,6 +96,7 @@ export async function asignarCanchaPartidoAction(params: {
           edicionId: p.edicionId,
           esVigente: true,
           estadoLlave: "OFICIAL",
+          ordenEnSerie: 1,
           jornada: p.jornada,
           hora: p.hora,
         },
@@ -107,10 +111,23 @@ export async function asignarCanchaPartidoAction(params: {
       }
     }
 
-    await db.partido.update({
-      where: { id: p.id },
-      data: { cancha: canchaLimpia },
-    });
+    if (p.serieId && p.localId != null && p.visitanteId != null) {
+      await db.partido.updateMany({
+        where: {
+          edicionId: p.edicionId,
+          esVigente: true,
+          serieId: p.serieId,
+          localId: p.localId,
+          visitanteId: p.visitanteId,
+        },
+        data: { cancha: canchaLimpia },
+      });
+    } else {
+      await db.partido.update({
+        where: { id: p.id },
+        data: { cancha: canchaLimpia },
+      });
+    }
     invalidar(TAGS.partidos);
     return {
       ok: true,
