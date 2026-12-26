@@ -287,6 +287,17 @@ export function AdminShell({
         badge: badges.jugadoresPendientes,
         activo: (p) => p.startsWith("/admin/equipos"),
       },
+      ...(rol === "ADMIN" && (!paradaActiva?.formato || paradaActiva.formato === "CARACAS")
+        ? [
+            {
+              id: "armar-torneo",
+              label: "Armar torneo",
+              href: "/admin/armar-torneo",
+              icono: IconoAjustes,
+              activo: (p: string) => p.startsWith("/admin/armar-torneo"),
+            } satisfies NavItemDef,
+          ]
+        : []),
       {
         id: "jornadas",
         label: "Jornadas",

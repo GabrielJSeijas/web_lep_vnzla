@@ -50,6 +50,7 @@ async function PanelLayoutContenido({
     estadoNombre: e.estado.nombre,
     situacion: e.situacion,
     fase: mapearFase(e.situacion),
+    formato: e.formato === "CARACAS" ? "CARACAS" : "REGIONES",
   }));
 
   const cookieId = Number(jar.get(COOKIE_PARADA_ACTIVA)?.value) || undefined;

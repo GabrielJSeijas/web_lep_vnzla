@@ -12,6 +12,7 @@ export interface ParadaResumen {
   estadoNombre: string;
   situacion: string;
   fase: FaseParada;
+  formato?: "CARACAS" | "REGIONES";
 }
 
 export function etiquetaFase(fase: FaseParada): string {
