@@ -28,6 +28,7 @@ import {
   IconoJornadas,
   IconoCerrar,
   IconoChevronAbajo,
+  IconoChevronDerecha,
   IconoColapsar,
   IconoComercial,
   IconoEdiciones,
@@ -262,15 +263,19 @@ export function AdminShell({
     paradaActiva?.fase === "FINALIZADA" &&
     !enGlobal;
 
-  const navParada = useMemo<NavItemDef[]>(
+  const itemResumen = useMemo<NavItemDef>(
+    () => ({
+      id: "resumen",
+      label: "Resumen",
+      href: "/admin",
+      icono: IconoResumen,
+      activo: (p) => p === "/admin",
+    }),
+    [],
+  );
+
+  const navPreTorneo = useMemo<NavItemDef[]>(
     () => [
-      {
-        id: "resumen",
-        label: "Resumen",
-        href: "/admin",
-        icono: IconoResumen,
-        activo: (p) => p === "/admin",
-      },
       {
         id: "preinscripciones",
         label: "Preinscripciones",
@@ -279,14 +284,6 @@ export function AdminShell({
         badge: badges.preinscripcionesNuevas,
         badgeDestacado: true,
         activo: (p) => p.startsWith("/admin/preinscripciones"),
-      },
-      {
-        id: "equipos",
-        label: "Equipos",
-        href: "/admin/equipos",
-        icono: IconoEquipos,
-        badge: badges.jugadoresPendientes,
-        activo: (p) => p.startsWith("/admin/equipos"),
       },
       ...(rol === "ADMIN"
         ? [
@@ -299,6 +296,28 @@ export function AdminShell({
             } satisfies NavItemDef,
           ]
         : []),
+      {
+        id: "equipos",
+        label: "Equipos",
+        href: "/admin/equipos",
+        icono: IconoEquipos,
+        badge: badges.jugadoresPendientes,
+        activo: (p) => p.startsWith("/admin/equipos"),
+      },
+      {
+        id: "bolsa",
+        label: "Bolsa",
+        href: "/admin/bolsa",
+        icono: IconoBolsa,
+        badge: badges.bolsaPorRevisar,
+        activo: (p) => p.startsWith("/admin/bolsa"),
+      },
+    ],
+    [badges, rol],
+  );
+
+  const navCompetencia = useMemo<NavItemDef[]>(
+    () => [
       {
         id: "horarios",
         label: "Horarios y Resultados",
@@ -323,24 +342,31 @@ export function AdminShell({
         icono: IconoJornadas,
         activo: (p) => p.startsWith("/admin/jornadas"),
       },
-      {
-        id: "bolsa",
-        label: "Bolsa",
-        href: "/admin/bolsa",
-        icono: IconoBolsa,
-        badge: badges.bolsaPorRevisar,
-        activo: (p) => p.startsWith("/admin/bolsa"),
-      },
-      {
-        id: "historial",
-        label: "Historial",
-        href: "/admin/historial",
-        icono: IconoHistorial,
-        activo: (p) => p.startsWith("/admin/historial"),
-      },
     ],
-    [badges, tieneGrillaOficial],
+    [],
   );
+
+  const itemHistorial = useMemo<NavItemDef>(
+    () => ({
+      id: "historial",
+      label: "Historial",
+      href: "/admin/historial",
+      icono: IconoHistorial,
+      activo: (p) => p.startsWith("/admin/historial"),
+    }),
+    [],
+  );
+
+  const enPreTorneo = useMemo(
+    () => navPreTorneo.some((i) => i.activo(pathname)),
+    [navPreTorneo, pathname],
+  );
+  const badgePreTorneo =
+    badges.preinscripcionesNuevas + badges.jugadoresPendientes + badges.bolsaPorRevisar;
+  const [preTorneoAbierto, setPreTorneoAbierto] = useState<boolean>(enPreTorneo);
+  useEffect(() => {
+    if (enPreTorneo) setPreTorneoAbierto(true);
+  }, [enPreTorneo]);
 
   const navGlobal = useMemo<NavItemDef[]>(
     () => [
@@ -522,6 +548,72 @@ export function AdminShell({
     );
   }
 
+  function renderNavParada(compacto: boolean) {
+    return (
+      <>
+        {renderNavLink(itemResumen, compacto)}
+
+        {compacto ? (
+          <div className="my-1 border-y border-white/10 py-1">
+            {navPreTorneo.map((item) => renderNavLink(item, true))}
+          </div>
+        ) : (
+          <div className="my-1">
+            <button
+              type="button"
+              aria-expanded={preTorneoAbierto}
+              onClick={() => setPreTorneoAbierto((v) => !v)}
+              className={`flex h-9 w-full cursor-pointer items-center gap-2 rounded-[9px] px-2.5 text-[12.5px] font-bold transition-colors ${
+                enPreTorneo && !preTorneoAbierto
+                  ? "bg-white/10 text-white"
+                  : "text-[#cbd5e1] hover:bg-white/[0.06] hover:text-white"
+              }`}
+            >
+              {preTorneoAbierto ? (
+                <IconoChevronAbajo size={14} className="shrink-0 opacity-80" />
+              ) : (
+                <IconoChevronDerecha size={14} className="shrink-0 opacity-80" />
+              )}
+              <span className="flex-1 truncate text-left">Pre-torneo</span>
+              {!preTorneoAbierto && badgePreTorneo > 0 && (
+                <span
+                  className="rounded-full px-1.5 py-0.5 text-[11px] font-extrabold leading-none"
+                  style={
+                    badges.preinscripcionesNuevas > 0
+                      ? {
+                          background: "var(--lep-lime, #c4f200)",
+                          color: "var(--lep-navy, #0f2147)",
+                        }
+                      : {
+                          background: "rgba(255,255,255,0.14)",
+                          color: "#e2e8f0",
+                        }
+                  }
+                >
+                  {badgePreTorneo}
+                </span>
+              )}
+            </button>
+
+            {preTorneoAbierto && (
+              <div className="ml-3 mt-0.5 border-l border-white/12 pl-2">
+                {navPreTorneo.map((item) => renderNavLink(item, false))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mt-1">
+          {navCompetencia.map((item) => renderNavLink(item, compacto))}
+        </div>
+
+        <div className="mt-4 border-t border-white/10 pt-2">
+          {renderNavLink(itemHistorial, compacto)}
+        </div>
+      </>
+    );
+  }
+
   return (
     <div
       className="flex min-h-dvh w-full"
@@ -598,7 +690,7 @@ export function AdminShell({
           aria-label="Navegación principal del panel"
           className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
         >
-          {!mostrarAlcanceGlobal && navParada.map((item) => renderNavLink(item, colapsada))}
+          {!mostrarAlcanceGlobal && renderNavParada(colapsada)}
 
           {rol === "ADMIN" && (
             <>
@@ -693,7 +785,7 @@ export function AdminShell({
               aria-label="Menú móvil"
               className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
             >
-              {!mostrarAlcanceGlobal && navParada.map((item) => renderNavLink(item, false))}
+              {!mostrarAlcanceGlobal && renderNavParada(false)}
               {rol === "ADMIN" && (
                 <>
                   {!mostrarAlcanceGlobal && <div className="mx-1.5 my-3 h-px bg-white/10" />}
