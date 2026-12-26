@@ -108,15 +108,6 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
     })),
   );
 
-  // Fechas por jornada para facilitar alta rápida
-  const [fechaPorJornada, setFechaPorJornada] = useState<Record<number, string>>(() => {
-    const m: Record<number, string> = {};
-    for (const p of inicial.partidos) {
-      if (p.fecha && !m[p.jornada]) m[p.jornada] = p.fecha;
-    }
-    return m;
-  });
-
   const [confirmarPublicar, setConfirmarPublicar] = useState(false);
 
   const snapshotActual = useMemo(
@@ -255,7 +246,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         categoriaId: catActivaId,
         grupo,
         jornada,
-        fecha: fechaPorJornada[jornada] ?? inicial.fechaInicio,
+        fecha: null,
         hora: opciones?.hora ?? "10:30",
         fase,
         ronda: opciones?.ronda ?? null,
@@ -286,16 +277,13 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
     const semi2Local = g2 ? `POS:${g2}:1` : `POS:${g1}:2`;
     const semi2Vis = g2 ? `POS:${g1}:2` : `POS:${g1}:3`;
 
-    const fechaDef = fechaPorJornada[jornadaElim] ?? inicial.fechaFin;
-    setFechaPorJornada((prev) => ({ ...prev, [jornadaElim]: fechaDef }));
-
     const nuevos: PartidoEditable[] = [
       {
         uid: nuevoUid(),
         categoriaId: catActivaId,
         grupo: g1,
         jornada: jornadaElim,
-        fecha: fechaDef,
+        fecha: null,
         hora: "10:30",
         fase: "ELIMINATORIA",
         ronda: "SEMIFINAL",
@@ -310,7 +298,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         categoriaId: catActivaId,
         grupo: g1,
         jornada: jornadaElim,
-        fecha: fechaDef,
+        fecha: null,
         hora: "10:30",
         fase: "ELIMINATORIA",
         ronda: "SEMIFINAL",
@@ -325,7 +313,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         categoriaId: catActivaId,
         grupo: g1,
         jornada: jornadaElim,
-        fecha: fechaDef,
+        fecha: null,
         hora: "14:00",
         fase: "ELIMINATORIA",
         ronda: "TERCER_PUESTO",
@@ -340,7 +328,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         categoriaId: catActivaId,
         grupo: g1,
         jornada: jornadaElim,
-        fecha: fechaDef,
+        fecha: null,
         hora: "17:30",
         fase: "ELIMINATORIA",
         ronda: "FINAL",
@@ -352,7 +340,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
       },
     ];
     setPartidos((prev) => [...prev, ...nuevos]);
-    toast.ok("Se agregaron Semifinales, 3.º y 4.º y Final. Puedes ajustar fechas y horas.");
+    toast.ok("Se agregaron Semifinales, 3.º y 4.º y Final. Puedes ajustar las horas.");
   }
 
   function agregarRondaPorPosicion(jornada: number, grupo: string) {
@@ -368,7 +356,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         categoriaId: catActivaId,
         grupo,
         jornada,
-        fecha: fechaPorJornada[jornada] ?? inicial.fechaInicio,
+        fecha: null,
         hora: "14:00",
         fase: "GRUPOS",
         ronda: null,
@@ -388,15 +376,6 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
 
   function eliminarPartido(uid: string) {
     setPartidos((prev) => prev.filter((p) => p.uid !== uid));
-  }
-
-  function cambiarFechaJornada(jornada: number, fecha: string) {
-    setFechaPorJornada((prev) => ({ ...prev, [jornada]: fecha }));
-    setPartidos((prev) =>
-      prev.map((p) =>
-        p.categoriaId === catActivaId && p.jornada === jornada ? { ...p, fecha } : p,
-      ),
-    );
   }
 
   function valorLado(equipoId: number | null, regla: string | null): string {
@@ -745,7 +724,6 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
           <div className="space-y-4">
             {numerosJornada.map((numJ) => {
               const lista = partidosCat.filter((p) => p.jornada === numJ);
-              const fechaJ = fechaPorJornada[numJ] ?? lista[0]?.fecha ?? inicial.fechaInicio;
               return (
                 <div
                   key={numJ}
@@ -760,14 +738,6 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
                       <h3 className="text-sm font-black text-[var(--lep-navy)]">
                         Jornada {numJ}
                       </h3>
-                      <input
-                        type="date"
-                        aria-label={`Fecha de Jornada ${numJ}`}
-                        value={fechaJ}
-                        onChange={(e) => cambiarFechaJornada(numJ, e.target.value)}
-                        className="rounded-md border px-2 py-1 text-xs font-semibold text-[var(--lep-navy)]"
-                        style={{ borderColor: "var(--lep-border-strong)" }}
-                      />
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {gruposCat.map((g) => (
