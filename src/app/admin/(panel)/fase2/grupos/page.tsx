@@ -190,12 +190,15 @@ async function GruposContenido({ searchParams }: { searchParams: SearchParamsPro
       });
     }
 
+    const catInicialId = uno(q.cat) ?? uno(q.categoria);
+
     return (
       <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-58px)] flex-col sm:-mx-7 sm:-my-6">
         <GruposLimpioCaracasView
           edicionId={edicion.id}
           edicionNombre={edicion.ciudad}
           categorias={categoriasLimpio}
+          categoriaInicialId={catInicialId}
         />
       </div>
     );

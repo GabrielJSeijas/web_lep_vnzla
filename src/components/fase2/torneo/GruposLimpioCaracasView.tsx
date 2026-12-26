@@ -37,6 +37,7 @@ export interface GruposLimpioCaracasViewProps {
   edicionId: number;
   edicionNombre: string;
   categorias: CategoriaGruposLimpio[];
+  categoriaInicialId?: number;
 }
 
 function iniciales(nombre: string): string {
@@ -49,8 +50,13 @@ export function GruposLimpioCaracasView({
   edicionId,
   edicionNombre,
   categorias,
+  categoriaInicialId,
 }: GruposLimpioCaracasViewProps) {
-  const [catId, setCatId] = useState<number>(categorias[0]?.id ?? 0);
+  const [catId, setCatId] = useState<number>(
+    categoriaInicialId && categorias.some((c) => c.id === categoriaInicialId)
+      ? categoriaInicialId
+      : (categorias[0]?.id ?? 0),
+  );
   const activa = useMemo(
     () => categorias.find((c) => c.id === catId) ?? categorias[0],
     [categorias, catId],

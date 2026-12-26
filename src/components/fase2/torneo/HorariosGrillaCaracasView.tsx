@@ -201,27 +201,32 @@ export function HorariosGrillaCaracasView({
         }}
       >
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <div className="flex flex-wrap items-center gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href={`${rutaGrupos(edicionId)}${rutaGrupos(edicionId).includes("?") ? "&" : "?"}cat=${p.categoriaId}`}
+              className="rounded px-2 py-0.5 text-[10.5px] font-black uppercase underline underline-offset-2 transition-opacity hover:opacity-80"
+              style={{
+                background: "var(--lep-lime)",
+                color: "var(--lep-navy)",
+              }}
+            >
+              {p.categoriaNombre}
+            </Link>
+            {p.fase === "ELIMINATORIA" ? (
               <span
-                className="rounded px-1.5 py-0.5 text-[10px] font-black uppercase text-white"
-                style={{ background: "var(--lep-navy)" }}
+                className="text-[10.5px] font-black"
+                style={{ color: "var(--lep-navy)" }}
               >
-                {p.categoriaNombre}
+                {p.etiqueta ?? "Elim."}
               </span>
-              <span className="text-[10px] font-bold text-[var(--lep-text-muted)]">
-                {p.fase === "ELIMINATORIA"
-                  ? (p.etiqueta ?? "Elim.")
-                  : p.multiplesGrupos
-                    ? `Grupo ${p.grupo}`
-                    : "Grupo"}
+            ) : p.multiplesGrupos ? (
+              <span
+                className="text-[10.5px] font-black"
+                style={{ color: "var(--lep-navy)" }}
+              >
+                Grupo {p.grupo}
               </span>
-            </div>
-            {res.texto && (
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black tabular-nums text-emerald-700">
-                {res.texto}
-              </span>
-            )}
+            ) : null}
           </div>
 
           <div className="grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-1.5 py-1.5">
@@ -238,9 +243,16 @@ export function HorariosGrillaCaracasView({
                 {localLabel}
               </span>
             )}
-            <span className="text-[10px] font-black uppercase text-[var(--lep-text-muted)]">
-              vs
-            </span>
+            <div className="flex flex-col items-center">
+              <span className="text-[10px] font-black uppercase text-[var(--lep-text-muted)]">
+                vs
+              </span>
+              {res.texto && (
+                <span className="mt-0.5 rounded-full bg-emerald-50 px-1.5 py-0 text-[9.5px] font-black tabular-nums text-emerald-700">
+                  {res.texto}
+                </span>
+              )}
+            </div>
             {p.visitanteId ? (
               <LogoEquipoEquilibrado
                 nombre={visLabel}
