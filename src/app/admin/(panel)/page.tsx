@@ -78,7 +78,9 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
   const d = await datosResumen(edicion);
   const esAdmin = sesion.rol === "ADMIN";
   const fechas = rangoFechas(edicion.fechaInicio, edicion.fechaFin);
-  const nombreParada = `${edicion.ciudad} · ${edicion.numero}.ª ed.`;
+  const sufEd =
+    edicion.numero === 1 ? "1era" : edicion.numero === 2 ? "2da" : edicion.numero === 3 ? "3era" : `${edicion.numero}ta`;
+  const nombreParada = `${edicion.ciudad} · ${sufEd} edición`;
   const hoy = hoyVE();
   const e = edicion.id;
 
