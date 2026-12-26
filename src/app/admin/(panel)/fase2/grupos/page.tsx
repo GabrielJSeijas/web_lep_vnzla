@@ -6,6 +6,7 @@ import {
   GruposLimpioCaracasView,
   type CategoriaGruposLimpio,
 } from "@/components/fase2/torneo/GruposLimpioCaracasView";
+import type { PartidoFixtureEquipo } from "@/components/jornadas/DrawerFixtureEquipo";
 import { GruposView } from "@/components/fase2/torneo/GruposView";
 import { COOKIE_PARADA_ACTIVA, rutaArmarTorneo } from "@/lib/admin/rutas";
 import type { TableroFase2 } from "@/lib/fase2/tipos";
@@ -101,7 +102,7 @@ async function GruposContenido({ searchParams }: { searchParams: SearchParamsPro
       );
     }
 
-    const [equiposDb, tablerosRawCaracas] = await Promise.all([
+    const [equiposDb, tablerosRawCaracas, partidosOficialesDb] = await Promise.all([
       db.equipo.findMany({
         where: { edicionId: edicion.id, situacion: { in: ["APROBADO", "RETIRADO"] } },
         select: {
@@ -116,7 +117,124 @@ async function GruposContenido({ searchParams }: { searchParams: SearchParamsPro
         orderBy: [{ grupo: "asc" }, { empresa: { nombre: "asc" } }],
       }),
       Promise.all(categorias.map((cat) => getTableroFase2(edicion.id, cat.id))),
+      db.partido.findMany({
+        where: { edicionId: edicion.id, esVigente: true, estadoLlave: "OFICIAL" },
+        orderBy: [{ jornada: "asc" }, { ordenEnSerie: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          serieId: true,
+          jornada: true,
+          hora: true,
+          cancha: true,
+          fase: true,
+          etiqueta: true,
+          situacion: true,
+          localId: true,
+          visitanteId: true,
+          ganadorId: true,
+        },
+      }),
     ]);
+
+    const infoEquipo = new Map(
+      equiposDb.map((e) => [
+        e.id,
+        { nombre: nombreEquipo(e), logoUrl: e.logoUrl ?? e.empresa.logoUrl },
+      ]),
+    );
+
+    // Construir resumen de series por equipo (agrupando D1/D2/D3)
+    type AccSerie = {
+      id: number;
+      jornada: number;
+      hora: string | null;
+      cancha: string | null;
+      fase: "GRUPOS" | "ELIMINATORIA";
+      etiqueta: string | null;
+      localId: number;
+      visitanteId: number;
+      winsLocal: number;
+      winsVis: number;
+      jugados: number;
+    };
+    const accSeries = new Map<string, AccSerie>();
+    for (const p of partidosOficialesDb) {
+      if (p.localId == null || p.visitanteId == null) continue;
+      const clave = p.serieId
+        ? `${p.serieId}|${p.localId}|${p.visitanteId}`
+        : `ROW|${p.id}`;
+      let s = accSeries.get(clave);
+      if (!s) {
+        s = {
+          id: p.id,
+          jornada: p.jornada,
+          hora: p.hora,
+          cancha: p.cancha,
+          fase: p.fase === "ELIMINATORIA" ? "ELIMINATORIA" : "GRUPOS",
+          etiqueta: p.etiqueta,
+          localId: p.localId,
+          visitanteId: p.visitanteId,
+          winsLocal: 0,
+          winsVis: 0,
+          jugados: 0,
+        };
+        accSeries.set(clave, s);
+      }
+      if (!s.cancha && p.cancha) s.cancha = p.cancha;
+      if (p.situacion === "JUGADO" || p.situacion === "WO") {
+        s.jugados += 1;
+        if (p.ganadorId === p.localId) s.winsLocal += 1;
+        else if (p.ganadorId === p.visitanteId) s.winsVis += 1;
+      }
+    }
+
+    const fixturePorEquipo: Record<number, PartidoFixtureEquipo[]> = {};
+    for (const s of accSeries.values()) {
+      const local = infoEquipo.get(s.localId);
+      const vis = infoEquipo.get(s.visitanteId);
+      const resLocal =
+        s.jugados === 0
+          ? "PENDIENTE"
+          : s.winsLocal > s.winsVis
+            ? "GANADO"
+            : s.winsVis > s.winsLocal
+              ? "PERDIDO"
+              : "EMPATE";
+      const resVis =
+        s.jugados === 0
+          ? "PENDIENTE"
+          : s.winsVis > s.winsLocal
+            ? "GANADO"
+            : s.winsLocal > s.winsVis
+              ? "PERDIDO"
+              : "EMPATE";
+
+      (fixturePorEquipo[s.localId] ??= []).push({
+        id: s.id,
+        jornada: s.jornada,
+        hora: s.hora,
+        cancha: s.cancha,
+        fase: s.fase,
+        etiqueta: s.etiqueta,
+        rivalNombre: vis?.nombre ?? null,
+        rivalLogo: vis?.logoUrl ?? null,
+        marcador: s.jugados > 0 ? `${s.winsLocal}–${s.winsVis}` : null,
+        resultado: resLocal,
+      });
+
+      (fixturePorEquipo[s.visitanteId] ??= []).push({
+        id: s.id,
+        jornada: s.jornada,
+        hora: s.hora,
+        cancha: s.cancha,
+        fase: s.fase,
+        etiqueta: s.etiqueta,
+        rivalNombre: local?.nombre ?? null,
+        rivalLogo: local?.logoUrl ?? null,
+        marcador: s.jugados > 0 ? `${s.winsVis}–${s.winsLocal}` : null,
+        resultado: resVis,
+      });
+    }
 
     const tablerosCaracas = new Map(
       tablerosRawCaracas
@@ -199,6 +317,7 @@ async function GruposContenido({ searchParams }: { searchParams: SearchParamsPro
           edicionNombre={edicion.ciudad}
           categorias={categoriasLimpio}
           categoriaInicialId={catInicialId}
+          fixturePorEquipo={fixturePorEquipo}
         />
       </div>
     );

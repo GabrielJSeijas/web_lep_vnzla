@@ -300,13 +300,6 @@ export function AdminShell({
           ]
         : []),
       {
-        id: "jornadas",
-        label: "Jornadas",
-        href: "/admin/jornadas",
-        icono: IconoJornadas,
-        activo: (p) => p.startsWith("/admin/jornadas"),
-      },
-      {
         id: "horarios",
         label: "Horarios y Resultados",
         href: "/admin/fase2/horarios",
@@ -322,6 +315,13 @@ export function AdminShell({
           p.startsWith("/admin/fase2/grupos") ||
           p.startsWith("/admin/fase2/eliminatorias") ||
           p.startsWith("/admin/resultados"),
+      },
+      {
+        id: "jornadas",
+        label: "Jornadas",
+        href: "/admin/jornadas",
+        icono: IconoJornadas,
+        activo: (p) => p.startsWith("/admin/jornadas"),
       },
       {
         id: "bolsa",

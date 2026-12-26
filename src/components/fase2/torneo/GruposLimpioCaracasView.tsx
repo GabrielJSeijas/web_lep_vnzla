@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { StatusBadge } from "@/components/admin/ui";
 import { rutaGrilla, rutaJornadas } from "@/lib/admin/rutas";
+import {
+  DrawerFixtureEquipo,
+  type EquipoFixtureSeleccionado,
+  type PartidoFixtureEquipo,
+} from "@/components/jornadas/DrawerFixtureEquipo";
 
 export interface FilaGrupoLimpio {
   equipoId: number;
@@ -38,6 +43,7 @@ export interface GruposLimpioCaracasViewProps {
   edicionNombre: string;
   categorias: CategoriaGruposLimpio[];
   categoriaInicialId?: number;
+  fixturePorEquipo?: Record<number, PartidoFixtureEquipo[]>;
 }
 
 function iniciales(nombre: string): string {
@@ -51,12 +57,14 @@ export function GruposLimpioCaracasView({
   edicionNombre,
   categorias,
   categoriaInicialId,
+  fixturePorEquipo = {},
 }: GruposLimpioCaracasViewProps) {
   const [catId, setCatId] = useState<number>(
     categoriaInicialId && categorias.some((c) => c.id === categoriaInicialId)
       ? categoriaInicialId
       : (categorias[0]?.id ?? 0),
   );
+  const [equipoSel, setEquipoSel] = useState<EquipoFixtureSeleccionado | null>(null);
   const activa = useMemo(
     () => categorias.find((c) => c.id === catId) ?? categorias[0],
     [categorias, catId],
@@ -176,7 +184,19 @@ export function GruposLimpioCaracasView({
                       {grupo.filas.map((f) => (
                         <tr
                           key={f.equipoId}
-                          className="border-b last:border-b-0"
+                          onClick={() =>
+                            setEquipoSel({
+                              id: f.equipoId,
+                              nombre: f.nombre,
+                              logoUrl: f.logoUrl,
+                              categoriaNombre: activa.nombre,
+                              grupo: grupo.letra,
+                              multiplesGrupos: activa.grupos.length > 1,
+                              partidos: fixturePorEquipo[f.equipoId] ?? [],
+                            })
+                          }
+                          title={`Ver partidos de ${f.nombre}`}
+                          className="cursor-pointer border-b transition-colors last:border-b-0 hover:bg-[var(--lep-surface-muted)]"
                           style={{ borderBottomColor: "var(--lep-border)" }}
                         >
                           <td className="py-3 pl-5 pr-2 font-black text-[var(--lep-navy)]">
@@ -232,6 +252,11 @@ export function GruposLimpioCaracasView({
           </div>
         )}
       </div>
+
+      <DrawerFixtureEquipo
+        equipo={equipoSel}
+        onCerrar={() => setEquipoSel(null)}
+      />
     </div>
   );
 }

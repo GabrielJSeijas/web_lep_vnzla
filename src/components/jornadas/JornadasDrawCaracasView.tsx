@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { StatusBadge } from "@/components/admin/ui";
 import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
+import {
+  DrawerFixtureEquipo,
+  type EquipoFixtureSeleccionado,
+  type PartidoFixtureEquipo,
+} from "@/components/jornadas/DrawerFixtureEquipo";
 import { rutaGrilla, rutaGrupos } from "@/lib/admin/rutas";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 
@@ -118,11 +123,43 @@ export function JornadasDrawCaracasView({
 }: JornadasDrawCaracasViewProps) {
   // 0 = Todas las categorías (una jornada agrupa todo el torneo)
   const [catFiltroId, setCatFiltroId] = useState<number>(0);
+  const [equipoSel, setEquipoSel] = useState<EquipoFixtureSeleccionado | null>(null);
 
   const catPorId = useMemo(
     () => new Map(categorias.map((c) => [c.id, c])),
     [categorias],
   );
+
+  function abrirFixtureEquipo(equipoId: number, nombre: string, logoUrl: string | null, categoriaId: number, grupo: string) {
+    const cat = catPorId.get(categoriaId);
+    const series: PartidoFixtureEquipo[] = [];
+    for (const p of partidos) {
+      if (p.localId === equipoId || p.visitanteId === equipoId) {
+        const esLocal = p.localId === equipoId;
+        series.push({
+          id: p.id,
+          jornada: p.jornada,
+          hora: p.hora,
+          cancha: p.cancha,
+          fase: p.fase,
+          etiqueta: p.etiqueta,
+          rivalNombre: esLocal ? p.visitanteNombre : p.localNombre,
+          rivalLogo: esLocal ? p.visitanteLogo : p.localLogo,
+          marcador: null,
+          resultado: p.ganadorId == null ? "PENDIENTE" : p.ganadorId === equipoId ? "GANADO" : "PERDIDO",
+        });
+      }
+    }
+    setEquipoSel({
+      id: equipoId,
+      nombre,
+      logoUrl,
+      categoriaNombre: cat?.nombre ?? `Cat ${categoriaId}`,
+      grupo,
+      multiplesGrupos: (cat?.grupos.length ?? 0) > 1,
+      partidos: series,
+    });
+  }
 
   const partidosVisibles = useMemo(() => {
     if (catFiltroId === 0) return partidos;
@@ -402,31 +439,81 @@ export function JornadasDrawCaracasView({
                               </div>
 
                               <div className="grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-2 py-0.5">
-                                <LadoEquipo
-                                  nombre={p.localNombre}
-                                  logo={p.localLogo}
-                                  regla={p.reglaLocal}
-                                  multiplesGrupos={multiplesGrupos}
-                                  esGanador={
-                                    p.ganadorId != null &&
-                                    p.localId != null &&
-                                    p.ganadorId === p.localId
-                                  }
-                                />
+                                {p.localId && p.localNombre ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      abrirFixtureEquipo(
+                                        p.localId!,
+                                        p.localNombre!,
+                                        p.localLogo,
+                                        p.categoriaId,
+                                        p.grupo,
+                                      )
+                                    }
+                                    title={`Ver partidos de ${p.localNombre}`}
+                                    className="cursor-pointer rounded-lg transition-transform hover:scale-[1.03]"
+                                  >
+                                    <LadoEquipo
+                                      nombre={p.localNombre}
+                                      logo={p.localLogo}
+                                      regla={p.reglaLocal}
+                                      multiplesGrupos={multiplesGrupos}
+                                      esGanador={
+                                        p.ganadorId != null &&
+                                        p.localId != null &&
+                                        p.ganadorId === p.localId
+                                      }
+                                    />
+                                  </button>
+                                ) : (
+                                  <LadoEquipo
+                                    nombre={p.localNombre}
+                                    logo={p.localLogo}
+                                    regla={p.reglaLocal}
+                                    multiplesGrupos={multiplesGrupos}
+                                    esGanador={false}
+                                  />
+                                )}
                                 <span className="text-[10px] font-black uppercase text-[var(--lep-text-muted)]">
                                   vs
                                 </span>
-                                <LadoEquipo
-                                  nombre={p.visitanteNombre}
-                                  logo={p.visitanteLogo}
-                                  regla={p.reglaVisitante}
-                                  multiplesGrupos={multiplesGrupos}
-                                  esGanador={
-                                    p.ganadorId != null &&
-                                    p.visitanteId != null &&
-                                    p.ganadorId === p.visitanteId
-                                  }
-                                />
+                                {p.visitanteId && p.visitanteNombre ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      abrirFixtureEquipo(
+                                        p.visitanteId!,
+                                        p.visitanteNombre!,
+                                        p.visitanteLogo,
+                                        p.categoriaId,
+                                        p.grupo,
+                                      )
+                                    }
+                                    title={`Ver partidos de ${p.visitanteNombre}`}
+                                    className="cursor-pointer rounded-lg transition-transform hover:scale-[1.03]"
+                                  >
+                                    <LadoEquipo
+                                      nombre={p.visitanteNombre}
+                                      logo={p.visitanteLogo}
+                                      regla={p.reglaVisitante}
+                                      multiplesGrupos={multiplesGrupos}
+                                      esGanador={
+                                        p.ganadorId != null &&
+                                        p.visitanteId != null &&
+                                        p.ganadorId === p.visitanteId
+                                      }
+                                    />
+                                  </button>
+                                ) : (
+                                  <LadoEquipo
+                                    nombre={p.visitanteNombre}
+                                    logo={p.visitanteLogo}
+                                    regla={p.reglaVisitante}
+                                    multiplesGrupos={multiplesGrupos}
+                                    esGanador={false}
+                                  />
+                                )}
                               </div>
                             </li>
                           );
@@ -440,6 +527,11 @@ export function JornadasDrawCaracasView({
           ))}
         </div>
       )}
+
+      <DrawerFixtureEquipo
+        equipo={equipoSel}
+        onCerrar={() => setEquipoSel(null)}
+      />
     </div>
   );
 }
