@@ -1,6 +1,7 @@
 import "server-only";
 import { nombreEquipo } from "@/lib/formato";
 import { normalizarGrupo } from "@/lib/jornadas/armar-torneo-tipos";
+import { ETIQUETA_TIEBREAK_DESEMPATE } from "@/lib/jornadas/formato-torneo";
 import { resolverReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 import { db } from "../../db";
 import { computeStandings } from "../../services/standings";
@@ -48,6 +49,7 @@ export async function resolverReglasPorPosicion(
         visitanteId: true,
         ganadorId: true,
         situacion: true,
+        etiqueta: true,
         reglaLocal: true,
         reglaVisitante: true,
         sets: { select: { juegosLocal: true, juegosVisitante: true } },
@@ -116,6 +118,7 @@ export async function resolverReglasPorPosicion(
           visitanteId: p.visitanteId!,
           situacion: p.situacion,
           ganadorId: p.ganadorId,
+          esTiebreakDesempate: p.etiqueta === ETIQUETA_TIEBREAK_DESEMPATE,
           sets: p.sets.map((s) => ({
             juegosLocal: s.juegosLocal,
             juegosVisitante: s.juegosVisitante,

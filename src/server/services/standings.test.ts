@@ -206,3 +206,47 @@ describe("cuadroDeHonor", () => {
     expect(cuadroDeHonor(equipos, [])).toEqual({ campeon: null, segundo: null, tercero: "Tres" });
   });
 });
+
+describe("Regiones · tie-break de desempate en serie de 2", () => {
+  it("suma 1 set ganado y decide la serie, pero NO cuenta como partido jugado/ganado/perdido", () => {
+    const t = computeStandings(
+      [eq(1, "Alfa"), eq(2, "Beta")],
+      [
+        { ...jugado(1, 2, [[6, 4], [6, 4]]), serieId: "REG-1" },
+        { ...jugado(2, 1, [[6, 2], [6, 2]]), serieId: "REG-1" },
+        {
+          serieId: "REG-1",
+          localId: 1,
+          visitanteId: 2,
+          situacion: "JUGADO",
+          ganadorId: 1,
+          sets: [{ juegosLocal: 7, juegosVisitante: 4 }],
+          esTiebreakDesempate: true,
+        },
+      ],
+    );
+
+    const alfa = t.find((f) => f.equipoId === 1)!;
+    const beta = t.find((f) => f.equipoId === 2)!;
+
+    // 2 partidos reales cada uno (el tie-break NO suma PJ/PG/PP)
+    expect(alfa.jugados).toBe(2);
+    expect(alfa.ganados).toBe(1);
+    expect(alfa.perdidos).toBe(1);
+    expect(beta.jugados).toBe(2);
+    expect(beta.ganados).toBe(1);
+    expect(beta.perdidos).toBe(1);
+
+    // Sí suma 1 set ganado para Alfa y 1 perdido para Beta
+    expect(alfa.setsFavor).toBe(3);
+    expect(alfa.setsContra).toBe(2);
+    expect(beta.setsFavor).toBe(2);
+    expect(beta.setsContra).toBe(3);
+
+    // Y decide la serie (+3 pts para Alfa -> 4 vs 1)
+    expect(alfa.seriesGanadas).toBe(1);
+    expect(alfa.puntos).toBe(4);
+    expect(beta.seriesGanadas).toBe(0);
+    expect(beta.puntos).toBe(1);
+  });
+});

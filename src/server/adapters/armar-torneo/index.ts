@@ -142,7 +142,7 @@ export async function obtenerEstadoArmadoTorneo(
   return {
     edicionId: ed.id,
     ciudad: ed.ciudad,
-    formato: ed.formato === "CARACAS" ? "CARACAS" : "REGIONES",
+    formato: ed.formato === "CARACAS" ? "CARACAS" : "INTERIOR",
     situacion: ed.situacion,
     estadoJornadas: ed.estadoJornadas,
     publicadoEn: ed.jornadasPublicadasEn ? ed.jornadasPublicadasEn.toISOString() : null,
@@ -161,9 +161,6 @@ async function cargarContextoEdicion(edicionId: number, actor: ActorArmarTorneo)
     select: { id: true, ciudad: true, formato: true, situacion: true, estadoJornadas: true },
   });
   if (!ed) throw new Error("La parada no existe.");
-  if (ed.formato !== "CARACAS") {
-    throw new Error("Armar torneo está disponible únicamente para el formato Caracas.");
-  }
   if (ed.situacion === "FINALIZADA") {
     throw new Error("La parada ya está finalizada.");
   }

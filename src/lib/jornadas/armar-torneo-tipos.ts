@@ -38,7 +38,7 @@ export interface PartidoArmado {
 export interface EstadoArmadoTorneo {
   edicionId: number;
   ciudad: string;
-  formato: "CARACAS" | "REGIONES";
+  formato: "CARACAS" | "INTERIOR";
   situacion: string;
   estadoJornadas: "BORRADOR" | "PUBLICADAS";
   publicadoEn: string | null;

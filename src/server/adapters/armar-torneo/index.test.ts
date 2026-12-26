@@ -71,18 +71,18 @@ describe("armar-torneo adapter (Paso 2)", () => {
     ).rejects.toThrow(/ADMIN/i);
   });
 
-  it("rechaza paradas que no son formato CARACAS", async () => {
+  it("permite paradas formato INTERIOR (Regiones) además de CARACAS", async () => {
     mocks.edicionFindUnique.mockResolvedValueOnce({
       id: 20,
       ciudad: "Lechería",
-      formato: "REGIONES",
+      formato: "INTERIOR",
       situacion: "INSCRIPCIONES_ABIERTAS",
       estadoJornadas: "BORRADOR",
     });
 
     await expect(
       guardarBorradorArmadoTorneo(20, { grupos: [], partidos: [] }, actorAdmin),
-    ).rejects.toThrow(/Caracas/i);
+    ).resolves.toBeUndefined();
   });
 
   it("bloquea publicar si un grupo tiene cantidad impar de equipos", async () => {

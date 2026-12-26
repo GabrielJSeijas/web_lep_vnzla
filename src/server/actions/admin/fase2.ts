@@ -332,9 +332,7 @@ export async function guardarMarcador(params: {
 
     // Resuelve automáticamente cruces por posición (ej. J6 1.º vs 2.º, semis, 3.º/Final)
     // si este resultado cerró una fase previa.
-    if (partido.edicion.formato === "CARACAS") {
-      await resolverReglasPorPosicion(partido.edicionId, partido.categoriaId);
-    }
+    await resolverReglasPorPosicion(partido.edicionId, partido.categoriaId);
 
     invalidar(TAGS.partidos, TAGS.tabla(partido.edicionId));
     return {
