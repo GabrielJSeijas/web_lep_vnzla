@@ -9,10 +9,7 @@ import { StatusBadge } from "@/components/admin/ui";
 import { rutaGrupos, rutaJornadas } from "@/lib/admin/rutas";
 import { claveBloqueHorario } from "@/lib/jornadas/auto-canchas";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
-import {
-  asignarCanchaPartidoAction,
-  asignarCanchasAutomaticoAction,
-} from "@/server/actions/admin/armar-torneo";
+import { asignarCanchasAutomaticoAction } from "@/server/actions/admin/armar-torneo";
 import {
   ManejarSerieModal,
   type DueloSerieVista,
@@ -145,21 +142,6 @@ export function HorariosGrillaCaracasView({
     });
   }
 
-  function cambiarCancha(partidoId: number, nuevaCancha: string) {
-    iniciar(async () => {
-      const r = await asignarCanchaPartidoAction({
-        partidoId,
-        cancha: nuevaCancha || null,
-      });
-      if (r.ok) {
-        toast.ok(r.mensaje ?? "Cancha actualizada.");
-        router.refresh();
-      } else {
-        toast.error(r.mensaje ?? "No se pudo cambiar la cancha.");
-      }
-    });
-  }
-
   function abrirSerie(p: PartidoHorarioCaracas) {
     if (p.localId == null || p.visitanteId == null) return;
     setSerieAbierta({
@@ -200,7 +182,7 @@ export function HorariosGrillaCaracasView({
     return { texto: `${gLocal}–${gVis}`, ganador, completa: jugados === 3 };
   }
 
-  function renderCard(p: PartidoHorarioCaracas, ocupadasEnBloque: Map<string, number>) {
+  function renderCard(p: PartidoHorarioCaracas) {
     const localLabel =
       p.localNombre ??
       etiquetaReglaPosicion(p.reglaLocal, { multiplesGrupos: p.multiplesGrupos });
@@ -276,35 +258,14 @@ export function HorariosGrillaCaracasView({
         </div>
 
         <div
-          className="flex flex-wrap items-center justify-between gap-1.5 border-t pt-2"
+          className="flex items-center justify-center border-t pt-2"
           style={{ borderTopColor: "var(--lep-border)" }}
         >
-          <select
-            aria-label={`Cambiar cancha de ${localLabel} vs ${visLabel}`}
-            disabled={soloLectura || ocupado}
-            value={p.cancha ?? ""}
-            onChange={(e) => cambiarCancha(p.id, e.target.value)}
-            className="min-w-0 rounded-md border bg-[var(--lep-surface-muted)] px-1.5 py-1 text-[11px] font-bold text-[var(--lep-navy)] disabled:opacity-50"
-            style={{ borderColor: "var(--lep-border-strong)" }}
-          >
-            <option value="">Sin cancha</option>
-            {canchas.map((c) => {
-              const ocupante = ocupadasEnBloque.get(c);
-              const ocupadaPorOtro = ocupante != null && ocupante !== p.id;
-              return (
-                <option key={c} value={c} disabled={ocupadaPorOtro}>
-                  Cancha {c}
-                  {ocupadaPorOtro ? " (Ocupada)" : ""}
-                </option>
-              );
-            })}
-          </select>
-
           <button
             type="button"
             disabled={!listoParaJugar}
             onClick={() => abrirSerie(p)}
-            className="cursor-pointer rounded-md px-2 py-1 text-[11px] font-extrabold text-[var(--lep-navy)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full cursor-pointer rounded-md px-2 py-1.5 text-[11px] font-extrabold text-[var(--lep-navy)] disabled:cursor-not-allowed disabled:opacity-40"
             style={{
               background: res.completa ? "#eef2f6" : "var(--lep-lime)",
             }}
@@ -418,10 +379,6 @@ export function HorariosGrillaCaracasView({
       {/* Bloques horarios × Canchas */}
       <div className="space-y-5">
         {bloques.map((bloque) => {
-          const ocupadas = new Map<string, number>();
-          for (const p of bloque.items) {
-            if (p.cancha?.trim()) ocupadas.set(p.cancha.trim(), p.id);
-          }
           const sinCancha = bloque.items.filter((p) => !p.cancha?.trim());
 
           return (
@@ -484,7 +441,7 @@ export function HorariosGrillaCaracasView({
                       </div>
                       {partidoEnCancha ? (
                         <div className="flex-1">
-                          {renderCard(partidoEnCancha, ocupadas)}
+                          {renderCard(partidoEnCancha)}
                         </div>
                       ) : (
                         <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-[11px] text-[var(--lep-text-muted)]">
@@ -505,7 +462,7 @@ export function HorariosGrillaCaracasView({
                     Sin cancha asignada ({sinCancha.length})
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                    {sinCancha.map((p) => renderCard(p, ocupadas))}
+                    {sinCancha.map((p) => renderCard(p))}
                   </div>
                 </div>
               )}
