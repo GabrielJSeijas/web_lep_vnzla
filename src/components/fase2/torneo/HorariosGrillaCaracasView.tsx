@@ -201,7 +201,7 @@ export function HorariosGrillaCaracasView({
           : (p.tiebreak?.ganadorId ?? null);
     const conTb = gLocal === 1 && gVis === 1 && p.tiebreak != null;
     return {
-      texto: conTb ? `1–1 (TB)` : `${gLocal}–${gVis}`,
+      texto: conTb ? `1–1 (ST)` : `${gLocal}–${gVis}`,
       ganador,
       completa:
         jugados >= partidosPorSerie &&

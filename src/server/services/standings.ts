@@ -162,8 +162,8 @@ export function computeStandings(
   };
 
   for (const p of partidos) {
-    // Tie-break normal de desempate en Regiones (serie de 2 empatada 1–1):
-    // suma +1 set ganado/perdido y define el ganador de la serie, pero NO cuenta como partido (PJ/PG/PP).
+    // Supertie de desempate de serie en Regiones (serie de 2 empatada 1–1):
+    // NO suma partido (PJ/PG/PP) ni set (SF/SC) ni juegos; SOLO define quién se lleva la serie (+3 pts → 4–1).
     if (p.esTiebreakDesempate) {
       if (p.situacion !== "JUGADO" && p.situacion !== "WO") continue;
       const gId = p.ganadorId;
@@ -172,9 +172,6 @@ export function computeStandings(
       const g = filas.get(gId);
       const l = filas.get(lId);
       if (!g || !l) continue;
-
-      g.setsFavor += 1;
-      l.setsContra += 1;
 
       const claveSerie =
         p.serieId !== undefined

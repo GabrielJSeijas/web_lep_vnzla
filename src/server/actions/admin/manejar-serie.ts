@@ -341,7 +341,7 @@ export async function guardarSerieCompletaAction(params: {
               numero: 1,
               juegosLocal: Math.max(0, Math.floor(params.tiebreak.local)),
               juegosVisitante: Math.max(0, Math.floor(params.tiebreak.visitante)),
-              superTiebreak: false,
+              superTiebreak: true,
             },
           });
         } else if (tbExistente) {

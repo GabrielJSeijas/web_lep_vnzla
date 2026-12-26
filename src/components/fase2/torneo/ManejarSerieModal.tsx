@@ -223,13 +223,13 @@ export function ManejarSerieModal({
     let tiebreakPayload: { local: number; visitante: number } | null = null;
     if (empataUnoAUno && (tbLocal.trim() !== "" || tbVisitante.trim() !== "")) {
       if (tbLocal.trim() === "" || tbVisitante.trim() === "") {
-        toast.error("Completa ambos puntajes del tie-break de desempate.");
+        toast.error("Completa ambos puntajes del supertie de desempate.");
         return;
       }
       const l = Number(tbLocal);
       const v = Number(tbVisitante);
       if (l === v) {
-        toast.error("El tie-break de desempate no puede quedar empatado.");
+        toast.error("El supertie de desempate no puede quedar empatado.");
         return;
       }
       tiebreakPayload = { local: l, visitante: v };
@@ -345,7 +345,7 @@ export function ManejarSerieModal({
           <p className="text-xs text-[var(--lep-text-muted)]">
             {esInterior ? (
               <>
-                Selecciona los <strong>4 jugadores aprobados</strong> de cada equipo (2 por partido, sin repetir dentro de la serie) y carga el resultado de ambos encuentros. Si quedan <strong>1–1</strong>, se juega un <strong>tie-break normal</strong> (cuenta como 1 set ganado, no como partido).
+                Selecciona los <strong>4 jugadores aprobados</strong> de cada equipo (2 por partido, sin repetir dentro de la serie) y carga el resultado de ambos encuentros (a 2 sets + supertie). Si la serie queda <strong>1–1</strong>, la <strong>Pareja 2</strong> juega un <strong>supertie de desempate</strong> que solo define al ganador de la serie (+3 pts → 4–1).
               </>
             ) : (
               <>
@@ -560,10 +560,10 @@ export function ManejarSerieModal({
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-black text-[var(--lep-navy)]">
-                    Tie-break de desempate (serie 1–1)
+                    Supertie de desempate de serie (1–1 · Pareja 2)
                   </h3>
                   <p className="text-xs text-[var(--lep-text-muted)]">
-                    Tie-break normal: decide la serie y suma <strong>1 set ganado</strong> al ganador (no cuenta como partido jugado).
+                    Lo juega la <strong>Pareja 2</strong>. Solo define quién gana la serie (<strong>+3 pts → 4–1</strong>); no suma partidos ni sets.
                   </p>
                 </div>
               </div>
@@ -645,10 +645,10 @@ export function ManejarSerieModal({
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-black text-[var(--lep-navy)]">
-                    Tie-break de desempate (serie 1–1)
+                    Supertie de desempate de serie (1–1 · Pareja 2)
                   </h3>
                   <p className="text-xs text-[var(--lep-text-muted)]">
-                    Tie-break normal: decide la serie y suma <strong>1 set ganado</strong> al ganador (no cuenta como partido jugado).
+                    Lo juega la <strong>Pareja 2</strong>. Solo define quién gana la serie (<strong>+3 pts → 4–1</strong>); no suma partidos ni sets.
                   </p>
                 </div>
               </div>
