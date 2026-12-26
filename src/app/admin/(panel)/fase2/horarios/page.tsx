@@ -8,9 +8,10 @@ import type { TableroFase2 } from "@/lib/fase2/tipos";
 import { soloLecturaParaMesa } from "@/lib/fase2/ui";
 import Link from "next/link";
 import {
-  CanchasPorJornadaPanel,
-  type PartidoCanchaItem,
-} from "@/components/fase2/torneo/CanchasPorJornadaPanel";
+  HorariosGrillaCaracasView,
+  type PartidoHorarioCaracas,
+} from "@/components/fase2/torneo/HorariosGrillaCaracasView";
+import { rutaArmarTorneo } from "@/lib/admin/rutas";
 import { nombreEquipo } from "@/lib/formato";
 import { obtenerGrillaPublicada } from "@/server/adapters/jornadas";
 import { requirePanel } from "@/server/auth/guardas";
@@ -126,40 +127,126 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
 
   const grillaPublicada = await obtenerGrillaPublicada(edicion.id);
 
-  let partidosCanchasCaracas: PartidoCanchaItem[] = [];
-  if (edicion.formato === "CARACAS" && grillaPublicada) {
+  // Flujo automático simplificado exclusivo para Caracas (sin configuración manual de bloques ni fechas inventadas).
+  if (edicion.formato === "CARACAS") {
+    if (!grillaPublicada) {
+      return (
+        <>
+          <Titulo sub="Grilla automática por jornada y asignación de canchas.">
+            Horarios
+          </Titulo>
+          <EmptyState
+            titulo="El torneo aún no está publicado"
+            descripcion={
+              sesion.rol === "ADMIN"
+                ? "Publica primero los grupos, enfrentamientos y horarios desde Armar torneo."
+                : "El administrador todavía está armando el torneo de esta parada."
+            }
+            accionPrincipal={
+              sesion.rol === "ADMIN" ? (
+                <Link
+                  href={rutaArmarTorneo(edicion.id)}
+                  className="inline-flex rounded-lg px-4 py-2 text-sm font-extrabold text-[var(--lep-navy)]"
+                  style={{ background: "var(--lep-lime)" }}
+                >
+                  Ir a Armar torneo
+                </Link>
+              ) : undefined
+            }
+          />
+        </>
+      );
+    }
+
     const rows = await db.partido.findMany({
       where: { edicionId: edicion.id, esVigente: true, estadoLlave: "OFICIAL" },
       orderBy: [{ jornada: "asc" }, { hora: "asc" }, { id: "asc" }],
       select: {
         id: true,
+        categoriaId: true,
         grupo: true,
         jornada: true,
         hora: true,
         cancha: true,
         fase: true,
         etiqueta: true,
+        situacion: true,
+        localId: true,
+        visitanteId: true,
+        ganadorId: true,
         reglaLocal: true,
         reglaVisitante: true,
         categoria: { select: { nombre: true } },
-        local: { select: { sufijo: true, empresa: { select: { nombre: true, marca: true } } } },
-        visitante: { select: { sufijo: true, empresa: { select: { nombre: true, marca: true } } } },
+        local: {
+          select: {
+            sufijo: true,
+            logoUrl: true,
+            empresa: { select: { nombre: true, marca: true, logoUrl: true } },
+          },
+        },
+        visitante: {
+          select: {
+            sufijo: true,
+            logoUrl: true,
+            empresa: { select: { nombre: true, marca: true, logoUrl: true } },
+          },
+        },
+        sets: {
+          orderBy: { numero: "asc" },
+          select: { juegosLocal: true, juegosVisitante: true },
+        },
       },
     });
-    partidosCanchasCaracas = rows.map((r) => ({
+
+    const gruposPorCat = new Map<number, Set<string>>();
+    for (const r of rows) {
+      if (r.fase !== "GRUPOS") continue;
+      const set = gruposPorCat.get(r.categoriaId) ?? new Set<string>();
+      set.add(r.grupo || "A");
+      gruposPorCat.set(r.categoriaId, set);
+    }
+
+    const partidosCaracas: PartidoHorarioCaracas[] = rows.map((r) => ({
       id: r.id,
+      categoriaId: r.categoriaId,
       categoriaNombre: r.categoria.nombre,
       grupo: r.grupo || "A",
+      multiplesGrupos: (gruposPorCat.get(r.categoriaId)?.size ?? 0) > 1,
       jornada: r.jornada,
       hora: r.hora,
       cancha: r.cancha,
       fase: r.fase === "ELIMINATORIA" ? "ELIMINATORIA" : "GRUPOS",
       etiqueta: r.etiqueta,
+      situacion: r.situacion,
+      localId: r.localId,
       localNombre: r.local ? nombreEquipo(r.local) : null,
+      localLogo: r.local ? (r.local.logoUrl ?? r.local.empresa.logoUrl) : null,
+      visitanteId: r.visitanteId,
       visitanteNombre: r.visitante ? nombreEquipo(r.visitante) : null,
+      visitanteLogo: r.visitante
+        ? (r.visitante.logoUrl ?? r.visitante.empresa.logoUrl)
+        : null,
       reglaLocal: r.reglaLocal,
       reglaVisitante: r.reglaVisitante,
+      ganadorId: r.ganadorId,
+      sets: r.sets.map((s) => ({
+        local: s.juegosLocal,
+        visitante: s.juegosVisitante,
+      })),
     }));
+
+    return (
+      <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-52px)] flex-col sm:-mx-7 sm:-my-6">
+        <HorariosGrillaCaracasView
+          edicionId={edicion.id}
+          edicionNombre={edicion.ciudad}
+          sedeNombre={sede?.nombre ?? "Sede principal"}
+          totalCanchas={sede?.canchas && sede.canchas > 0 ? sede.canchas : 5}
+          soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
+          partidos={partidosCaracas}
+        />
+      </div>
+    );
   }
 
   const fechaInicioIso = edicion.fechaInicio.toISOString().slice(0, 10);
@@ -176,13 +263,6 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
           Las jornadas aún no están publicadas.{" "}
           <Link href={`/admin/jornadas?edicion=${edicion.id}`} className="underline">Ir a Jornadas</Link>
         </p>
-      )}
-      {edicion.formato === "CARACAS" && grillaPublicada && partidosCanchasCaracas.length > 0 && (
-        <CanchasPorJornadaPanel
-          partidos={partidosCanchasCaracas}
-          canchasSede={sede?.canchas && sede.canchas > 0 ? sede.canchas : 4}
-          soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
-        />
       )}
       <GrillaView
         key={`${edicion.id}:${filtrosIniciales.equipoId}:${filtrosIniciales.cat}:${filtrosIniciales.grp}:${filtrosIniciales.estado}:${filtrosIniciales.fecha}:${filtrosIniciales.partidoId}:${filtrosIniciales.serieId}:${filtrosIniciales.conflictos ? 1 : 0}:${filtrosIniciales.sinUbicar ? 1 : 0}`}

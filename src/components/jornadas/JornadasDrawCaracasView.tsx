@@ -221,7 +221,7 @@ export function JornadasDrawCaracasView({
             className="rounded-lg px-3.5 py-2 text-xs font-extrabold text-[var(--lep-navy)]"
             style={{ background: "var(--lep-lime)" }}
           >
-            Asignar canchas y resultados
+            Ir a Horarios
           </Link>
         </div>
       </div>

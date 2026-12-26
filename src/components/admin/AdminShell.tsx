@@ -306,11 +306,21 @@ export function AdminShell({
         activo: (p) => p.startsWith("/admin/jornadas"),
       },
       {
+        id: "horarios",
+        label: "Horarios",
+        href: "/admin/fase2/horarios",
+        icono: IconoEdiciones,
+        activo: (p) => p.startsWith("/admin/fase2/horarios"),
+      },
+      {
         id: "torneo",
         label: "Grupos",
         href: rutaGrupos(),
         icono: IconoTorneo,
-        activo: (p) => p.startsWith("/admin/fase2") || p.startsWith("/admin/resultados"),
+        activo: (p) =>
+          p.startsWith("/admin/fase2/grupos") ||
+          p.startsWith("/admin/fase2/eliminatorias") ||
+          p.startsWith("/admin/resultados"),
       },
       {
         id: "bolsa",

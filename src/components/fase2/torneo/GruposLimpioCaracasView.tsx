@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { StatusBadge } from "@/components/admin/ui";
 import { rutaGrilla, rutaJornadas } from "@/lib/admin/rutas";
-import { TorneoTabs } from "./TorneoTabs";
 
 export interface FilaGrupoLimpio {
   equipoId: number;
@@ -59,8 +58,6 @@ export function GruposLimpioCaracasView({
 
   return (
     <div className="flex flex-1 flex-col">
-      <TorneoTabs activa="grupos" edicionId={edicionId} categoriaId={activa?.id} />
-
       <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -68,7 +65,7 @@ export function GruposLimpioCaracasView({
               Grupos · {edicionNombre}
             </h1>
             <p className="mt-1 text-sm text-[var(--lep-text-muted)]">
-              Vista de los grupos armados y la tabla actual de cada categoría.
+              Tablas de cada grupo actualizadas automáticamente con cada resultado.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -83,11 +80,11 @@ export function GruposLimpioCaracasView({
               Ver Jornadas
             </Link>
             <Link
-              href={rutaGrilla({ edicion: edicionId, cat: activa?.id })}
+              href={rutaGrilla({ edicion: edicionId })}
               className="rounded-lg px-3.5 py-2 text-xs font-extrabold text-[var(--lep-navy)]"
               style={{ background: "var(--lep-lime)" }}
             >
-              Ir a canchas y resultados
+              Ir a Horarios
             </Link>
           </div>
         </div>
