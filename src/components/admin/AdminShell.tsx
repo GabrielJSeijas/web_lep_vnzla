@@ -18,7 +18,7 @@ import { LogoPanelPlaceholder } from "@/components/Logo";
 import {
   COOKIE_PARADA_ACTIVA,
   esRutaGlobal,
-  rutaTorneoInteligente,
+  rutaGrupos,
 } from "@/lib/admin/rutas";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ModalCierreEdicion } from "./ModalCierreEdicion";
@@ -287,7 +287,7 @@ export function AdminShell({
         badge: badges.jugadoresPendientes,
         activo: (p) => p.startsWith("/admin/equipos"),
       },
-      ...(rol === "ADMIN" && (!paradaActiva?.formato || paradaActiva.formato === "CARACAS")
+      ...(rol === "ADMIN"
         ? [
             {
               id: "armar-torneo",
@@ -307,8 +307,8 @@ export function AdminShell({
       },
       {
         id: "torneo",
-        label: "Torneo",
-        href: rutaTorneoInteligente(tieneGrillaOficial),
+        label: "Grupos",
+        href: rutaGrupos(),
         icono: IconoTorneo,
         activo: (p) => p.startsWith("/admin/fase2") || p.startsWith("/admin/resultados"),
       },

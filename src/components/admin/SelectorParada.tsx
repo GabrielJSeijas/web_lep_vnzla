@@ -13,6 +13,8 @@ export interface ParadaResumen {
   situacion: string;
   fase: FaseParada;
   formato?: "CARACAS" | "REGIONES";
+  numero?: number;
+  temporada?: number;
 }
 
 export function etiquetaFase(fase: FaseParada): string {
@@ -139,7 +141,9 @@ export function SelectorParada({
           <>
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-[13px] font-bold">
-                {paradaActiva ? paradaActiva.ciudad : "Elegir parada"}
+                {paradaActiva
+                  ? `${paradaActiva.ciudad}${paradaActiva.temporada ? ` · ${paradaActiva.numero}.ª (${paradaActiva.temporada})` : ""}`
+                  : "Elegir parada"}
               </span>
               <IconoChevronAbajo
                 size={15}
@@ -245,6 +249,7 @@ export function SelectorParada({
                             style={{ color: "var(--lep-text-muted, #5b677c)" }}
                           >
                             {item.estadoNombre}
+                            {item.temporada ? ` · ${item.numero}.ª ed. (${item.temporada})` : ""}
                           </div>
                         </div>
                         <StatusBadge
