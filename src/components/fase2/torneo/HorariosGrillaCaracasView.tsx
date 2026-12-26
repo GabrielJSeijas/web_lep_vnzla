@@ -271,7 +271,6 @@ export function HorariosGrillaCaracasView({
                 nombre={localLabel}
                 logoUrl={p.localLogo}
                 tamano="cancha"
-                destacado={res.ganador != null && res.ganador === p.localId}
                 sinBorde
               />
             ) : (
@@ -297,7 +296,6 @@ export function HorariosGrillaCaracasView({
                 nombre={visLabel}
                 logoUrl={p.visitanteLogo}
                 tamano="cancha"
-                destacado={res.ganador != null && res.ganador === p.visitanteId}
                 sinBorde
               />
             ) : (
