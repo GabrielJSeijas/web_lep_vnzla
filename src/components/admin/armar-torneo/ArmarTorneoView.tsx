@@ -25,6 +25,12 @@ import {
   publicarArmadoAction,
 } from "@/server/actions/admin/armar-torneo";
 
+const HORARIOS_CARACAS = [
+  { value: "10:30", label: "10:30 am" },
+  { value: "14:00", label: "2:00 pm" },
+  { value: "17:30", label: "5:30 pm" },
+] as const;
+
 type Paso = 1 | 2;
 
 type PartidoEditable = PartidoArmado & { uid: string };
@@ -800,7 +806,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
                         return (
                           <div
                             key={p.uid}
-                            className="grid gap-2 rounded-xl border p-2.5 md:grid-cols-[135px_1fr_auto_1fr_92px_auto] md:items-center"
+                            className="grid gap-2 rounded-xl border p-2.5 md:grid-cols-[135px_1fr_auto_1fr_108px_auto] md:items-center"
                             style={{
                               background: "var(--lep-surface-muted)",
                               borderColor: "var(--lep-border)",
@@ -905,16 +911,25 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
                               </optgroup>
                             </select>
 
-                            <input
-                              type="time"
+                            <select
                               aria-label="Hora del partido"
-                              value={p.hora ?? ""}
+                              value={p.hora ?? "10:30"}
                               onChange={(e) =>
                                 actualizarPartido(p.uid, { hora: e.target.value })
                               }
                               className="rounded-md border bg-white px-2 py-1.5 text-xs font-bold text-[var(--lep-navy)]"
                               style={{ borderColor: "var(--lep-border-strong)" }}
-                            />
+                            >
+                              {HORARIOS_CARACAS.map((h) => (
+                                <option key={h.value} value={h.value}>
+                                  {h.label}
+                                </option>
+                              ))}
+                              {p.hora &&
+                                !HORARIOS_CARACAS.some((h) => h.value === p.hora) && (
+                                  <option value={p.hora}>{p.hora}</option>
+                                )}
+                            </select>
 
                             <button
                               type="button"
