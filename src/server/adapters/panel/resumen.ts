@@ -36,8 +36,15 @@ const contarSeries = (filas: { id: number; serieId: string | null }[]) =>
   new Set(filas.map((f) => f.serieId ?? `p:${f.id}`)).size;
 
 /** Todo lo que necesita el Resumen, SIEMPRE filtrado por la parada activa. */
-export async function datosResumen(edicion: { id: number; estadoId: number; cupoEquipos: number | null }): Promise<DatosResumen> {
+export async function datosResumen(edicion: {
+  id: number;
+  estadoId: number;
+  cupoEquipos: number | null;
+  formato?: string;
+  estadoJornadas?: string;
+}): Promise<DatosResumen> {
   const id = edicion.id;
+  const esCaracas = edicion.formato === "CARACAS";
   const hoy = new Date(`${hoyVE()}T00:00:00.000Z`);
   const vigentes = { edicionId: id, esVigente: true, situacion: { not: "ANULADO" as const } };
   const oficiales = { ...vigentes, estadoLlave: "OFICIAL" as const };
@@ -73,7 +80,12 @@ export async function datosResumen(edicion: { id: number; estadoId: number; cupo
     db.partido.count({ where: { ...oficiales, bloqueHorarioId: { not: null } } }),
     db.partido.findMany({ where: { ...oficiales, fecha: hoy, situacion: "PROGRAMADO" }, select: { id: true, serieId: true } }),
     db.partido.findFirst({ where: { ...oficiales, fecha: { gt: hoy }, situacion: "PROGRAMADO" }, orderBy: { fecha: "asc" }, select: { fecha: true } }),
-    db.partido.findMany({ where: { ...oficiales, situacion: "PROGRAMADO", bloqueHorarioId: null }, select: { id: true, serieId: true } }),
+    db.partido.findMany({
+      where: esCaracas
+        ? { ...oficiales, situacion: "PROGRAMADO", cancha: null }
+        : { ...oficiales, situacion: "PROGRAMADO", bloqueHorarioId: null },
+      select: { id: true, serieId: true },
+    }),
     db.partido.findMany({ where: { ...oficiales, estadoConflicto: "CONFLICTO_PENDIENTE" }, select: { id: true, serieId: true } }),
     db.partido.findMany({
       where: { ...oficiales, fecha: hoy },
@@ -106,7 +118,7 @@ export async function datosResumen(edicion: { id: number; estadoId: number; cupo
     cupo: edicion.cupoEquipos,
     jugadoresPorRevisar: porRevisar,
     bolsaPendiente: bolsa,
-    hayGrilla: programados > 0,
+    hayGrilla: edicion.estadoJornadas === "PUBLICADAS" || programados > 0,
     partidosHoyPendientes: contarSeries(hoyPendFilas),
     proximaFecha: proxima?.fecha ? proxima.fecha.toISOString().slice(0, 10) : null,
     sinUbicar: contarSeries(sinUbicarFilas),

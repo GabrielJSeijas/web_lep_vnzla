@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { AccionFase } from "@/components/admin/resumen/AccionFase";
 import { BOTON_CONTORNO, BOTON_LIMA } from "@/components/admin/preinscripciones/piezas";
 import { CategoryChip, EmptyState, SkeletonKPI } from "@/components/admin/ui";
-import { rutaBolsa, rutaEliminatorias, rutaEquipos, rutaGrilla, rutaGrupos, rutaHistorial, rutaPreinscripciones, rutaTablas, rutaTorneoInteligente } from "@/lib/admin/rutas";
+import { rutaArmarTorneo, rutaBolsa, rutaEliminatorias, rutaEquipos, rutaGrilla, rutaGrupos, rutaHistorial, rutaJornadas, rutaPreinscripciones, rutaTablas, rutaTorneoInteligente } from "@/lib/admin/rutas";
 import { hoyVE } from "@/lib/fechas";
 import { ETIQUETA_TIPO, fechaHoraVE } from "@/lib/fase2/ui";
 import type { TipoEventoPartido } from "@/lib/fase2/tipos";
@@ -85,32 +85,52 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
   let cuerpo: ReactNode;
 
   if (edicion.situacion === "EN_JUEGO") {
+    const esCaracas = edicion.formato === "CARACAS";
     cuerpo = (
       <>
         {d.hayGrilla ? (
           <Protagonista titulo={nombreParada} sub={`En juego · ${fechas}`}>
-            <Link href={rutaTorneoInteligente(true)} className={BOTON_LIMA}>Ir a la grilla</Link>
+            <Link href={rutaGrilla()} className={BOTON_LIMA}>
+              {esCaracas ? "Ir a Horarios y Resultados" : "Ir a la grilla"}
+            </Link>
+            <Link href={rutaGrupos()} className={BOTON_CONTORNO}>Ver Grupos</Link>
+            <Link href={rutaJornadas()} className={BOTON_CONTORNO}>Ver Jornadas</Link>
             <AccionFase edicionId={e} ciudad={edicion.ciudad} accion="finalizar" />
           </Protagonista>
         ) : (
           <Bloque titulo={`Para arrancar ${nombreParada}`}>
-            <ol className="grid gap-3 sm:grid-cols-2">
-              <li className="rounded-lg border border-[var(--lep-border)] p-4"><p className="text-xs font-bold text-[var(--lep-text-muted)] uppercase">Paso 1</p><p className="font-extrabold text-[var(--lep-navy)]">Generar grupos</p><Link href={rutaGrupos()} className={`${BOTON_LIMA} mt-3`}>Generar grupos</Link></li>
-              <li className="rounded-lg border border-[var(--lep-border)] p-4"><p className="text-xs font-bold text-[var(--lep-text-muted)] uppercase">Paso 2</p><p className="font-extrabold text-[var(--lep-navy)]">Configurar horarios</p><Link href={rutaGrilla()} className={`${BOTON_CONTORNO} mt-3`}>Configurar horarios</Link></li>
-            </ol>
+            {esCaracas ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-[var(--lep-text-muted)]">
+                  {esAdmin
+                    ? "Arma los grupos pares, enfrentamientos y horarios en Armar torneo y publícalo para comenzar."
+                    : "El administrador todavía está armando y publicando el torneo de esta parada."}
+                </p>
+                {esAdmin && (
+                  <Link href={rutaArmarTorneo(e)} className={BOTON_LIMA}>
+                    Ir a Armar torneo
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <ol className="grid gap-3 sm:grid-cols-2">
+                <li className="rounded-lg border border-[var(--lep-border)] p-4"><p className="text-xs font-bold text-[var(--lep-text-muted)] uppercase">Paso 1</p><p className="font-extrabold text-[var(--lep-navy)]">Generar grupos</p><Link href={rutaGrupos()} className={`${BOTON_LIMA} mt-3`}>Generar grupos</Link></li>
+                <li className="rounded-lg border border-[var(--lep-border)] p-4"><p className="text-xs font-bold text-[var(--lep-text-muted)] uppercase">Paso 2</p><p className="font-extrabold text-[var(--lep-navy)]">Configurar horarios</p><Link href={rutaGrilla()} className={`${BOTON_CONTORNO} mt-3`}>Configurar horarios</Link></li>
+              </ol>
+            )}
             <div className="mt-4"><AccionFase edicionId={e} ciudad={edicion.ciudad} accion="finalizar" /></div>
           </Bloque>
         )}
         {(d.sinUbicar > 0 || d.conflictos > 0) && (
           <p role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--lep-danger-border)] bg-[var(--lep-danger-bg)] px-4 py-3 text-sm font-semibold text-[var(--lep-danger)]">
-            {d.sinUbicar > 0 && <Link href={rutaGrilla({ sinUbicar: true })} className="underline underline-offset-2">{d.sinUbicar} {d.sinUbicar === 1 ? "partido sin ubicar" : "partidos sin ubicar"}</Link>}
+            {d.sinUbicar > 0 && <Link href={rutaGrilla({ sinUbicar: !esCaracas })} className="underline underline-offset-2">{d.sinUbicar} {esCaracas ? (d.sinUbicar === 1 ? "serie sin cancha" : "series sin cancha") : (d.sinUbicar === 1 ? "partido sin ubicar" : "partidos sin ubicar")}</Link>}
             {d.conflictos > 0 && <Link href={rutaGrilla({ conflictos: true })} className="underline underline-offset-2">{d.conflictos} {d.conflictos === 1 ? "conflicto" : "conflictos"}</Link>}
           </p>
         )}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi href={rutaGrilla({ fecha: hoy, estado: "programado" })} valor={d.partidosHoyPendientes} titulo="Series hoy pendientes" />
           <Kpi href={rutaGrilla({ fecha: d.proximaFecha ?? undefined })} valor={d.proximaFecha ? new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d.proximaFecha}T00:00:00Z`)) : "—"} titulo="Próxima jornada" />
-          <Kpi href={rutaGrilla({ sinUbicar: true })} valor={d.sinUbicar} titulo="Sin ubicar" nota={d.conflictos > 0 ? `${d.conflictos} en conflicto` : undefined} />
+          <Kpi href={rutaGrilla({ sinUbicar: !esCaracas })} valor={d.sinUbicar} titulo={esCaracas ? "Sin cancha" : "Sin ubicar"} nota={d.conflictos > 0 ? `${d.conflictos} en conflicto` : undefined} />
           <Kpi href={rutaHistorial()} valor={d.movimientos24h} titulo="Movimientos recientes" nota="Últimas 24 horas" />
         </div>
         <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
@@ -125,7 +145,7 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
           </Bloque>
           <div className="grid content-start gap-4">
             <Bloque titulo="Últimos movimientos"><Tickets d={d} /></Bloque>
-            <Bloque titulo="Atajos"><div className="flex flex-wrap gap-2"><Link href={rutaTablas()} className={BOTON_CONTORNO}>Tablas</Link><Link href={rutaEliminatorias()} className={BOTON_CONTORNO}>Eliminatorias</Link></div></Bloque>
+            <Bloque titulo="Atajos"><div className="flex flex-wrap gap-2"><Link href={rutaGrupos()} className={BOTON_CONTORNO}>Grupos</Link><Link href={rutaJornadas()} className={BOTON_CONTORNO}>Jornadas</Link></div></Bloque>
           </div>
         </div>
       </>
