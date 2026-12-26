@@ -16,25 +16,41 @@ const TAMANOS = {
   cancha: "h-12 w-full max-w-[96px] p-1.5",
 } as const;
 
+const TAMANOS_SIN_BORDE = {
+  sm: "h-9 w-14 p-0",
+  md: "h-12 w-20 p-0.5",
+  lg: "h-11 w-24 p-0.5",
+  cancha: "h-12 w-full max-w-[96px] p-0.5",
+} as const;
+
 export function LogoEquipoEquilibrado({
   nombre,
   logoUrl,
   tamano = "lg",
   destacado = false,
+  sinBorde = false,
   className = "",
 }: {
   nombre: string;
   logoUrl: string | null;
   tamano?: keyof typeof TAMANOS;
   destacado?: boolean;
+  sinBorde?: boolean;
   className?: string;
 }) {
+  const paddingClase = sinBorde ? TAMANOS_SIN_BORDE[tamano] : TAMANOS[tamano];
   return (
     <span
       title={nombre}
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white ${TAMANOS[tamano]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ${
+        sinBorde && !destacado ? "border border-transparent" : "border"
+      } ${paddingClase} ${className}`}
       style={{
-        borderColor: destacado ? "#10b981" : "var(--lep-border, #e2e8f0)",
+        borderColor: destacado
+          ? "#10b981"
+          : sinBorde
+            ? "transparent"
+            : "var(--lep-border, #e2e8f0)",
         boxShadow: destacado ? "0 0 0 1px #10b981" : undefined,
       }}
     >

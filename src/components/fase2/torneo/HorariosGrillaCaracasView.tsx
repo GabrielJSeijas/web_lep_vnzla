@@ -290,6 +290,7 @@ export function HorariosGrillaCaracasView({
                 logoUrl={p.localLogo}
                 tamano="cancha"
                 destacado={p.ganadorId != null && p.ganadorId === p.localId}
+                sinBorde
               />
             ) : (
               <span className="inline-flex h-12 w-full max-w-[96px] items-center justify-center rounded-lg border border-dashed bg-[var(--lep-surface-muted)] px-1 text-center text-[10px] font-bold italic leading-tight text-[var(--lep-text-muted)]">
@@ -305,6 +306,7 @@ export function HorariosGrillaCaracasView({
                 logoUrl={p.visitanteLogo}
                 tamano="cancha"
                 destacado={p.ganadorId != null && p.ganadorId === p.visitanteId}
+                sinBorde
               />
             ) : (
               <span className="inline-flex h-12 w-full max-w-[96px] items-center justify-center rounded-lg border border-dashed bg-[var(--lep-surface-muted)] px-1 text-center text-[10px] font-bold italic leading-tight text-[var(--lep-text-muted)]">

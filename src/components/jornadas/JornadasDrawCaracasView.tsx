@@ -105,6 +105,7 @@ function LadoEquipo({
       logoUrl={logo}
       tamano="lg"
       destacado={esGanador}
+      sinBorde
     />
   );
 }
