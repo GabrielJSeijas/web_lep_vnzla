@@ -7,6 +7,11 @@ import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
 import type { TableroFase2 } from "@/lib/fase2/tipos";
 import { soloLecturaParaMesa } from "@/lib/fase2/ui";
 import Link from "next/link";
+import {
+  CanchasPorJornadaPanel,
+  type PartidoCanchaItem,
+} from "@/components/fase2/torneo/CanchasPorJornadaPanel";
+import { nombreEquipo } from "@/lib/formato";
 import { obtenerGrillaPublicada } from "@/server/adapters/jornadas";
 import { requirePanel } from "@/server/auth/guardas";
 import { db } from "@/server/db";
@@ -121,6 +126,42 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
 
   const grillaPublicada = await obtenerGrillaPublicada(edicion.id);
 
+  let partidosCanchasCaracas: PartidoCanchaItem[] = [];
+  if (edicion.formato === "CARACAS" && grillaPublicada) {
+    const rows = await db.partido.findMany({
+      where: { edicionId: edicion.id, esVigente: true, estadoLlave: "OFICIAL" },
+      orderBy: [{ jornada: "asc" }, { hora: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        grupo: true,
+        jornada: true,
+        hora: true,
+        cancha: true,
+        fase: true,
+        etiqueta: true,
+        reglaLocal: true,
+        reglaVisitante: true,
+        categoria: { select: { nombre: true } },
+        local: { select: { sufijo: true, empresa: { select: { nombre: true, marca: true } } } },
+        visitante: { select: { sufijo: true, empresa: { select: { nombre: true, marca: true } } } },
+      },
+    });
+    partidosCanchasCaracas = rows.map((r) => ({
+      id: r.id,
+      categoriaNombre: r.categoria.nombre,
+      grupo: r.grupo || "A",
+      jornada: r.jornada,
+      hora: r.hora,
+      cancha: r.cancha,
+      fase: r.fase === "ELIMINATORIA" ? "ELIMINATORIA" : "GRUPOS",
+      etiqueta: r.etiqueta,
+      localNombre: r.local ? nombreEquipo(r.local) : null,
+      visitanteNombre: r.visitante ? nombreEquipo(r.visitante) : null,
+      reglaLocal: r.reglaLocal,
+      reglaVisitante: r.reglaVisitante,
+    }));
+  }
+
   const fechaInicioIso = edicion.fechaInicio.toISOString().slice(0, 10);
   const fechaFinIso = edicion.fechaFin.toISOString().slice(0, 10);
 
@@ -135,6 +176,13 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
           Las jornadas aún no están publicadas.{" "}
           <Link href={`/admin/jornadas?edicion=${edicion.id}`} className="underline">Ir a Jornadas</Link>
         </p>
+      )}
+      {edicion.formato === "CARACAS" && grillaPublicada && partidosCanchasCaracas.length > 0 && (
+        <CanchasPorJornadaPanel
+          partidos={partidosCanchasCaracas}
+          canchasSede={sede?.canchas && sede.canchas > 0 ? sede.canchas : 4}
+          soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
+        />
       )}
       <GrillaView
         key={`${edicion.id}:${filtrosIniciales.equipoId}:${filtrosIniciales.cat}:${filtrosIniciales.grp}:${filtrosIniciales.estado}:${filtrosIniciales.fecha}:${filtrosIniciales.partidoId}:${filtrosIniciales.serieId}:${filtrosIniciales.conflictos ? 1 : 0}:${filtrosIniciales.sinUbicar ? 1 : 0}`}

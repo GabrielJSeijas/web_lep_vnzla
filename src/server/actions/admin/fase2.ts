@@ -10,6 +10,7 @@ import {
 } from "../../services/bloques-horarios";
 import { puedeEditarEdicion, puedeEditarResultadoEnEdicion, puedeTransicionarFaseEdicion } from "../../services/ediciones-fase";
 import { calcularPodioDesdeEliminatorias, cerrarEdicionAtomico } from "../../adapters/fase3/cierre";
+import { resolverReglasPorPosicion } from "../../adapters/armar-torneo/resolver";
 import {
   archivarBorradorEliminatoria,
   evaluarEdicionResultadoDAG,
@@ -106,7 +107,7 @@ export async function guardarMarcador(params: {
     const partido = await db.partido.findUnique({
       where: { id: params.partidoId },
       include: {
-        edicion: { select: { id: true, situacion: true, estadoJornadas: true } },
+        edicion: { select: { id: true, situacion: true, estadoJornadas: true, formato: true } },
         sets: { orderBy: { numero: "asc" } },
         siguientePartido: { select: { id: true, situacion: true } },
       },
@@ -328,6 +329,12 @@ export async function guardarMarcador(params: {
         },
       });
     });
+
+    // Resuelve automáticamente cruces por posición (ej. J6 1.º vs 2.º, semis, 3.º/Final)
+    // si este resultado cerró una fase previa.
+    if (partido.edicion.formato === "CARACAS") {
+      await resolverReglasPorPosicion(partido.edicionId, partido.categoriaId);
+    }
 
     invalidar(TAGS.partidos, TAGS.tabla(partido.edicionId));
     return {
