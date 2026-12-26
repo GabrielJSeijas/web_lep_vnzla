@@ -78,20 +78,24 @@ function CredentialsModalInner({
       aria-labelledby="lep-cred-title"
     >
       <div
-        className="w-full max-w-[500px] overflow-hidden rounded-t-[16px] border sm:rounded-[16px]"
+        className="w-full max-w-[500px] overflow-hidden rounded-t-[16px] border border-t-[4px] sm:rounded-[16px]"
         style={{
           background: "var(--lep-surface, #ffffff)",
           borderColor: "var(--lep-border, #e2e8f0)",
+          borderTopColor: "var(--lep-navy, #0f2147)",
           boxShadow: "0 24px 60px rgba(9, 21, 48, 0.34)",
         }}
       >
         <div
-          className="flex items-start justify-between gap-3 px-5 py-4"
-          style={{ background: "var(--lep-navy, #0f2147)", color: "#ffffff" }}
+          className="flex items-center justify-between gap-3 border-b bg-white px-5 py-4"
+          style={{
+            borderBottomColor: "var(--lep-border, #e2e8f0)",
+            color: "var(--lep-navy, #0f2147)",
+          }}
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-center gap-3.5">
             {logoUrl ? (
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white p-1">
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center bg-white">
                 <img
                   src={logoUrl}
                   alt={subtitulo ?? titulo}
@@ -113,11 +117,17 @@ function CredentialsModalInner({
               <h2
                 id="lep-cred-title"
                 className="text-[16px] font-extrabold leading-tight"
+                style={{ color: "var(--lep-navy, #0f2147)" }}
               >
                 {titulo}
               </h2>
               {subtitulo && (
-                <p className="mt-0.5 text-[12px] text-[#cbd5e1]">{subtitulo}</p>
+                <p
+                  className="mt-0.5 text-[12px] font-semibold"
+                  style={{ color: "var(--lep-text-muted, #5b677c)" }}
+                >
+                  {subtitulo}
+                </p>
               )}
             </div>
           </div>
@@ -125,7 +135,7 @@ function CredentialsModalInner({
             type="button"
             onClick={intentarCerrar}
             aria-label="Cerrar modal de credenciales"
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-[#cbd5e1] hover:bg-white/10 hover:text-white"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-[#5b677c] hover:bg-[#f1f5f9] hover:text-[#0f2147]"
           >
             <IconoCerrar size={16} />
           </button>
