@@ -469,11 +469,7 @@ export function JornadasDrawCaracasView({
                                       logo={p.localLogo}
                                       regla={p.reglaLocal}
                                       multiplesGrupos={multiplesGrupos}
-                                      esGanador={
-                                        p.ganadorId != null &&
-                                        p.localId != null &&
-                                        p.ganadorId === p.localId
-                                      }
+                                      esGanador={false}
                                     />
                                   </button>
                                 ) : (
@@ -508,11 +504,7 @@ export function JornadasDrawCaracasView({
                                       logo={p.visitanteLogo}
                                       regla={p.reglaVisitante}
                                       multiplesGrupos={multiplesGrupos}
-                                      esGanador={
-                                        p.ganadorId != null &&
-                                        p.visitanteId != null &&
-                                        p.ganadorId === p.visitanteId
-                                      }
+                                      esGanador={false}
                                     />
                                   </button>
                                 ) : (
