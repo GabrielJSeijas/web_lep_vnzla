@@ -170,7 +170,10 @@ export function DrawerFixtureEquipo({
                     </div>
 
                     {p.resultado === "GANADO" && p.marcador ? (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-black tabular-nums text-emerald-700">
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[10.5px] font-black tabular-nums"
+                        style={{ background: "#eef3fb", color: "var(--lep-navy, #0f2147)" }}
+                      >
                         {p.marcador} · G
                       </span>
                     ) : p.resultado === "PERDIDO" && p.marcador ? (

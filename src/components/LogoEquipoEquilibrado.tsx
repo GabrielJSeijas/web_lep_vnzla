@@ -47,11 +47,11 @@ export function LogoEquipoEquilibrado({
       } ${paddingClase} ${className}`}
       style={{
         borderColor: destacado
-          ? "#10b981"
+          ? "var(--lep-navy, #0f2147)"
           : sinBorde
             ? "transparent"
             : "var(--lep-border, #e2e8f0)",
-        boxShadow: destacado ? "0 0 0 1px #10b981" : undefined,
+        boxShadow: destacado ? "0 0 0 1px var(--lep-navy, #0f2147)" : undefined,
       }}
     >
       {logoUrl ? (
@@ -64,7 +64,7 @@ export function LogoEquipoEquilibrado({
       ) : (
         <span
           className="inline-flex h-full w-full items-center justify-center rounded text-[11px] font-black text-white"
-          style={{ background: destacado ? "#047857" : "var(--lep-navy, #0f2147)" }}
+          style={{ background: "var(--lep-navy, #0f2147)" }}
         >
           {inicialesDe(nombre)}
         </span>

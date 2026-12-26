@@ -225,7 +225,7 @@ export function HorariosGrillaCaracasView({
         key={p.id}
         className="flex h-full min-h-[152px] flex-col justify-between gap-3 rounded-xl border bg-white p-3.5 shadow-2xs"
         style={{
-          borderColor: res.completa ? "#10b981" : "var(--lep-border)",
+          borderColor: res.completa ? "var(--lep-navy, #0f2147)" : "var(--lep-border)",
         }}
       >
         <div className="space-y-2.5">
@@ -284,7 +284,10 @@ export function HorariosGrillaCaracasView({
                 vs
               </span>
               {res.texto && (
-                <span className="mt-0.5 rounded-full bg-emerald-50 px-1.5 py-0 text-[9.5px] font-black tabular-nums text-emerald-700">
+                <span
+                  className="mt-0.5 rounded-full px-1.5 py-0 text-[9.5px] font-black tabular-nums"
+                  style={{ background: "#eef3fb", color: "var(--lep-navy, #0f2147)" }}
+                >
                   {res.texto}
                 </span>
               )}
