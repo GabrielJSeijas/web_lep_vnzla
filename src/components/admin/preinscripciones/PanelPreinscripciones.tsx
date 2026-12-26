@@ -106,6 +106,7 @@ export function PanelPreinscripciones({
         empresaId: eleccion,
         aprobados: aprobadasCedulas,
         rechazados: actual.jugadores.filter((j) => est.decisiones[j.cedula] === "rechazado").map((j) => ({ nombre: j.nombre, nota: est.notas[j.cedula] ?? "" })),
+        confirmarBajoMinimo: faltan > 0,
       });
       if (!r.ok) {
         toast.error(r.mensaje ?? "No pudimos aprobar la inscripción.");
@@ -324,11 +325,11 @@ export function PanelPreinscripciones({
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--lep-text-muted)]" aria-live="polite">
-                      {faltan > 0 ? <><IconoAlerta size={15} /> Faltan {faltan} jugador{faltan === 1 ? "" : "es"} aprobado{faltan === 1 ? "" : "s"} para llegar al mínimo de {minimo}.</> : minimo === 0 ? "Sin mínimo de jugadores: puedes aprobar aunque no haya aprobados." : "Mínimo de jugadores alcanzado."}
+                      {faltan > 0 ? <><IconoAlerta size={15} /> Tiene {cuentas.aprobados} de {minimo} recomendados. Si apruebas, te pediremos confirmar.</> : minimo === 0 ? "Sin mínimo de jugadores: puedes aprobar aunque no haya aprobados." : "Mínimo de jugadores alcanzado."}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" className={BOTON_CONTORNO} onClick={() => setDevolviendo(true)} disabled={pendiente}>Devolver con nota…</button>
-                      <button type="button" className={BOTON_LIMA} disabled={!puedeAprobar(minimo, cuentas.aprobados) || !eleccionValida || pendiente} onClick={() => (cuentas.sinRevisar > 0 ? setConfirmandoAprobar(true) : aprobar())} title={!eleccionValida ? "Elige primero qué hacer con la empresa parecida" : faltan > 0 ? `Faltan ${faltan} jugador${faltan === 1 ? "" : "es"} aprobado${faltan === 1 ? "" : "s"} para llegar al mínimo de ${minimo}.` : undefined}>
+                      <button type="button" className={BOTON_LIMA} disabled={!eleccionValida || pendiente} onClick={() => (faltan > 0 || cuentas.sinRevisar > 0 ? setConfirmandoAprobar(true) : aprobar())} title={!eleccionValida ? "Elige primero qué hacer con la empresa parecida" : undefined}>
                         {pendiente ? "Aprobando…" : "Aprobar inscripción"}
                       </button>
                     </div>
@@ -354,9 +355,13 @@ export function PanelPreinscripciones({
       <ConfirmDialog
         abierto={confirmandoAprobar}
         variante="simple"
-        titulo="Hay jugadores sin revisar"
-        descripcion={`${cuentas.sinRevisar} jugador(es) sin decidir no entrarán a la nómina del equipo. ¿Aprobar de todos modos?`}
-        textoConfirmar="Aprobar inscripción"
+        titulo={faltan > 0 ? "Equipo por debajo del mínimo" : "Hay jugadores sin revisar"}
+        descripcion={
+          faltan > 0
+            ? `El mínimo recomendado por equipo para esta parada es de ${minimo} jugadores aprobados y actualmente tiene ${cuentas.aprobados}.${cuentas.sinRevisar > 0 ? ` Además, hay ${cuentas.sinRevisar} sin revisar que no entrarán a la nómina.` : ""} ¿Deseas aprobar esta inscripción de todas formas?`
+            : `${cuentas.sinRevisar} jugador(es) sin decidir no entrarán a la nómina del equipo. ¿Aprobar de todos modos?`
+        }
+        textoConfirmar="Sí, aprobar igual"
         onCancelar={() => setConfirmandoAprobar(false)}
         onConfirmar={aprobar}
       />

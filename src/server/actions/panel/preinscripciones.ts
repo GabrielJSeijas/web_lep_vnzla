@@ -16,6 +16,8 @@ export type EntradaAprobar = {
   aprobados: string[];
   /** Motivo opcional de cada jugador rechazado. */
   rechazados: { cedula?: string; nombre: string; nota: string }[];
+  /** true cuando se confirmó aprobar por debajo del mínimo recomendado. */
+  confirmarBajoMinimo?: boolean;
 };
 
 /**
@@ -28,6 +30,7 @@ export async function aprobarConRevision(e: EntradaAprobar): Promise<ResultadoCo
     empresaId: e.empresaId,
     aprobados: e.aprobados,
     rechazados: e.rechazados,
+    confirmarBajoMinimo: e.confirmarBajoMinimo,
   })) as ResultadoConClaves;
 }
 
