@@ -145,9 +145,9 @@ function CredentialsModalInner({
           <div
             className="rounded-[9px] border px-3 py-2 text-[12px] font-bold"
             style={{
-              background: "var(--lep-danger-bg, #fef2f2)",
-              borderColor: "var(--lep-danger-border, #f5c2c2)",
-              color: "var(--lep-danger, #c81e1e)",
+              background: "#eef3fb",
+              borderColor: "#c7d5ec",
+              color: "var(--lep-navy, #0f2147)",
             }}
           >
             Esta clave se muestra una sola vez. Cópiala o compártela ahora.
