@@ -43,6 +43,12 @@ export interface JornadasDrawCaracasViewProps {
   partidos: PartidoDrawCaracas[];
 }
 
+const BLOQUES_HORA_ORDEN = [
+  { key: "10:30", label: "Bloque 10:30 am" },
+  { key: "14:00", label: "Bloque 2:00 pm" },
+  { key: "17:30", label: "Bloque 5:30 pm" },
+] as const;
+
 function iniciales(nombre: string): string {
   const p = nombre.trim().split(/\s+/).filter(Boolean);
   if (p.length >= 2) return `${p[0]![0] ?? ""}${p[1]![0] ?? ""}`.toUpperCase();
@@ -60,7 +66,7 @@ function formatearFechaCorta(iso: string | null): string | null {
 }
 
 function formatearHora12(hora: string | null): string {
-  if (!hora) return "Por definir";
+  if (!hora) return "Sin hora";
   const m = /^(\d{1,2}):(\d{2})$/.exec(hora.trim());
   if (!m) return hora;
   const h24 = Number(m[1]);
@@ -68,6 +74,13 @@ function formatearHora12(hora: string | null): string {
   const suf = h24 >= 12 ? "pm" : "am";
   const h12 = h24 % 12 || 12;
   return `${h12}:${min} ${suf}`;
+}
+
+function normalizarHoraClave(hora: string | null): string {
+  if (!hora) return "SIN_HORA";
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hora.trim());
+  if (!m) return hora.trim();
+  return `${String(Number(m[1])).padStart(2, "0")}:${m[2]}`;
 }
 
 function LadoEquipo({
@@ -92,17 +105,17 @@ function LadoEquipo({
     );
   }
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 items-center gap-1.5">
       {logo ? (
         <img
           src={logo}
           alt={nombre}
-          className="h-6 w-6 shrink-0 rounded border bg-white object-contain p-0.5"
+          className="h-5 w-5 shrink-0 rounded border bg-white object-contain p-0.5"
           style={{ borderColor: "var(--lep-border)" }}
         />
       ) : (
         <span
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[9px] font-black text-white"
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[8.5px] font-black text-white"
           style={{ background: "var(--lep-navy)" }}
         >
           {iniciales(nombre)}
@@ -127,25 +140,18 @@ export function JornadasDrawCaracasView({
   categorias,
   partidos,
 }: JornadasDrawCaracasViewProps) {
-  const [catId, setCatId] = useState<number>(categorias[0]?.id ?? 0);
-  const [filtroGrupo, setFiltroGrupo] = useState<string>("TODOS");
+  // 0 = Todas las categorías (una jornada agrupa todo el torneo)
+  const [catFiltroId, setCatFiltroId] = useState<number>(0);
 
-  const catActiva = useMemo(
-    () => categorias.find((c) => c.id === catId) ?? categorias[0],
-    [categorias, catId],
+  const catPorId = useMemo(
+    () => new Map(categorias.map((c) => [c.id, c])),
+    [categorias],
   );
 
-  const multiplesGrupos = (catActiva?.grupos.length ?? 0) > 1;
-
   const partidosVisibles = useMemo(() => {
-    if (!catActiva) return [];
-    return partidos.filter((p) => {
-      if (p.categoriaId !== catActiva.id) return false;
-      if (filtroGrupo === "TODOS") return true;
-      if (filtroGrupo === "ELIMINATORIA") return p.fase === "ELIMINATORIA";
-      return p.fase === "GRUPOS" ? p.grupo === filtroGrupo : true;
-    });
-  }, [partidos, catActiva, filtroGrupo]);
+    if (catFiltroId === 0) return partidos;
+    return partidos.filter((p) => p.categoriaId === catFiltroId);
+  }, [partidos, catFiltroId]);
 
   const jornadas = useMemo(() => {
     const mapa = new Map<number, PartidoDrawCaracas[]>();
@@ -160,18 +166,42 @@ export function JornadasDrawCaracasView({
         const fecha = items.find((i) => i.fecha)?.fecha ?? null;
         const tieneElim = items.some((i) => i.fase === "ELIMINATORIA");
         const soloElim = items.every((i) => i.fase === "ELIMINATORIA");
-        return { numero, fecha, items, tieneElim, soloElim };
+
+        const clavesBase = new Set<string>(BLOQUES_HORA_ORDEN.map((b) => b.key));
+        const clavesExtra = [
+          ...new Set(
+            items
+              .map((i) => normalizarHoraClave(i.hora))
+              .filter((k) => !clavesBase.has(k)),
+          ),
+        ].sort();
+
+        const bloques = [
+          ...BLOQUES_HORA_ORDEN.map((b) => ({
+            key: b.key as string,
+            label: b.label as string,
+            items: items.filter((i) => normalizarHoraClave(i.hora) === b.key),
+          })),
+          ...clavesExtra.map((k) => ({
+            key: k,
+            label:
+              k === "SIN_HORA"
+                ? "Sin horario"
+                : `Bloque ${formatearHora12(k)}`,
+            items: items.filter((i) => normalizarHoraClave(i.hora) === k),
+          })),
+        ];
+
+        return { numero, fecha, tieneElim, soloElim, total: items.length, bloques };
       });
   }, [partidosVisibles]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-[var(--lep-text-muted)]">
-            Programación oficial de {edicionNombre} por categoría y jornada. Las canchas aparecen cuando mesa técnica las asigna.
-          </p>
-        </div>
+        <p className="text-sm text-[var(--lep-text-muted)]">
+          Programación oficial de {edicionNombre} organizada por jornada y bloque horario. Cada jornada incluye todas las categorías del torneo.
+        </p>
         <div className="flex flex-wrap gap-2">
           <Link
             href={rutaGrupos(edicionId)}
@@ -184,7 +214,10 @@ export function JornadasDrawCaracasView({
             Ver Grupos y tablas
           </Link>
           <Link
-            href={rutaGrilla({ edicion: edicionId, cat: catActiva?.id })}
+            href={rutaGrilla({
+              edicion: edicionId,
+              cat: catFiltroId || undefined,
+            })}
             className="rounded-lg px-3.5 py-2 text-xs font-extrabold text-[var(--lep-navy)]"
             style={{ background: "var(--lep-lime)" }}
           >
@@ -193,18 +226,35 @@ export function JornadasDrawCaracasView({
         </div>
       </div>
 
-      {/* Selector de categoría */}
+      {/* Filtro opcional por categoría (default: Todas) */}
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setCatFiltroId(0)}
+          className="cursor-pointer rounded-full border px-4 py-1.5 text-sm font-bold transition-colors"
+          style={
+            catFiltroId === 0
+              ? {
+                  background: "var(--lep-navy)",
+                  borderColor: "var(--lep-navy)",
+                  color: "#fff",
+                }
+              : {
+                  background: "var(--lep-surface)",
+                  borderColor: "var(--lep-border-strong)",
+                  color: "var(--lep-navy)",
+                }
+          }
+        >
+          Todas las categorías
+        </button>
         {categorias.map((c) => {
-          const sel = c.id === catActiva?.id;
+          const sel = c.id === catFiltroId;
           return (
             <button
               key={c.id}
               type="button"
-              onClick={() => {
-                setCatId(c.id);
-                setFiltroGrupo("TODOS");
-              }}
+              onClick={() => setCatFiltroId(c.id)}
               className="cursor-pointer rounded-full border px-4 py-1.5 text-sm font-bold transition-colors"
               style={
                 sel
@@ -226,45 +276,7 @@ export function JornadasDrawCaracasView({
         })}
       </div>
 
-      {/* Sub-filtro por grupo (incluye Eliminatorias compartidas) */}
-      {catActiva && multiplesGrupos && (
-        <div className="flex flex-wrap gap-1.5">
-          {["TODOS", ...catActiva.grupos, "ELIMINATORIA"].map((g) => {
-            const sel = filtroGrupo === g;
-            const label =
-              g === "TODOS"
-                ? "Todos los grupos"
-                : g === "ELIMINATORIA"
-                  ? "Solo eliminatorias"
-                  : `Grupo ${g}`;
-            return (
-              <button
-                key={g}
-                type="button"
-                onClick={() => setFiltroGrupo(g)}
-                className="cursor-pointer rounded-lg border px-3 py-1 text-xs font-bold transition-colors"
-                style={
-                  sel
-                    ? {
-                        background: "var(--lep-lime)",
-                        borderColor: "var(--lep-lime)",
-                        color: "var(--lep-navy)",
-                      }
-                    : {
-                        background: "var(--lep-surface-muted)",
-                        borderColor: "var(--lep-border)",
-                        color: "var(--lep-text-muted)",
-                      }
-                }
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Tarjetas por Jornada */}
+      {/* Jornadas: 1 fila por jornada con 3 bloques horarios lado a lado */}
       {jornadas.length === 0 ? (
         <div
           className="rounded-2xl border border-dashed p-8 text-center text-sm text-[var(--lep-text-muted)]"
@@ -273,26 +285,28 @@ export function JornadasDrawCaracasView({
           No hay partidos registrados para este filtro.
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="space-y-6">
           {jornadas.map((j) => (
             <section
               key={j.numero}
-              className="flex flex-col overflow-hidden rounded-2xl border"
+              className="overflow-hidden rounded-2xl border"
               style={{
                 background: "var(--lep-surface)",
                 borderColor: "var(--lep-border)",
               }}
             >
               <header
-                className="flex items-center justify-between gap-2 border-b px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3.5"
                 style={{
-                  background: j.soloElim ? "var(--lep-navy)" : "var(--lep-surface-muted)",
+                  background: j.soloElim
+                    ? "var(--lep-navy)"
+                    : "var(--lep-surface-muted)",
                   borderBottomColor: "var(--lep-border)",
                 }}
               >
-                <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <h2
-                    className="text-sm font-black"
+                    className="text-base font-black uppercase tracking-wide"
                     style={{
                       color: j.soloElim ? "#fff" : "var(--lep-navy)",
                     }}
@@ -300,91 +314,154 @@ export function JornadasDrawCaracasView({
                     Jornada {j.numero}
                     {j.fecha ? ` · ${formatearFechaCorta(j.fecha)}` : ""}
                   </h2>
-                  {j.soloElim && multiplesGrupos && (
-                    <p className="text-[11px] font-semibold text-white/75">
-                      Cruce de grupos · Fase final
-                    </p>
-                  )}
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                    style={
+                      j.soloElim
+                        ? { background: "rgba(255,255,255,0.14)", color: "#fff" }
+                        : {
+                            background: "#eef2f6",
+                            color: "var(--lep-text-muted)",
+                          }
+                    }
+                  >
+                    {j.total} partidos
+                  </span>
                 </div>
                 {j.tieneElim && (
                   <span
-                    className="rounded-full px-2.5 py-0.5 text-[10px] font-black"
+                    className="rounded-full px-3 py-0.5 text-[11px] font-black"
                     style={{
                       background: "var(--lep-lime)",
                       color: "var(--lep-navy)",
                     }}
                   >
-                    Finales
+                    Fase final
                   </span>
                 )}
               </header>
 
-              <ul className="divide-y" style={{ borderColor: "var(--lep-border)" }}>
-                {j.items.map((p) => (
-                  <li key={p.id} className="space-y-1.5 px-4 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {p.fase === "ELIMINATORIA" ? (
-                          <StatusBadge tono="activo">
-                            {p.etiqueta ??
-                              (p.ronda === "FINAL"
-                                ? "Final"
-                                : p.ronda === "TERCER_PUESTO"
-                                  ? "3.º y 4.º"
-                                  : "Semifinal")}
-                          </StatusBadge>
-                        ) : multiplesGrupos ? (
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--lep-text-muted)]">
-                            Grupo {p.grupo}
-                          </span>
-                        ) : null}
-                        {p.cancha ? (
-                          <span
-                            className="rounded-full border px-2 py-0.5 text-[10px] font-bold text-[var(--lep-navy)]"
-                            style={{
-                              background: "var(--lep-surface-muted)",
-                              borderColor: "var(--lep-border-strong)",
-                            }}
-                          >
-                            Cancha {p.cancha}
-                          </span>
-                        ) : null}
-                      </div>
-                      <span className="shrink-0 text-[11px] font-black tabular-nums text-[var(--lep-navy)]">
-                        {formatearHora12(p.hora)}
+              <div className="grid gap-4 p-4 lg:grid-cols-3">
+                {j.bloques.map((bloque) => (
+                  <div
+                    key={bloque.key}
+                    className="flex flex-col overflow-hidden rounded-xl border"
+                    style={{
+                      background: "var(--lep-surface-muted)",
+                      borderColor: "var(--lep-border)",
+                    }}
+                  >
+                    <div
+                      className="flex items-center justify-between gap-2 border-b px-3.5 py-2.5"
+                      style={{
+                        background: "var(--lep-navy)",
+                        borderBottomColor: "var(--lep-navy)",
+                      }}
+                    >
+                      <h3 className="text-xs font-black uppercase tracking-wider text-white">
+                        {bloque.label}
+                      </h3>
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[10px] font-black tabular-nums"
+                        style={{
+                          background: "var(--lep-lime)",
+                          color: "var(--lep-navy)",
+                        }}
+                      >
+                        {bloque.items.length}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                      <LadoEquipo
-                        nombre={p.localNombre}
-                        logo={p.localLogo}
-                        regla={p.reglaLocal}
-                        multiplesGrupos={multiplesGrupos}
-                        esGanador={
-                          p.ganadorId != null && p.localId != null && p.ganadorId === p.localId
-                        }
-                      />
-                      <span className="text-[10px] font-black uppercase text-[var(--lep-text-muted)]">
-                        vs
-                      </span>
-                      <div className="flex justify-end">
-                        <LadoEquipo
-                          nombre={p.visitanteNombre}
-                          logo={p.visitanteLogo}
-                          regla={p.reglaVisitante}
-                          multiplesGrupos={multiplesGrupos}
-                          esGanador={
-                            p.ganadorId != null &&
-                            p.visitanteId != null &&
-                            p.ganadorId === p.visitanteId
-                          }
-                        />
-                      </div>
-                    </div>
-                  </li>
+                    {bloque.items.length === 0 ? (
+                      <p className="p-4 text-center text-xs text-[var(--lep-text-muted)]">
+                        Sin partidos en este bloque.
+                      </p>
+                    ) : (
+                      <ul
+                        className="divide-y bg-white"
+                        style={{ borderColor: "var(--lep-border)" }}
+                      >
+                        {bloque.items.map((p) => {
+                          const cat = catPorId.get(p.categoriaId);
+                          const multiplesGrupos = (cat?.grupos.length ?? 0) > 1;
+                          return (
+                            <li key={p.id} className="space-y-1.5 px-3 py-2.5">
+                              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span
+                                    className="rounded px-1.5 py-0.5 text-[10px] font-black uppercase text-white"
+                                    style={{ background: "var(--lep-navy)" }}
+                                  >
+                                    {cat?.nombre ?? `Cat ${p.categoriaId}`}
+                                  </span>
+                                  {p.fase === "ELIMINATORIA" ? (
+                                    <StatusBadge
+                                      tono="activo"
+                                      className="!px-2 !py-0 !text-[10px]"
+                                    >
+                                      {p.etiqueta ??
+                                        (p.ronda === "FINAL"
+                                          ? "Final"
+                                          : p.ronda === "TERCER_PUESTO"
+                                            ? "3.º y 4.º"
+                                            : "Semifinal")}
+                                    </StatusBadge>
+                                  ) : multiplesGrupos ? (
+                                    <span className="text-[10px] font-extrabold uppercase text-[var(--lep-text-muted)]">
+                                      Grupo {p.grupo}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                {p.cancha ? (
+                                  <span
+                                    className="rounded-full border px-2 py-0.5 text-[10px] font-bold text-[var(--lep-navy)]"
+                                    style={{
+                                      background: "var(--lep-surface-muted)",
+                                      borderColor: "var(--lep-border-strong)",
+                                    }}
+                                  >
+                                    Cancha {p.cancha}
+                                  </span>
+                                ) : null}
+                              </div>
+
+                              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+                                <LadoEquipo
+                                  nombre={p.localNombre}
+                                  logo={p.localLogo}
+                                  regla={p.reglaLocal}
+                                  multiplesGrupos={multiplesGrupos}
+                                  esGanador={
+                                    p.ganadorId != null &&
+                                    p.localId != null &&
+                                    p.ganadorId === p.localId
+                                  }
+                                />
+                                <span className="text-[10px] font-black uppercase text-[var(--lep-text-muted)]">
+                                  vs
+                                </span>
+                                <div className="flex justify-end">
+                                  <LadoEquipo
+                                    nombre={p.visitanteNombre}
+                                    logo={p.visitanteLogo}
+                                    regla={p.reglaVisitante}
+                                    multiplesGrupos={multiplesGrupos}
+                                    esGanador={
+                                      p.ganadorId != null &&
+                                      p.visitanteId != null &&
+                                      p.ganadorId === p.visitanteId
+                                    }
+                                  />
+                                </div>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
                 ))}
-              </ul>
+              </div>
             </section>
           ))}
         </div>
