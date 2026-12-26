@@ -169,19 +169,19 @@ export function DrawerFixtureEquipo({
                       )}
                     </div>
 
-                    {p.resultado === "GANADO" && p.marcador ? (
+                    {p.resultado === "GANADO" ? (
                       <span
-                        className="rounded-full px-2 py-0.5 text-[10.5px] font-black tabular-nums"
+                        className="rounded-full px-2.5 py-0.5 text-[10.5px] font-black tabular-nums"
                         style={{ background: "#eef3fb", color: "var(--lep-navy, #0f2147)" }}
                       >
-                        {p.marcador} · G
+                        {p.marcador ? `${p.marcador} · G` : "Ganada"}
                       </span>
-                    ) : p.resultado === "PERDIDO" && p.marcador ? (
-                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10.5px] font-black tabular-nums text-[#c81e1e]">
-                        {p.marcador} · P
+                    ) : p.resultado === "PERDIDO" ? (
+                      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[10.5px] font-black tabular-nums text-[#c81e1e]">
+                        {p.marcador ? `${p.marcador} · P` : "Perdida"}
                       </span>
                     ) : p.marcador ? (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black tabular-nums text-[var(--lep-navy)]">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-black tabular-nums text-[var(--lep-navy)]">
                         {p.marcador}
                       </span>
                     ) : (
@@ -191,19 +191,16 @@ export function DrawerFixtureEquipo({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-3 pt-0.5">
                     <span className="text-[11px] font-black uppercase text-[var(--lep-text-muted)]">
                       vs
                     </span>
                     <LogoEquipoEquilibrado
                       nombre={p.rivalNombre ?? "Por definir"}
                       logoUrl={p.rivalLogo}
-                      tamano="sm"
+                      tamano="lg"
                       sinBorde
                     />
-                    <span className="min-w-0 truncate text-sm font-bold text-[var(--lep-navy)]">
-                      {p.rivalNombre ?? "Por definir"}
-                    </span>
                   </div>
                 </li>
               ))}
