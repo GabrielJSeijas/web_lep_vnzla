@@ -570,9 +570,15 @@ export function AdminShell({
               }`}
             >
               {preTorneoAbierto ? (
-                <IconoChevronAbajo size={14} className="shrink-0 opacity-80" />
+                <IconoChevronAbajo
+                  size={14}
+                  className="shrink-0 text-[var(--lep-lime,#c4f200)]"
+                />
               ) : (
-                <IconoChevronDerecha size={14} className="shrink-0 opacity-80" />
+                <IconoChevronDerecha
+                  size={14}
+                  className="shrink-0 text-[var(--lep-lime,#c4f200)]"
+                />
               )}
               <span className="flex-1 truncate text-left">Pre-torneo</span>
               {!preTorneoAbierto && badgePreTorneo > 0 && (
