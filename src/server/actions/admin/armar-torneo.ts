@@ -9,6 +9,7 @@ import {
   publicarArmadoTorneo,
 } from "../../adapters/armar-torneo";
 import { db } from "../../db";
+import { registrar } from "../../services/auditoria";
 import { accion, invalidar } from "./base";
 
 const SOLO_ADMIN = ["ADMIN"] as const;
@@ -66,17 +67,20 @@ export async function asignarCanchaPartidoAction(params: {
   partidoId: number;
   cancha: string | null;
 }): Promise<Resultado> {
-  return accion(PANEL, async () => {
+  return accion(PANEL, async (sesion) => {
     const p = await db.partido.findUnique({
       where: { id: params.partidoId },
       select: {
         id: true,
         edicionId: true,
+        categoriaId: true,
         serieId: true,
         localId: true,
         visitanteId: true,
         jornada: true,
         hora: true,
+        cancha: true,
+        versionLlave: true,
         estadoLlave: true,
         edicion: { select: { situacion: true } },
       },
@@ -128,6 +132,20 @@ export async function asignarCanchaPartidoAction(params: {
         data: { cancha: canchaLimpia },
       });
     }
+    await db.eventoPartido.create({
+      data: {
+        edicionId: p.edicionId,
+        categoriaId: p.categoriaId,
+        partidoId: p.id,
+        tipo: "MOVIMIENTO_CANCHA",
+        version: p.versionLlave,
+        usuarioId: sesion.id,
+        usuario: sesion.usuario,
+        motivo: canchaLimpia ? `Cancha asignada: ${canchaLimpia}` : "Cancha liberada",
+        valorAnterior: { cancha: p.cancha },
+        valorNuevo: { cancha: canchaLimpia },
+      },
+    });
     invalidar(TAGS.partidos);
     return {
       ok: true,
@@ -144,7 +162,7 @@ export async function asignarCanchasAutomaticoAction(params: {
   edicionId: number;
   jornada?: number;
 }): Promise<Resultado> {
-  return accion(PANEL, async () => {
+  return accion(PANEL, async (sesion) => {
     const ed = await db.edicion.findUnique({
       where: { id: params.edicionId },
       select: {
@@ -170,19 +188,50 @@ export async function asignarCanchasAutomaticoAction(params: {
         estadoLlave: "OFICIAL",
         ...(params.jornada != null ? { jornada: params.jornada } : {}),
       },
-      select: { id: true, jornada: true, hora: true, cancha: true },
+      select: {
+        id: true,
+        categoriaId: true,
+        versionLlave: true,
+        jornada: true,
+        hora: true,
+        cancha: true,
+      },
     });
+    const metaPorId = new Map(partidos.map((p) => [p.id, p]));
 
     const { cambios, sinCancha } = asignarCanchasAutomatico(partidos, totalCanchas);
     if (cambios.length > 0) {
-      await db.$transaction(
-        cambios.map((c) =>
+      await db.$transaction([
+        ...cambios.map((c) =>
           db.partido.update({
             where: { id: c.id },
             data: { cancha: c.cancha },
           }),
         ),
-      );
+        ...cambios.map((c) => {
+          const prev = metaPorId.get(c.id);
+          return db.eventoPartido.create({
+            data: {
+              edicionId: ed.id,
+              categoriaId: prev?.categoriaId ?? null,
+              partidoId: c.id,
+              tipo: "MOVIMIENTO_CANCHA",
+              version: prev?.versionLlave ?? 1,
+              usuarioId: sesion.id,
+              usuario: sesion.usuario,
+              motivo: "Asignación automática de cancha",
+              valorAnterior: { cancha: prev?.cancha ?? null },
+              valorNuevo: { cancha: c.cancha },
+            },
+          });
+        }),
+      ]);
+      await registrar(sesion, "CANCHAS_AUTO_ASIGNAR", "Edicion", ed.id, {
+        jornada: params.jornada ?? "TODAS",
+        totalCanchas,
+        asignados: cambios.length,
+        sinCancha,
+      });
     }
 
     invalidar(TAGS.partidos);

@@ -169,11 +169,44 @@ export async function guardarSerieCompletaAction(params: {
 
       const existentes = await tx.partido.findMany({
         where: { edicionId: base.edicionId, esVigente: true, serieId: serieIdFinal },
-        select: { id: true, ordenEnSerie: true },
+        select: {
+          id: true,
+          ordenEnSerie: true,
+          etiqueta: true,
+          situacion: true,
+          ganadorId: true,
+          sets: { orderBy: { numero: "asc" }, select: { juegosLocal: true, juegosVisitante: true } },
+          alineacion: { select: { lado: true } },
+        },
       });
       const idPorOrden = new Map<number, number>();
       for (const ex of existentes) idPorOrden.set(ex.ordenEnSerie, ex.id);
       if (!idPorOrden.has(1)) idPorOrden.set(1, base.id);
+
+      const esCorreccion = existentes.some(
+        (ex) => ex.situacion === "JUGADO" || ex.situacion === "WO",
+      );
+      const valorAnterior = {
+        duelos: existentes
+          .filter((ex) => ex.etiqueta !== ETIQUETA_TIEBREAK_DESEMPATE)
+          .sort((a, b) => a.ordenEnSerie - b.ordenEnSerie)
+          .map((ex) => ({
+            orden: ex.ordenEnSerie,
+            situacion: ex.situacion,
+            ganadorId: ex.ganadorId,
+            sets: ex.sets.map((s) => `${s.juegosLocal}-${s.juegosVisitante}`),
+            alineacionLocal: ex.alineacion.filter((a) => a.lado === "LOCAL").length,
+            alineacionVisitante: ex.alineacion.filter((a) => a.lado === "VISITANTE").length,
+          })),
+      };
+      const resumenDuelosNuevo: {
+        orden: number;
+        situacion: string;
+        ganadorId: number | null;
+        sets: string[];
+        alineacionLocal: number;
+        alineacionVisitante: number;
+      }[] = [];
 
       let winsLocal = 0;
       let winsVis = 0;
@@ -250,6 +283,14 @@ export async function guardarSerieCompletaAction(params: {
             where: { id: partidoId },
             data: { situacion: "WO", ganadorId: duelo.ganadorWoId },
           });
+          resumenDuelosNuevo.push({
+            orden,
+            situacion: "WO",
+            ganadorId: duelo.ganadorWoId,
+            sets: [],
+            alineacionLocal: duelo.localJugadoresIds.length,
+            alineacionVisitante: duelo.visitanteJugadoresIds.length,
+          });
         } else if (duelo.sets.length >= 2) {
           const ganadorId = calcularGanadorDuelo(duelo.sets, base.localId!, base.visitanteId!);
           if (!ganadorId) {
@@ -270,10 +311,26 @@ export async function guardarSerieCompletaAction(params: {
             where: { id: partidoId },
             data: { situacion: "JUGADO", ganadorId },
           });
+          resumenDuelosNuevo.push({
+            orden,
+            situacion: "JUGADO",
+            ganadorId,
+            sets: duelo.sets.slice(0, 3).map((s) => `${s.local}-${s.visitante}`),
+            alineacionLocal: duelo.localJugadoresIds.length,
+            alineacionVisitante: duelo.visitanteJugadoresIds.length,
+          });
         } else {
           await tx.partido.update({
             where: { id: partidoId },
             data: { situacion: "PROGRAMADO", ganadorId: null },
+          });
+          resumenDuelosNuevo.push({
+            orden,
+            situacion: "PROGRAMADO",
+            ganadorId: null,
+            sets: [],
+            alineacionLocal: duelo.localJugadoresIds.length,
+            alineacionVisitante: duelo.visitanteJugadoresIds.length,
           });
         }
       }
@@ -355,11 +412,22 @@ export async function guardarSerieCompletaAction(params: {
           edicionId: base.edicionId,
           categoriaId: base.categoriaId,
           partidoId: base.id,
-          tipo: "CARGA_RESULTADO",
+          tipo: esCorreccion ? "CORRECCION_RESULTADO" : "CARGA_RESULTADO",
           version: base.versionLlave,
           usuarioId: sesion.id,
           usuario: sesion.usuario,
-          motivo: params.motivo?.trim() || "Actualización de serie (alineaciones y resultados)",
+          motivo:
+            params.motivo?.trim() ||
+            (esCorreccion
+              ? "Corrección de serie (alineaciones y resultados)"
+              : "Carga de serie (alineaciones y resultados)"),
+          valorAnterior,
+          valorNuevo: {
+            duelos: resumenDuelosNuevo,
+            ...(esInterior && winsLocal === 1 && winsVis === 1 && params.tiebreak
+              ? { supertieDesempate: `${params.tiebreak.local}-${params.tiebreak.visitante}` }
+              : {}),
+          },
         },
       });
     });
