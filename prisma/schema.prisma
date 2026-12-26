@@ -78,6 +78,60 @@ enum SituacionPreinscripcion {
   DEVUELTA
 }
 
+enum TipoEventoPartido {
+  CREACION_CRUCE
+  ASIGNACION_HORARIO
+  MOVIMIENTO_CANCHA
+  CARGA_RESULTADO
+  CORRECCION_RESULTADO
+  REAPERTURA_LLAVE
+  INVALIDACION_CASCADA
+  RESTAURACION_VERSION
+  CAMBIO_FASE_EDICION
+  EXCEPCION_CONFLICTO
+  RETIRO_EQUIPO
+  ALTA_JUGADOR_EXPRESS
+  DESCARTE_BORRADOR
+}
+
+enum EstadoJugador {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+}
+
+enum EstadoConflictoHorario {
+  CONFLICTO_PENDIENTE
+  EXCEPCION_CONFIRMADA
+}
+
+enum EstadoLlave {
+  BORRADOR
+  OFICIAL
+  ARCHIVADA
+}
+
+enum FasePartido {
+  GRUPOS
+  ELIMINATORIA
+}
+
+enum RondaEliminatoria {
+  SEMIFINAL
+  TERCER_PUESTO
+  FINAL
+}
+
+enum EstadoJornadas {
+  BORRADOR
+  PUBLICADAS
+}
+
+enum SlotSiguiente {
+  LOCAL
+  VISITANTE
+}
+
 // ───────────────────── Geografía y calendario ─────────────────────
 
 model Estado {
@@ -109,8 +163,9 @@ model Sede {
   estacionamiento String?
   url        String?  // sitio web o Instagram de la sede
 
-  estado     Estado    @relation(fields: [estadoId], references: [id])
+  estado     Estado          @relation(fields: [estadoId], references: [id])
   ediciones  Edicion[]
+  bloques    BloqueHorario[]
 
   @@unique([estadoId, slug])
 }
@@ -128,6 +183,7 @@ model Categoria {
   partidos     Partido[]
   jugadores    Jugador[]
   bolsa        PublicacionBolsa[]
+  eventosPartido EventoPartido[]
 }
 
 // Una "parada". Caracas tiene dos (4.ª y 5.ª) en la misma página de estado.
@@ -155,14 +211,26 @@ model Edicion {
   partidosFinal        Int
   cupoEquipos          Int?             // null → no se muestra cupo
 
+  // Estado de publicación de las jornadas manuales (E1/E10)
+  estadoJornadas        EstadoJornadas @default(BORRADOR)
+  jornadasPublicadasEn  DateTime?
+  jornadasPublicadasPor String?
+
+  // Cierre definitivo de edición (Fase 3 / E6)
+  cerradaEn             DateTime?
+  cerradaPor            String?
+  snapshotCierre        Json?
+
   estado               Estado             @relation(fields: [estadoId], references: [id])
   sede                 Sede?              @relation(fields: [sedeId], references: [id])
   categorias           EdicionCategoria[]
   equipos              Equipo[]
   partidos             Partido[]
-  patrocinios          PatrocinioEdicion[]
   preinscripciones     Preinscripcion[]
   avisos               SolicitudAviso[]
+  bloques              BloqueHorario[]
+  eventosPartido       EventoPartido[]
+  bolsa                PublicacionBolsa[]
 
   @@unique([estadoId, temporada, numero])
   @@index([situacion])
@@ -207,7 +275,9 @@ model Equipo {
   edicionId   Int
   categoriaId Int
   sufijo      String          @default("") // "", "A", "B", "C"
+  grupo       String          @default("A")
   capitan     String?
+  logoUrl     String?
   situacion   SituacionEquipo @default(PREINSCRITO)
   posicionFinal Int?          // cuadro de honor: 1 campeón, 2 segundo, 3 tercero
   usuarioId   Int?            @unique
@@ -220,51 +290,150 @@ model Equipo {
   partidosLocal     Partido[] @relation("local")
   partidosVisitante Partido[] @relation("visitante")
   partidosGanados   Partido[] @relation("ganador")
+  alineaciones      PartidoJugador[]
 
   @@unique([edicionId, categoriaId, empresaId, sufijo])
   @@index([edicionId, categoriaId])
+  @@index([edicionId, categoriaId, grupo])
 }
 
 model Jugador {
-  id                   Int        @id @default(autoincrement())
+  id                   Int           @id @default(autoincrement())
   equipoId             Int
   nombre               String
-  cedula               String     // PRIVADA: solo mesa técnica. Nunca en vistas públicas.
+  apellido             String?
+  cedula               String        // PRIVADA: solo mesa técnica. Nunca en vistas públicas.
+  fechaNacimiento      DateTime?     @db.Date // PRIVADA: nunca en vistas públicas ni historial.
+  celular              String?       // PRIVADO: solo mesa técnica.
+  correo               String?       // PRIVADO: solo mesa técnica.
+  instagram            String?
   categoriaDeclaradaId Int?
   posicion             Posicion?
+  // Default APROBADO para no pasar jugadores ya existentes a PENDIENTE.
+  // Toda alta futura enviada desde /equipo debe fijar estado: "PENDIENTE" explícitamente.
+  estado               EstadoJugador @default(APROBADO)
+  notaRechazo          String?
 
-  equipo               Equipo     @relation(fields: [equipoId], references: [id], onDelete: Cascade)
-  categoriaDeclarada   Categoria? @relation(fields: [categoriaDeclaradaId], references: [id])
+  equipo               Equipo           @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+  categoriaDeclarada   Categoria?       @relation(fields: [categoriaDeclaradaId], references: [id])
+  alineaciones         PartidoJugador[]
 
   @@index([cedula])
+  @@index([equipoId, estado])
 }
 
 // ───────────────────── Partidos ─────────────────────
 
 model Partido {
-  id          Int              @id @default(autoincrement())
-  edicionId   Int
-  categoriaId Int
-  jornada     Int
-  localId     Int
-  visitanteId Int
-  fecha       DateTime?        @db.Date
-  hora        String?          // "17:30"
-  cancha      String?
-  esFinal     Boolean          @default(false)
-  situacion   SituacionPartido @default(PROGRAMADO)
-  ganadorId   Int?             // se rellena al guardar marcador o W.O.
-  actualizadoEn DateTime       @updatedAt
+  id                 Int                @id @default(autoincrement())
+  edicionId          Int
+  categoriaId        Int
+  grupo              String                  @default("A")
+  serieId            String?
+  ordenEnSerie       Int                     @default(1)
+  jornada            Int
+  localId            Int?
+  visitanteId        Int?
+  fecha              DateTime?               @db.Date
+  hora               String?                 // "17:30"
+  cancha             String?
+  etiqueta           String?                 // "Semifinal 1", "3.º y 4.º", "Por definir"
+  esFinal            Boolean                 @default(false)
+  fase               FasePartido             @default(GRUPOS)
+  ronda              RondaEliminatoria?
+  versionLlave       Int                     @default(1)
+  estadoLlave        EstadoLlave             @default(BORRADOR)
+  esVigente          Boolean                 @default(true)
+  siguientePartidoId Int?
+  slotSiguiente      SlotSiguiente?
+  bloqueHorarioId    Int?
+  estadoConflicto    EstadoConflictoHorario?
+  motivoExcepcion    String?
+  situacion          SituacionPartido        @default(PROGRAMADO)
+  ganadorId          Int?                    // se rellena al guardar marcador o W.O.
+  actualizadoEn      DateTime                @updatedAt
 
-  edicion     Edicion   @relation(fields: [edicionId], references: [id])
-  categoria   Categoria @relation(fields: [categoriaId], references: [id])
-  local       Equipo    @relation("local", fields: [localId], references: [id])
-  visitante   Equipo    @relation("visitante", fields: [visitanteId], references: [id])
-  ganador     Equipo?   @relation("ganador", fields: [ganadorId], references: [id])
-  sets        PartidoSet[]
+  edicion            Edicion            @relation(fields: [edicionId], references: [id])
+  categoria          Categoria          @relation(fields: [categoriaId], references: [id])
+  local              Equipo?            @relation("local", fields: [localId], references: [id])
+  visitante          Equipo?            @relation("visitante", fields: [visitanteId], references: [id])
+  ganador            Equipo?            @relation("ganador", fields: [ganadorId], references: [id])
+  bloqueHorario      BloqueHorario?     @relation(fields: [bloqueHorarioId], references: [id])
+  siguientePartido   Partido?           @relation("dagSiguiente", fields: [siguientePartidoId], references: [id])
+  partidosAnteriores Partido[]          @relation("dagSiguiente")
+  sets               PartidoSet[]
+  alineacion         PartidoJugador[]
+  eventos            EventoPartido[]
 
   @@index([edicionId, categoriaId])
+  @@index([edicionId, categoriaId, grupo])
+  @@index([edicionId, categoriaId, serieId])
+  @@index([edicionId, fase, esVigente])
+  @@index([bloqueHorarioId, cancha])
   @@index([fecha])
+}
+
+// Alineación por duelo (2+2). La regla anti-repetición dentro de la misma serie
+// se valida en el servicio de marcador/acciones usando Partido.serieId.
+model PartidoJugador {
+  id        Int           @id @default(autoincrement())
+  partidoId Int
+  jugadorId Int
+  equipoId  Int
+  lado      SlotSiguiente
+
+  partido   Partido       @relation(fields: [partidoId], references: [id], onDelete: Cascade)
+  jugador   Jugador       @relation(fields: [jugadorId], references: [id], onDelete: Cascade)
+  equipo    Equipo        @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+
+  @@unique([partidoId, jugadorId])
+  @@index([partidoId, lado])
+  @@index([jugadorId])
+}
+
+// Bloques horarios configurables por sede y edición (DEC-07).
+model BloqueHorario {
+  id                Int      @id @default(autoincrement())
+  edicionId         Int
+  sedeId            Int
+  jornada           Int
+  fecha             DateTime @db.Date
+  horaInicio        String   // "17:00"
+  horaFin           String   // "18:30"
+  partidosPorBloque Int
+  orden             Int      @default(0)
+
+  edicion           Edicion   @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  sede              Sede      @relation(fields: [sedeId], references: [id])
+  partidos          Partido[]
+
+  @@index([edicionId, jornada])
+  @@index([sedeId, fecha])
+}
+
+// Historial inmutable (append-only) de eventos y tickets de partido/edición (DEC-05, DEC-06, DEC-07).
+// Ninguna acción de aplicación debe ejecutar UPDATE ni DELETE sobre esta tabla.
+model EventoPartido {
+  id            Int               @id @default(autoincrement())
+  edicionId     Int
+  categoriaId   Int?
+  partidoId     Int?
+  tipo          TipoEventoPartido
+  version       Int               @default(1)
+  usuarioId     Int?
+  usuario       String
+  motivo        String?
+  valorAnterior Json?
+  valorNuevo    Json?
+  creadoEn      DateTime          @default(now())
+
+  edicion       Edicion    @relation(fields: [edicionId], references: [id])
+  categoria     Categoria? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  partido       Partido?   @relation(fields: [partidoId], references: [id])
+
+  @@index([edicionId, creadoEn])
+  @@index([edicionId, categoriaId, creadoEn])
+  @@index([partidoId, version])
 }
 
 // Marcador por sets (2 sets + super tie-break a 10), no plano.
@@ -296,17 +465,7 @@ model Patrocinante {
 
   empresa     Empresa             @relation(fields: [empresaId], references: [id])
   usuario     Usuario?            @relation(fields: [usuarioId], references: [id])
-  ediciones   PatrocinioEdicion[]
   impresiones ImpresionMarca[]
-}
-
-model PatrocinioEdicion {
-  patrocinanteId Int
-  edicionId      Int
-  patrocinante   Patrocinante @relation(fields: [patrocinanteId], references: [id], onDelete: Cascade)
-  edicion        Edicion      @relation(fields: [edicionId], references: [id], onDelete: Cascade)
-
-  @@id([patrocinanteId, edicionId])
 }
 
 model SolicitudPatrocinio {
@@ -337,7 +496,21 @@ model Preinscripcion {
   cargo       String?
   whatsapp    String
   correo      String
-  jugadores   Json?                   // [{nombre, cedula, categoria, posicion}]
+  instagramEmpresa       String?
+  facturacionRazonSocial String?
+  facturacionRif         String?      // PRIVADO: solo mesa técnica.
+  facturacionDireccion   String?      // PRIVADO: solo mesa técnica.
+  facturacionNombre      String?
+  facturacionApellido    String?
+  facturacionTelefono    String?      // PRIVADO: solo mesa técnica.
+  delegadoNombre         String?
+  delegadoCorreo         String?      // PRIVADO: solo mesa técnica.
+  delegadoTelefono       String?      // PRIVADO: solo mesa técnica.
+  delegadoEsCapitan      Boolean?
+  capitanNombre          String?
+  capitanCorreo          String?      // PRIVADO: solo mesa técnica.
+  capitanTelefono        String?      // PRIVADO: solo mesa técnica.
+  jugadores   Json?                   // [{nombre, apellido, cedula, categoria, fechaNacimiento, celular, correo, instagram}]
   comoSupo    String?
   aceptaContacto Boolean
   origen      String?                 // utm / referrer
@@ -371,6 +544,7 @@ model PublicacionBolsa {
   id             Int       @id @default(autoincrement())
   tipo           TipoBolsa
   estadoId       Int
+  edicionId      Int?
   ciudad         String
   categoriaId    Int
   posicion       Posicion?
@@ -383,9 +557,11 @@ model PublicacionBolsa {
   creadaEn       DateTime  @default(now())
 
   estado         Estado    @relation(fields: [estadoId], references: [id])
+  edicion        Edicion?  @relation(fields: [edicionId], references: [id], onDelete: SetNull)
   categoria      Categoria @relation(fields: [categoriaId], references: [id])
 
   @@index([estadoId, aprobada, caducaEn])
+  @@index([edicionId, aprobada, caducaEn])
 }
 
 // Franja de cifras de la portada ("3 ediciones jugadas", "40+ empresas"…).
@@ -463,10 +639,14 @@ model IntentoLogin {
 
 // Configuración global de la web: una sola fila (id = 1).
 model ConfiguracionWeb {
-  id                 Int       @id @default(1)
-  etapa              EtapaWeb  @default(PRE_LEP)
+  id                      Int       @id @default(1)
+  etapa                   EtapaWeb  @default(PRE_LEP)
   // false: tablas, calendarios, canchas y resultados solo para equipos con sesión.
-  resultadosPublicos Boolean   @default(false)
-  actualizadoEn      DateTime  @updatedAt
-  actualizadoPor     String?
+  resultadosPublicos      Boolean   @default(false)
+  // Mínimo de jugadores aprobados para aprobar una preinscripción (0 = sin mínimo, no retroactivo).
+  minJugadoresParaAprobar Int       @default(0)
+  minJugadoresCaracas     Int       @default(10)
+  minJugadoresInterior    Int       @default(4)
+  actualizadoEn           DateTime  @updatedAt
+  actualizadoPor          String?
 }

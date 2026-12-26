@@ -1,0 +1,166 @@
+import { cookies } from "next/headers";
+import { Suspense } from "react";
+import { EmptyState, SkeletonMatriz, Titulo } from "@/components/admin/ui";
+import { GrillaView } from "@/components/fase2/torneo/GrillaView";
+import type { JugadorNomina } from "@/components/fase2/torneo/tipos";
+import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
+import type { TableroFase2 } from "@/lib/fase2/tipos";
+import { soloLecturaParaMesa } from "@/lib/fase2/ui";
+import Link from "next/link";
+import { obtenerGrillaPublicada } from "@/server/adapters/jornadas";
+import { requirePanel } from "@/server/auth/guardas";
+import { db } from "@/server/db";
+import {
+  listarCategorias,
+  listarEdiciones,
+  listarSedes,
+} from "@/server/queries/admin/panel";
+import { getTableroFase2, listarBloques, modoFase2 } from "@/server/queries/fase2";
+
+export const metadata = { title: "Torneo · Grilla y resultados" };
+
+function strParam(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
+}
+
+type SearchParamsPromise = PageProps<"/admin/fase2/horarios">["searchParams"];
+
+async function HorariosContenido({ searchParams }: { searchParams: SearchParamsPromise }) {
+  const sesion = await requirePanel();
+  const modo = modoFase2();
+
+  if (modo === "no-disponible") {
+    return (
+      <>
+        <Titulo>Torneo · Grilla y resultados</Titulo>
+        <EmptyState
+          titulo="Módulo de Torneo no disponible"
+          descripcion="Esta sección se activa cuando se integre el entorno de Fase 2."
+        />
+      </>
+    );
+  }
+
+  const [q, ediciones, categorias, sedes, jar] = await Promise.all([
+    searchParams,
+    listarEdiciones(),
+    listarCategorias(),
+    listarSedes(),
+    cookies(),
+  ]);
+
+  const uno = (v: string | string[] | undefined) =>
+    Number(Array.isArray(v) ? v[0] : v) || undefined;
+  const cookieEdicion = Number(jar.get(COOKIE_PARADA_ACTIVA)?.value) || undefined;
+  const edicionCandidata = uno(q.edicion) ?? cookieEdicion;
+  const edicion =
+    ediciones.find((e) => e.id === edicionCandidata) ??
+    ediciones.find((e) => e.situacion === "EN_JUEGO") ??
+    ediciones[0];
+
+  if (!edicion || categorias.length === 0) {
+    return (
+      <>
+        <Titulo>Torneo · Grilla y resultados</Titulo>
+        <EmptyState
+          titulo="Sin ediciones o categorías"
+          descripcion="Crea primero una parada y habilita sus categorías."
+        />
+      </>
+    );
+  }
+
+  const [tablerosRaw, bloques, jugadoresDb] = await Promise.all([
+    Promise.all(categorias.map((cat) => getTableroFase2(edicion.id, cat.id))),
+    listarBloques(edicion.id),
+    db.jugador
+      .findMany({
+        where: { equipo: { edicionId: edicion.id } },
+        select: {
+          id: true,
+          equipoId: true,
+          nombre: true,
+          cedula: true,
+          categoriaDeclaradaId: true,
+          posicion: true,
+          estado: true,
+          notaRechazo: true,
+          categoriaDeclarada: { select: { nombre: true } },
+        },
+        orderBy: { nombre: "asc" },
+      })
+      .catch(() => []),
+  ]);
+
+  const tableros = tablerosRaw.filter((t): t is TableroFase2 => t !== null);
+  const sede = sedes.find((s) => s.id === edicion.sedeId) ?? sedes[0] ?? null;
+
+  const nominaBD: JugadorNomina[] = jugadoresDb.map((j) => ({
+    id: j.id,
+    equipoId: j.equipoId,
+    nombre: j.nombre,
+    cedula: j.cedula,
+    categoriaDeclaradaId: j.categoriaDeclaradaId,
+    categoriaDeclaradaNombre: j.categoriaDeclarada?.nombre ?? null,
+    posicion: j.posicion,
+    estado: j.estado,
+    notaRechazo: j.notaRechazo,
+  }));
+
+  const filtrosIniciales = {
+    fecha: strParam(q.fecha),
+    cat: strParam(q.cat) || strParam(q.categoria),
+    grp: strParam(q.grp),
+    estado: strParam(q.estado),
+    serieId: strParam(q.serieId),
+    partidoId: strParam(q.partidoId),
+    sinUbicar: strParam(q.sinUbicar) === "1",
+    conflictos: strParam(q.conflictos) === "1",
+    equipoId: strParam(q.equipoId),
+  };
+
+  const grillaPublicada = await obtenerGrillaPublicada(edicion.id);
+
+  const fechaInicioIso = edicion.fechaInicio.toISOString().slice(0, 10);
+  const fechaFinIso = edicion.fechaFin.toISOString().slice(0, 10);
+
+  return (
+    <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-52px)] flex-col sm:-mx-7 sm:-my-6">
+      {!grillaPublicada && (
+        <p
+          role="status"
+          className="mx-4 mt-3 rounded-xl border px-4 py-3 text-sm font-bold sm:mx-7"
+          style={{ background: "var(--lep-surface-muted)", borderColor: "var(--lep-border-strong)", color: "var(--lep-navy)" }}
+        >
+          Las jornadas aún no están publicadas.{" "}
+          <Link href={`/admin/jornadas?edicion=${edicion.id}`} className="underline">Ir a Jornadas</Link>
+        </p>
+      )}
+      <GrillaView
+        key={`${edicion.id}:${filtrosIniciales.equipoId}:${filtrosIniciales.cat}:${filtrosIniciales.grp}:${filtrosIniciales.estado}:${filtrosIniciales.fecha}:${filtrosIniciales.partidoId}:${filtrosIniciales.serieId}:${filtrosIniciales.conflictos ? 1 : 0}:${filtrosIniciales.sinUbicar ? 1 : 0}`}
+        edicionId={edicion.id}
+        edicionNombre={edicion.ciudad}
+        fechaInicioEdicion={fechaInicioIso}
+        fechaFinEdicion={fechaFinIso}
+        sedeId={sede?.id ?? 1}
+        sedeNombre={sede?.nombre ?? "Sede principal"}
+        canchasSedeDefault={sede?.canchas && sede.canchas > 0 ? sede.canchas : 4}
+        usuario={sesion.usuario}
+        soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
+        categorias={categorias}
+        tableros={tableros}
+        bloquesIniciales={bloques}
+        nominaInicial={nominaBD}
+        filtrosIniciales={filtrosIniciales}
+      />
+    </div>
+  );
+}
+
+export default function HorariosFase2({ searchParams }: PageProps<"/admin/fase2/horarios">) {
+  return (
+    <Suspense fallback={<SkeletonMatriz />}>
+      <HorariosContenido searchParams={searchParams} />
+    </Suspense>
+  );
+}

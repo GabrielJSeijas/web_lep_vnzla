@@ -31,7 +31,7 @@ describe("textoFormato", () => {
         partidosFinal: 2,
       }),
     ).toBe(
-      "Cinco días, de martes a sábado, desde las 5:30 de la tarde. Seis partidos garantizados y dos más si llegas a la final. Mínimo cuatro jugadores por equipo. 60 $ por jugador, mínimo 240 $ por equipo. Se factura a la empresa en bolívares a la tasa del BCV.",
+      "Cinco días, de martes a sábado, desde las 5:30 de la tarde. Seis partidos garantizados y dos más si llegas a la final. Mínimo cuatro jugadores por equipo. 60 $ por jugador, todo incluido, mínimo 240 $ por equipo. Se factura a la empresa en bolívares a la tasa del BCV.",
     );
   });
   it("Caracas", () => {
@@ -45,7 +45,15 @@ describe("textoFormato", () => {
         partidosFinal: 6,
       }),
     ).toBe(
-      "Siete sábados seguidos, desde las 10:30 de la mañana. Dieciocho partidos garantizados y seis más si llegas a la final. Mínimo diez jugadores por equipo. 85 $ por jugador, mínimo 850 $ por equipo. Se factura a la empresa en bolívares a la tasa del BCV.",
+      "Siete sábados seguidos, desde las 10:30 de la mañana. Dieciocho partidos garantizados y seis más si llegas a la final. Mínimo diez jugadores por equipo. 85 $ + IVA por jugador, mínimo 850 $ por equipo. Se factura a la empresa en bolívares a la tasa del BCV.",
     );
+  });
+});
+
+describe("etiquetas visibles de formato", () => {
+  it("usa «Regiones» y no «interior» en los textos", async () => {
+    const { CALENDARIO_FORMATO } = await import("./formato");
+    expect(CALENDARIO_FORMATO.INTERIOR.nombre).toBe("Formato Regiones");
+    expect(Object.values(CALENDARIO_FORMATO.INTERIOR).join(" ").toLowerCase()).not.toContain("interior");
   });
 });

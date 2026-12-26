@@ -22,6 +22,17 @@ export default async function ResumenEquipo() {
   return (
     <>
       <Titulo sub={`${mi.edicion.ciudad}, ${mi.edicion.estado.nombre} · ${mi.categoria.nombre}`}>{mi.nombre}</Titulo>
+      {mi.edicion.situacion === "FINALIZADA" && (
+        <Tarjeta className="mb-5">
+          <Subtitulo>Posición final</Subtitulo>
+          {mi.posicionFinal ? (
+            <p className="text-4xl font-extrabold text-marino">{mi.posicionFinal}.º <span className="text-base font-bold text-texto">en {mi.categoria.nombre}</span></p>
+          ) : (
+            // TODO(copy): confirmar con Andrea/Tony
+            <p className="text-sm">La parada terminó. Tu posición final aparecerá aquí cuando la mesa técnica la confirme.</p>
+          )}
+        </Tarjeta>
+      )}
       <div className="grid gap-5 md:grid-cols-2">
         <Tarjeta>
           <Subtitulo>Tu posición</Subtitulo>

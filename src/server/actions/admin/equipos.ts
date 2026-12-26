@@ -7,7 +7,9 @@ import { esquemaUsuario } from "@/lib/schemas";
 import { db } from "../../db";
 import { hashearClave } from "../../auth/login";
 import { cupoLleno } from "../../services/cupo";
+import { puedeEditarEdicion } from "../../services/ediciones-fase";
 import { necesitaPromoverPrimero, siguienteSufijo } from "../../services/empresas";
+import { registrarEventoPartido } from "../../services/eventos";
 import { registrar } from "../../services/auditoria";
 import { accion, formAObjeto, invalidar, MENSAJE_GUARDADO, validar } from "./base";
 
@@ -45,11 +47,33 @@ export async function editarEquipo(id: number, _prev: Resultado | null, fd: Form
   });
 }
 
-/** Retirar: los partidos que no se han jugado quedan anulados (nunca se borran). */
-export async function retirarEquipo(id: number): Promise<Resultado> {
+/**
+ * Retirar equipo de forma atómica (exige motivo obligatorio):
+ * marca `RETIRADO`, anula partidos `PROGRAMADO` (nunca los borra),
+ * y emite ticket inmutable `RETIRO_EQUIPO` en `EventoPartido` + `Auditoria`.
+ *
+ * Nota para futuras altas desde el portal `/equipo/nomina`: deben fijar explícitamente
+ * `estado: "PENDIENTE"` en `Jugador` (el `@default(APROBADO)` solo resguarda registros existentes).
+ */
+export async function retirarEquipo(id: number, motivo = ""): Promise<Resultado> {
   return accion(PANEL, async (sesion) => {
-    const equipo = await db.equipo.findUnique({ where: { id }, select: { edicionId: true, situacion: true } });
+    const motivoLimpio = motivo.trim();
+    if (!motivoLimpio) {
+      return { ok: false, errores: { motivo: "Escribe el motivo" }, mensaje: "El motivo es obligatorio para retirar un equipo." };
+    }
+    const equipo = await db.equipo.findUnique({
+      where: { id },
+      select: {
+        edicionId: true,
+        categoriaId: true,
+        situacion: true,
+        edicion: { select: { situacion: true } },
+      },
+    });
     if (!equipo) return { ok: false, mensaje: "No encontramos ese equipo." };
+    if (!puedeEditarEdicion(sesion.rol, equipo.edicion.situacion)) {
+      return { ok: false, mensaje: "La parada está finalizada: es solo lectura para Mesa técnica." };
+    }
     if (equipo.situacion === "RETIRADO") return { ok: true, mensaje: "Ya estaba retirado." };
 
     const anulados = await db.$transaction(async (tx) => {
@@ -58,7 +82,19 @@ export async function retirarEquipo(id: number): Promise<Resultado> {
         where: { situacion: "PROGRAMADO", OR: [{ localId: id }, { visitanteId: id }] },
         data: { situacion: "ANULADO", ganadorId: null },
       });
-      await registrar(sesion, "equipo.retirar", "Equipo", id, { partidosAnulados: r.count }, tx);
+      await registrarEventoPartido(tx, {
+        edicionId: equipo.edicionId,
+        categoriaId: equipo.categoriaId,
+        partidoId: null,
+        tipo: "RETIRO_EQUIPO",
+        version: 1,
+        usuarioId: sesion.id,
+        usuario: sesion.usuario,
+        motivo: motivoLimpio,
+        valorAnterior: { situacion: equipo.situacion, equipoId: id },
+        valorNuevo: { situacion: "RETIRADO", equipoId: id, partidosAnulados: r.count },
+      });
+      await registrar(sesion, "equipo.retirar", "Equipo", id, { partidosAnulados: r.count, motivo: motivoLimpio }, tx);
       return r.count;
     });
     invalidar(...tagsDeEquipo(equipo.edicionId));

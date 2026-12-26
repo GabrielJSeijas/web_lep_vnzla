@@ -33,9 +33,11 @@ export async function calcularTablas(edicionId: number): Promise<TablaCategoria[
       },
     }),
     db.partido.findMany({
-      where: { edicionId },
+      where: { edicionId, esVigente: true, estadoLlave: "OFICIAL" },
       select: {
         categoriaId: true,
+        serieId: true,
+        jornada: true,
         localId: true,
         visitanteId: true,
         situacion: true,
@@ -56,7 +58,11 @@ export async function calcularTablas(edicionId: number): Promise<TablaCategoria[
       retirado: e.situacion === "RETIRADO",
       posicionFinal: e.posicionFinal,
     }));
-    const delGrupo = partidos.filter((p) => p.categoriaId === categoriaId);
+    const delGrupo = partidos
+      .filter((p): p is typeof p & { localId: number; visitanteId: number } =>
+        p.categoriaId === categoriaId && p.localId !== null && p.visitanteId !== null,
+      )
+      .map((p) => ({ ...p, serieId: p.serieId ?? undefined }));
     return {
       categoriaId,
       filas: computeStandings(equiposTabla, delGrupo),

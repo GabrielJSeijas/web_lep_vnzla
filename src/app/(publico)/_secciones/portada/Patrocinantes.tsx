@@ -1,37 +1,36 @@
-import Image from "next/image";
-import { getPatrocinantes } from "@/server/queries/patrocinantes";
+import { marcasPorJerarquia } from "@/server/adapters/publico/marcas";
 import { CarruselLogos } from "@/components/CarruselLogos";
+import { PATROCINANTES_2026, logosVisibles } from "@/data/patrocinantes";
 
-// TODO logos: cuando estén los logos 2027, poner en false para mostrar los
-// patrocinantes CIRCUITO de la base de datos en lugar del tablero.
-const USAR_TABLERO = true;
-
-async function LogosDeCircuito() {
-  return <CarruselLogos logos={await getPatrocinantes("CIRCUITO")} version="patrocinantes" />;
+/**
+ * Patrocinantes principales: carrusel que desfila solo, en fichas blancas sobre el azul.
+ * Salen del panel; mientras no haya ninguno cargado se muestran los de la temporada 2026.
+ */
+export async function Patrocinantes() {
+  const { principales } = await marcasPorJerarquia();
+  const logos = logosVisibles(principales, PATROCINANTES_2026.principales);
+  return (
+    <section className="bg-marino py-20 md:py-28">
+      <div className="contenedor">
+        <h2 className="t-antetitulo text-center text-lima">Patrocinantes principales</h2>
+        <div aria-hidden className="mx-auto mt-6 h-[3px] w-14 bg-lima" />
+        <div className="mx-auto mt-12 max-w-[1100px]">
+          <CarruselLogos logos={logos} version="principales" />
+        </div>
+      </div>
+    </section>
+  );
 }
 
-export function Patrocinantes() {
+/** Aliados: franja azul con su carrusel, a la mitad del tamaño de los principales. */
+export async function Aliados() {
+  const { aliados } = await marcasPorJerarquia();
+  const logos = logosVisibles(aliados, PATROCINANTES_2026.aliados);
   return (
-    <section className="bg-marino py-16 md:py-[72px]">
+    <section className="bg-marino py-14 md:py-16">
       <div className="contenedor">
-        <h2 className="t-antetitulo text-center text-lima">Patrocinantes</h2>
-        <div aria-hidden className="mx-auto mt-5 h-[3px] w-14 bg-lima" />
-        <div className="mt-9">
-          {USAR_TABLERO ? (
-            <Image
-              src="/img/tablero-patrocinantes-2026.jpg"
-              alt="Tablero de cierre de temporada 2026 con los patrocinantes principales, equipos y aliados de la LEP"
-              width={1720}
-              height={1018}
-              sizes="(min-width: 924px) 860px, 100vw"
-              quality={90}
-              loading="lazy"
-              className="mx-auto h-auto w-full max-w-[860px] rounded-2xl bg-blanco"
-            />
-          ) : (
-            <LogosDeCircuito />
-          )}
-        </div>
+        <h2 className="mb-8 text-center text-xs font-bold tracking-[4px] text-lima uppercase">Aliados</h2>
+        <CarruselLogos logos={logos} version="aliados" />
       </div>
     </section>
   );

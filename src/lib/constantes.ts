@@ -1,9 +1,6 @@
 // Datos que el cliente todavía tiene que confirmar, y listas editables.
 
 /** TODO cliente: titular definitivo de la portada. */
-export const TITULAR_PORTADA =
-  "La liga empresarial de pádel se juega en toda Venezuela";
-
 /** TODO cliente: RIF de la liga. */
 export const RIF = "Pendiente";
 
@@ -54,8 +51,137 @@ export const NAVEGACION = [
 export const PREGUNTA_REFUERZOS =
   "¿Eres un equipo buscando un refuerzo de jugador o eres un jugador tratando de reforzar un equipo empresarial?";
 
-/** Ediciones ya jugadas. TODO(confirmar): orden, fechas, sede y campeones con la liga. */
-export const EDICIONES_ANTERIORES = [
-  { ciudad: "Caracas", titulo: "Primera edición en Caracas" },
-  { ciudad: "Caracas", titulo: "Segunda edición en Caracas" },
-] as const;
+export type EdicionPreviaPlantilla = {
+  estadoSlug: string;
+  ciudad: string;
+  titulo: string;
+  /** Fecha redactada (ej. "Marzo – abril 2026"). Reemplazar con datos de Tony. */
+  fechas: string | null;
+  /** Lugar / sede (ej. "Club / sede, Caracas"). Reemplazar con datos de Tony. */
+  lugar: string | null;
+  /** Podio por categoría (1.º campeón, 2.º subcampeón, 3.º y 4.º). Reemplazar con datos de Tony. */
+  podio: {
+    categoria: string;
+    puestos: { puesto: 1 | 2 | 3 | 4; equipo: string }[];
+  }[];
+};
+
+/**
+ * Ediciones previas ya jugadas (1 de 2025 y 2 de 2026).
+ */
+export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
+  {
+    estadoSlug: "caracas",
+    ciudad: "Caracas",
+    titulo: "1.ª edición · Caracas (2025)",
+    fechas: "27 de septiembre al 15 de noviembre de 2025 (solo sábados)",
+    lugar: "Las Mercedes Padel Club",
+    podio: [
+      {
+        categoria: "6.ª Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Perfect Smile" },
+          { puesto: 2, equipo: "Banco Plaza" },
+          { puesto: 3, equipo: "Automercado Santa Rosa" },
+        ],
+      },
+      {
+        categoria: "Suma 11 Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Agua Vip" },
+          { puesto: 2, equipo: "La Parada" },
+        ],
+      },
+      {
+        categoria: "Mixto Suma 11",
+        puestos: [
+          { puesto: 1, equipo: "Agua Vip" },
+          { puesto: 2, equipo: "Raabta" },
+          { puesto: 3, equipo: "Megalicor" },
+        ],
+      },
+    ],
+  },
+  {
+    estadoSlug: "caracas",
+    ciudad: "Caracas",
+    titulo: "2.ª edición · Caracas (2026)",
+    fechas: "7 de marzo al 25 de abril de 2026 (solo sábados)",
+    lugar: "Punto Padel",
+    podio: [
+      {
+        categoria: "6.ª Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Banco Plaza" },
+          { puesto: 2, equipo: "Abside" },
+          { puesto: 3, equipo: "Purolomo" },
+        ],
+      },
+      {
+        categoria: "Suma 11 Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Lubvenca" },
+          { puesto: 2, equipo: "DeyDonuts" },
+          { puesto: 3, equipo: "Camimpeg" },
+        ],
+      },
+      {
+        categoria: "Master 45",
+        puestos: [
+          { puesto: 1, equipo: "Automercado Santa Rosa" },
+          { puesto: 2, equipo: "Replay" },
+          { puesto: 3, equipo: "SPS" },
+        ],
+      },
+    ],
+  },
+  {
+    estadoSlug: "caracas",
+    ciudad: "Caracas",
+    titulo: "3.ª edición · Caracas (2026)",
+    fechas: "26 de septiembre al 14 de noviembre de 2026 (solo sábados)",
+    lugar: "Punto Padel",
+    podio: [
+      {
+        categoria: "6.ª Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Maxiautos" },
+          { puesto: 2, equipo: "Cima Constructora" },
+          { puesto: 3, equipo: "G-Network" },
+        ],
+      },
+      {
+        categoria: "Suma 11 Masculino",
+        puestos: [
+          { puesto: 1, equipo: "Apuestas 07" },
+          { puesto: 2, equipo: "Lubvenca" },
+          { puesto: 3, equipo: "SkyClean" },
+        ],
+      },
+      {
+        categoria: "Master 45",
+        puestos: [
+          { puesto: 1, equipo: "Automercado Santa Rosa" },
+          { puesto: 2, equipo: "Replay" },
+          { puesto: 3, equipo: "BAIC" },
+        ],
+      },
+    ],
+  },
+];
+
+/** Tope de jugadores por equipo en la planilla nueva. TODO(decisión: D-19) */
+export const MAX_JUGADORES = 14;
+
+/** TODO(confirmar): D-8, ¿se pide el Instagram de cada jugador? */
+export const INSTAGRAM_JUGADOR = true;
+
+/**
+ * Logo vectorizado para el backing. TODO(confirmar): D-4, obligatoriedad, formatos
+ * y tamaño máximo los decide Tony; solo se cambian aquí.
+ */
+export const LOGO_VECTORIZADO = {
+  obligatorio: false,
+  extensiones: [".svg", ".ai", ".eps", ".pdf"],
+  maxMB: 10,
+} as const;

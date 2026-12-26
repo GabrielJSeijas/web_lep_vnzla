@@ -17,3 +17,6 @@ export const FORMATOS = {
     partidosFinal: 6,
   },
 } as const;
+
+/** Partidos que juega cada equipo en una jornada de Caracas (reunión del 21-12). */
+export const PARTIDOS_POR_JORNADA_CARACAS = 3;

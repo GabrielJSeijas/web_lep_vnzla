@@ -26,7 +26,7 @@ export const CALENDARIO_FORMATO: Record<
   { nombre: string; dias: string; hora: string; horario: string }
 > = {
   INTERIOR: {
-    nombre: "Formato del interior",
+    nombre: "Formato Regiones",
     dias: "Cinco días, de martes a sábado",
     hora: "desde las 5:30 de la tarde",
     horario: "Desde las 5:30 p. m.",
@@ -90,8 +90,15 @@ export function enPalabras(n: number) {
 
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Caracas: «85 $ + IVA»; Regiones: «60 $, todo incluido». TODO(decisión: D-20) */
+export function precioPorJugador(e: Pick<DatosFormato, "formato" | "precioJugador">) {
+  return e.formato === "CARACAS"
+    ? `${e.precioJugador} $ + IVA por jugador`
+    : `${e.precioJugador} $ por jugador, todo incluido`;
+}
+
 export function textoPrecio(e: DatosFormato) {
-  return `${e.precioJugador} $ por jugador, mínimo ${e.minimoEquipo} $ por equipo. ${lineaBCV}.`;
+  return `${precioPorJugador(e)}, mínimo ${e.minimoEquipo} $ por equipo. ${lineaBCV}.`;
 }
 
 export function textoJuego(e: DatosFormato) {
@@ -111,7 +118,7 @@ export function textoFormato(e: DatosFormato) {
 
 /** Microcopy bajo el botón de inscripción. */
 export function microcopyInscripcion(e: DatosFormato) {
-  return `${e.precioJugador} $ por jugador. Mínimo ${enPalabras(e.minimoJugadores)}. ${lineaBCV}`;
+  return `${precioPorJugador(e)}. ${lineaBCV}`;
 }
 
 export function etiquetaSituacion(situacion: Situacion) {

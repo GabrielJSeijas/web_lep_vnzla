@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { erroresPorCampo, esquemaPreinscripcion, telefonoVE } from "./index";
+import { erroresPorCampo, esquemaBolsa, esquemaMinJugadores, esquemaPreinscripcionV2, telefonoVE } from "./index";
 
 const base = {
   empresa: "Acme",
@@ -12,8 +12,6 @@ const base = {
   jugadores: [],
   aceptaContacto: true,
 };
-const jugador = { nombre: "Luis", cedula: "V-12.345.678", categoria: "6A", posicion: "DRIVE" };
-
 describe("telefonoVE", () => {
   it("acepta formato con código de área y lo limpia", () => {
     expect(telefonoVE.parse("+58 (422) 709-2066")).toBe("+584227092066");
@@ -23,21 +21,82 @@ describe("telefonoVE", () => {
   });
 });
 
-describe("esquemaPreinscripcion", () => {
-  const caracas = esquemaPreinscripcion({ minimoJugadores: 10, formato: "CARACAS" });
+describe("esquemaMinJugadores", () => {
+  it("acepta 0 y enteros positivos", () => {
+    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: 0 }).success).toBe(true);
+    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: 4 }).success).toBe(true);
+  });
 
-  it("se puede enviar sin jugadores", () => {
-    expect(caracas.safeParse(base).success).toBe(true);
+  it("rechaza negativos y decimales", () => {
+    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: -1 }).success).toBe(false);
+    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: 2.5 }).success).toBe(false);
   });
-  it("si hay jugadores exige el mínimo de la parada", () => {
-    const r = caracas.safeParse({ ...base, jugadores: [jugador] });
-    expect(r.success).toBe(false);
-    expect(erroresPorCampo(r.error!).jugadores).toContain("diez");
+});
+
+describe("esquemaPreinscripcionV2", () => {
+  const v2 = esquemaPreinscripcionV2();
+  const completa = {
+    ...base,
+    facturacionRazonSocial: "Inversiones Acme, C.A.", facturacionRif: "J-12345678-9", facturacionDireccion: "Av. Principal, Caracas",
+    facturacionNombre: "Ana", facturacionApellido: "Pérez", facturacionTelefono: "0414-123.45.67",
+    capitanNombre: "Luis", capitanCorreo: "luis@example.com", capitanTelefono: "0414-123.45.67",
+    delegadoNombre: "Eva", delegadoCorreo: "eva@example.com", delegadoTelefono: "0414-123.45.67",
+  };
+  const jugadorV2 = { nombre: "Luis", apellido: "Gómez", cedula: "12345678", categoria: "6A", fechaNacimiento: "1990-05-20", celular: "0414-123.45.67", correo: "luis@example.com" };
+
+  it("acepta la planilla completa sin mínimo de jugadores", () => {
+    expect(v2.safeParse(completa).success).toBe(true);
+    expect(v2.safeParse({ ...completa, jugadores: [jugadorV2] }).success).toBe(true);
   });
-  it("pide el WhatsApp con el texto de la guía", () => {
-    const r = caracas.safeParse({ ...base, whatsapp: "" });
-    expect(erroresPorCampo(r.error!).whatsapp).toBe(
-      "Falta tu WhatsApp para poder escribirte",
-    );
+  it("avisa qué falta de facturación y de capitán, sin pedir mínimo", () => {
+    const r = v2.safeParse({ ...completa, facturacionNombre: "", capitanNombre: "" });
+    const e = erroresPorCampo(r.error!);
+    expect(e.facturacionNombre).toBeTruthy();
+    expect(e.capitanNombre).toBeTruthy();
+    expect(e.jugadores).toBeUndefined();
+  });
+  it("pide una sola categoría por formulario", () => {
+    expect(v2.safeParse({ ...completa, categorias: ["6A", "7A"] }).success).toBe(false);
+    expect(v2.safeParse({ ...completa, categorias: [] }).success).toBe(false);
+  });
+  it("revisa razón social, RIF y dirección", () => {
+    const e = erroresPorCampo(v2.safeParse({ ...completa, facturacionRazonSocial: "", facturacionRif: "123", facturacionDireccion: "" }).error!);
+    expect(e.facturacionRazonSocial).toBeTruthy();
+    expect(e.facturacionRif).toBeTruthy();
+    expect(e.facturacionDireccion).toBeTruthy();
+  });
+  it("delegado y capitán llevan correo y celular", () => {
+    const e = erroresPorCampo(v2.safeParse({ ...completa, delegadoCorreo: "", capitanTelefono: "" }).error!);
+    expect(e.delegadoCorreo).toBeTruthy();
+    expect(e.capitanTelefono).toBeTruthy();
+  });
+  it("el jugador necesita fecha de nacimiento válida", () => {
+    const r = (f: string) => v2.safeParse({ ...completa, jugadores: [{ ...jugadorV2, fechaNacimiento: f }] }).success;
+    expect(r("")).toBe(false);
+    expect(r("2999-01-01")).toBe(false);
+    expect(r("2024-01-01")).toBe(false);
+    expect(r("1990-05-20")).toBe(true);
+  });
+  it("acepta hasta 14 jugadores y rechaza el 15", () => {
+    const n = (k: number) => Array.from({ length: k }, () => jugadorV2);
+    expect(v2.safeParse({ ...completa, jugadores: n(14) }).success).toBe(true);
+    expect(v2.safeParse({ ...completa, jugadores: n(15) }).success).toBe(false);
+  });
+  it("el jugador necesita celular y correo", () => {
+    const r = v2.safeParse({ ...completa, jugadores: [{ ...jugadorV2, celular: "", correo: "" }] });
+    const e = erroresPorCampo(r.error!);
+    expect(e["jugadores.0.celular"]).toBeTruthy();
+    expect(e["jugadores.0.correo"]).toBeTruthy();
+  });
+});
+
+describe("esquemaBolsa", () => {
+  const b = { nombre: "Ana", categoria: "6A", edicionId: "1", correo: "ana@example.com", telefono: "0414-123.45.67", aceptaPublicar: true };
+  it("quien busca equipo debe indicar posición (drive, revés o indistinto)", () => {
+    expect(esquemaBolsa.safeParse({ ...b, tipo: "BUSCO_EQUIPO" }).success).toBe(false);
+    expect(esquemaBolsa.safeParse({ ...b, tipo: "BUSCO_EQUIPO", posicion: "INDISTINTO" }).success).toBe(true);
+  });
+  it("un equipo que busca jugador no indica posición", () => {
+    expect(esquemaBolsa.safeParse({ ...b, tipo: "BUSCO_JUGADOR" }).success).toBe(true);
   });
 });

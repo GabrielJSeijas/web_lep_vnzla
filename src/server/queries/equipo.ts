@@ -16,6 +16,7 @@ const equipoSelect = {
   situacion: true,
   categoriaId: true,
   edicionId: true,
+  posicionFinal: true,
   empresa: { select: { nombre: true, marca: true } },
   categoria: { select: { id: true, nombre: true } },
   edicion: { select: { id: true, ciudad: true, numero: true, situacion: true, estado: { select: { nombre: true } } } },
@@ -28,9 +29,13 @@ export async function getMiEquipo(usuarioId: number) {
 }
 export type MiEquipo = NonNullable<Awaited<ReturnType<typeof getMiEquipo>>>;
 
-/** Nómina del propio equipo: solo nombres. */
+/** Nómina del propio equipo: solo nombres y estado (sin documento de identidad). */
 export async function getMiNomina(equipoId: number) {
-  return db.jugador.findMany({ where: { equipoId }, orderBy: { id: "asc" }, select: { id: true, nombre: true } });
+  return db.jugador.findMany({
+    where: { equipoId },
+    orderBy: { id: "asc" },
+    select: { id: true, nombre: true, estado: true, notaRechazo: true },
+  });
 }
 
 /** Categorías con equipos en la edición del equipo (la suya primero). */
@@ -67,11 +72,20 @@ const partidoSelect = {
 /** Calendario de la edición del equipo (todas las categorías), ordenado por jornada y hora. */
 export async function getCalendarioDeMiEdicion(mi: MiEquipo, categoriaId?: number) {
   const partidos = await db.partido.findMany({
-    where: { edicionId: mi.edicionId, ...(categoriaId ? { categoriaId } : {}) },
+    where: {
+      edicionId: mi.edicionId,
+      esVigente: true,
+      estadoLlave: "OFICIAL",
+      ...(categoriaId ? { categoriaId } : {}),
+    },
     orderBy: [{ jornada: "asc" }, { fecha: "asc" }, { hora: "asc" }, { id: "asc" }],
     select: partidoSelect,
   });
-  return partidos.map((p) => ({ ...p, nombreLocal: nombreEquipo(p.local), nombreVisitante: nombreEquipo(p.visitante) }));
+  return partidos.map((p) => ({
+    ...p,
+    nombreLocal: p.local ? nombreEquipo(p.local) : "Por definir",
+    nombreVisitante: p.visitante ? nombreEquipo(p.visitante) : "Por definir",
+  }));
 }
 export type PartidoEquipo = Awaited<ReturnType<typeof getCalendarioDeMiEdicion>>[number];
 
