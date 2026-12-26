@@ -1,13 +1,21 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState, SkeletonCards, Titulo } from "@/components/admin/ui";
+import {
+  GruposLimpioCaracasView,
+  type CategoriaGruposLimpio,
+} from "@/components/fase2/torneo/GruposLimpioCaracasView";
 import { GruposView } from "@/components/fase2/torneo/GruposView";
-import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
+import { COOKIE_PARADA_ACTIVA, rutaArmarTorneo } from "@/lib/admin/rutas";
 import type { TableroFase2 } from "@/lib/fase2/tipos";
 import { soloLecturaParaMesa } from "@/lib/fase2/ui";
+import { nombreEquipo } from "@/lib/formato";
 import { requirePanel } from "@/server/auth/guardas";
+import { db } from "@/server/db";
 import { listarCategorias, listarEdiciones } from "@/server/queries/admin/panel";
 import { getTableroFase2, modoFase2 } from "@/server/queries/fase2";
+import { computeStandings } from "@/server/services/standings";
 
 export const metadata = { title: "Torneo · Grupos y cruces" };
 
@@ -54,6 +62,142 @@ async function GruposContenido({ searchParams }: { searchParams: SearchParamsPro
           descripcion="Crea primero una parada y habilita sus categorías para generar grupos."
         />
       </>
+    );
+  }
+
+  // Flujo limpio exclusivo para paradas formato Caracas (separado de Armar torneo).
+  if (edicion.formato === "CARACAS") {
+    const edMeta = await db.edicion.findUnique({
+      where: { id: edicion.id },
+      select: { estadoJornadas: true },
+    });
+
+    if (edMeta?.estadoJornadas !== "PUBLICADAS") {
+      return (
+        <>
+          <Titulo sub="Vista de los grupos armados y la tabla de posiciones por categoría.">
+            Torneo · Grupos
+          </Titulo>
+          <EmptyState
+            titulo="El torneo aún no está publicado"
+            descripcion={
+              sesion.rol === "ADMIN"
+                ? "Arma los grupos pares, los enfrentamientos y los horarios desde Armar torneo y publícalo para verlo aquí."
+                : "El administrador todavía está armando el torneo de esta parada."
+            }
+            accionPrincipal={
+              sesion.rol === "ADMIN" ? (
+                <Link
+                  href={rutaArmarTorneo(edicion.id)}
+                  className="inline-flex rounded-lg px-4 py-2 text-sm font-extrabold text-[var(--lep-navy)]"
+                  style={{ background: "var(--lep-lime)" }}
+                >
+                  Ir a Armar torneo
+                </Link>
+              ) : undefined
+            }
+          />
+        </>
+      );
+    }
+
+    const [equiposDb, tablerosRawCaracas] = await Promise.all([
+      db.equipo.findMany({
+        where: { edicionId: edicion.id, situacion: { in: ["APROBADO", "RETIRADO"] } },
+        select: {
+          id: true,
+          categoriaId: true,
+          grupo: true,
+          sufijo: true,
+          logoUrl: true,
+          situacion: true,
+          empresa: { select: { nombre: true, marca: true, logoUrl: true } },
+        },
+        orderBy: [{ grupo: "asc" }, { empresa: { nombre: "asc" } }],
+      }),
+      Promise.all(categorias.map((cat) => getTableroFase2(edicion.id, cat.id))),
+    ]);
+
+    const tablerosCaracas = new Map(
+      tablerosRawCaracas
+        .filter((t): t is TableroFase2 => t !== null)
+        .map((t) => [t.categoria.id, t]),
+    );
+
+    const categoriasLimpio: CategoriaGruposLimpio[] = [];
+    for (const cat of categorias) {
+      const eqsCat = equiposDb.filter((e) => e.categoriaId === cat.id);
+      if (eqsCat.length === 0) continue;
+
+      const tablero = tablerosCaracas.get(cat.id);
+      const partidosGrp = (tablero?.partidos ?? []).filter(
+        (p) => p.fase === "GRUPOS" && p.esVigente && p.estadoLlave === "OFICIAL",
+      );
+
+      const letras = [...new Set(eqsCat.map((e) => e.grupo || "A"))].sort();
+      const grupos = letras.map((letra) => {
+        const eqsGrupo = eqsCat.filter((e) => (e.grupo || "A") === letra);
+        const logoPorId = new Map(
+          eqsGrupo.map((e) => [e.id, e.logoUrl ?? e.empresa.logoUrl]),
+        );
+        const filasServidor = computeStandings(
+          eqsGrupo.map((e) => ({
+            id: e.id,
+            nombre: nombreEquipo(e),
+            retirado: e.situacion === "RETIRADO",
+          })),
+          partidosGrp
+            .filter((p) => (p.grupo ?? "A") === letra && p.local && p.visitante)
+            .map((p) => ({
+              serieId: p.serieId ?? undefined,
+              jornada: p.jornada,
+              localId: p.local!.id,
+              visitanteId: p.visitante!.id,
+              situacion: p.situacion,
+              ganadorId: p.ganadorId,
+              sets: p.sets.map((s) => ({
+                juegosLocal: s.local,
+                juegosVisitante: s.visitante,
+              })),
+            })),
+        );
+
+        return {
+          letra,
+          filas: filasServidor.map((f, idx) => ({
+            equipoId: f.equipoId,
+            nombre: f.equipo,
+            logoUrl: logoPorId.get(f.equipoId) ?? null,
+            posicion: idx + 1,
+            pj: f.jugados,
+            pg: f.ganados,
+            pp: f.perdidos,
+            sf: f.setsFavor,
+            sc: f.setsContra,
+            gf: f.juegosFavor,
+            gc: f.juegosContra,
+            puntos: f.puntos,
+            retirado: f.retirado,
+          })),
+        };
+      });
+
+      categoriasLimpio.push({
+        id: cat.id,
+        nombre: cat.nombre,
+        codigo: cat.codigo,
+        grupos,
+      });
+    }
+
+    return (
+      <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-58px)] flex-col sm:-mx-7 sm:-my-6">
+        <GruposLimpioCaracasView
+          edicionId={edicion.id}
+          edicionNombre={edicion.ciudad}
+          categorias={categoriasLimpio}
+        />
+      </div>
     );
   }
 
