@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useToast } from "@/components/admin/ToastProvider";
-import { useUnsavedChanges } from "@/components/admin/UnsavedChangesProvider";
 import { StatusBadge } from "@/components/admin/ui";
 import { rutaGrilla, rutaGrupos, rutaJornadas } from "@/lib/admin/rutas";
 import {
@@ -21,10 +20,12 @@ import {
 } from "@/lib/jornadas/armar-torneo-tipos";
 import { horariosDeFormato } from "@/lib/jornadas/formato-torneo";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
+import { publicarArmadoAction } from "@/server/actions/admin/armar-torneo";
 import {
-  guardarBorradorArmadoAction,
-  publicarArmadoAction,
-} from "@/server/actions/admin/armar-torneo";
+  guardarBorradorArmado,
+  leerBorradorArmado,
+  limpiarBorradorArmado,
+} from "./borrador-armado";
 
 type Paso = 1 | 2;
 
@@ -65,7 +66,6 @@ function construirOpcionesRegla(grupos: string[], equiposPorGrupo: Map<string, n
 export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
   const router = useRouter();
   const toast = useToast();
-  const { setHasUnsavedChanges } = useUnsavedChanges();
   const [ocupado, iniciar] = useTransition();
   const opcionesHorario = useMemo(
     () => horariosDeFormato(inicial.formato),
@@ -109,22 +109,79 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
   );
 
   const [confirmarPublicar, setConfirmarPublicar] = useState(false);
+  const [restauradoDe, setRestauradoDe] = useState<string | null>(null);
+  const [ultimoGuardadoLocal, setUltimoGuardadoLocal] = useState<string | null>(null);
+  const hidratadoRef = useRef(false);
 
-  const snapshotActual = useMemo(
-    () =>
-      JSON.stringify({
-        g: grupoPorEquipo,
-        p: partidos.map(({ uid: _uid, ...rest }) => rest),
-      }),
-    [grupoPorEquipo, partidos],
-  );
-  const [snapshotGuardado, setSnapshotGuardado] = useState(snapshotActual);
-  const sucio = snapshotActual !== snapshotGuardado;
+  const esPublicado = inicial.estadoJornadas === "PUBLICADAS";
 
+  // 1. Al montar en cliente, recuperar borrador local si existe (solo si aún no se publicó)
   useEffect(() => {
-    setHasUnsavedChanges(sucio);
-    return () => setHasUnsavedChanges(false);
-  }, [sucio, setHasUnsavedChanges]);
+    if (esPublicado || hidratadoRef.current) return;
+    hidratadoRef.current = true;
+    const local = leerBorradorArmado(inicial.edicionId);
+    if (local) {
+      setGrupoPorEquipo(local.grupoPorEquipo);
+      setGruposPorCat(local.gruposPorCat);
+      setPartidos(local.partidos);
+      setRestauradoDe(local.actualizadoEn);
+      setUltimoGuardadoLocal(local.actualizadoEn);
+    }
+  }, [esPublicado, inicial.edicionId]);
+
+  // 2. Autoguardado automático en el navegador ante cualquier cambio
+  useEffect(() => {
+    if (esPublicado || !hidratadoRef.current) return;
+    const timer = window.setTimeout(() => {
+      const ahora = new Date().toISOString();
+      const ok = guardarBorradorArmado(inicial.edicionId, {
+        grupoPorEquipo,
+        gruposPorCat,
+        partidos,
+        actualizadoEn: ahora,
+      });
+      if (ok) setUltimoGuardadoLocal(ahora);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [esPublicado, inicial.edicionId, grupoPorEquipo, gruposPorCat, partidos]);
+
+  function descartarBorradorLocal() {
+    limpiarBorradorArmado(inicial.edicionId);
+    const gMap: Record<number, string> = {};
+    for (const e of inicial.equipos) gMap[e.id] = normalizarGrupo(e.grupo);
+    const cMap: Record<number, string[]> = {};
+    for (const c of inicial.categorias) {
+      const usados = new Set(
+        inicial.equipos
+          .filter((e) => e.categoriaId === c.id)
+          .map((e) => normalizarGrupo(e.grupo)),
+      );
+      if (usados.size === 0) usados.add("A");
+      cMap[c.id] = [...usados].sort();
+    }
+    setGrupoPorEquipo(gMap);
+    setGruposPorCat(cMap);
+    setPartidos(
+      inicial.partidos.map((p) => ({
+        ...p,
+        uid: p.id ? `db-${p.id}` : nuevoUid(),
+      })),
+    );
+    setRestauradoDe(null);
+    setUltimoGuardadoLocal(null);
+    toast.ok("Borrador local descartado.");
+  }
+
+  function formatearHoraGuardado(iso: string): string {
+    try {
+      return new Intl.DateTimeFormat("es-VE", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(iso));
+    } catch {
+      return "";
+    }
+  }
 
   const equiposCat = useMemo(
     () => inicial.equipos.filter((e) => e.categoriaId === catActivaId),
@@ -397,25 +454,12 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
     };
   }
 
-  function guardarBorrador() {
-    iniciar(async () => {
-      const r = await guardarBorradorArmadoAction(inicial.edicionId, armarPayload());
-      if (r.ok) {
-        setSnapshotGuardado(snapshotActual);
-        toast.ok(r.mensaje ?? "Borrador guardado.");
-        router.refresh();
-      } else {
-        toast.error(r.mensaje ?? "No se pudo guardar el borrador.");
-      }
-    });
-  }
-
   function publicar() {
     iniciar(async () => {
       const r = await publicarArmadoAction(inicial.edicionId, armarPayload());
       setConfirmarPublicar(false);
       if (r.ok) {
-        setSnapshotGuardado(snapshotActual);
+        limpiarBorradorArmado(inicial.edicionId);
         toast.ok("Torneo publicado. Ya puedes consultarlo en Grupos y Jornadas.");
         router.refresh();
       } else {
@@ -471,6 +515,33 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
 
   return (
     <div className="space-y-5">
+      {restauradoDe && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold"
+          style={{
+            background: "#eef3fb",
+            borderColor: "#c7d5ec",
+            color: "var(--lep-navy)",
+          }}
+        >
+          <span>
+            Recuperamos tu progreso guardado automáticamente en este navegador
+            {formatearHoraGuardado(restauradoDe)
+              ? ` (${formatearHoraGuardado(restauradoDe)})`
+              : ""}
+            .
+          </span>
+          <button
+            type="button"
+            onClick={descartarBorradorLocal}
+            className="cursor-pointer font-extrabold underline underline-offset-2 hover:opacity-80"
+          >
+            Empezar de cero
+          </button>
+        </div>
+      )}
+
       {/* Stepper */}
       <div
         className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3"
@@ -525,8 +596,10 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         </div>
 
         <div className="flex items-center gap-2">
-          <StatusBadge tono={sucio ? "alerta" : "neutro"}>
-            {sucio ? "Cambios sin guardar" : "Borrador"}
+          <StatusBadge tono="neutro">
+            {ultimoGuardadoLocal
+              ? `Guardado automático · ${formatearHoraGuardado(ultimoGuardadoLocal)}`
+              : "Autoguardado local activo"}
           </StatusBadge>
         </div>
       </div>
@@ -944,15 +1017,6 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={ocupado}
-            onClick={guardarBorrador}
-            className="cursor-pointer rounded-lg border px-4 py-2 text-sm font-bold text-[var(--lep-navy)] hover:bg-[var(--lep-surface-muted)] disabled:opacity-50"
-            style={{ borderColor: "var(--lep-border-strong)" }}
-          >
-            Guardar borrador
-          </button>
           <button
             type="button"
             disabled={ocupado || !validacion.ok}
