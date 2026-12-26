@@ -1,12 +1,12 @@
 # Architecture: LEP · Liga Empresarial de Pádel de Venezuela
-> Última sincronización: 2026-12-21 | Agente: Antigravity | Modelo: Monolito modular (Tier 1) | Base: `f2-Preproduccion` (`598a18f`)
+> Última sincronización: 2026-12-26 | Agente: Antigravity | Modelo: Monolito modular (Tier 1) | Rama: `feat/f2-armar-torneo-caracas`
 
 ## 1. Visión General & Topología
 - **Estilo:** Monolito modular full-stack con Next.js App Router, Server Components, Server Actions y capa de servicios de dominio en TypeScript.
 - **Stack Core:**
   - Runtime & Lenguaje: Node.js 20+ / TypeScript 5
   - Framework UI/SSR: Next.js `16.5.1` (Turbopack, **Cache Components** + Partial Prefetching), React `19.3.1`, Tailwind CSS `4.3.3`
-  - Base de Datos & ORM: PostgreSQL 16 + Prisma `6.19.3` (6 migraciones; última: `20261220232330_f2_integracion_backend`)
+  - Base de Datos & ORM: PostgreSQL 16 + Prisma `6.19.3` (10 migraciones; última: `20261226142000_reglas_posicion_partido`)
   - Validación, Auth y Correo: Zod `4.6.7`, `jose` (JWT cookie), `bcryptjs`, Resend (`6.45.0`, fallback a consola en dev)
   - Testing: Vitest `5.1.2` (`28` suites / `244` tests) + verificación E2E en navegador real
 - **Métrica del grafo (`codebase-memory-mcp`):** `288` archivos indexados, `2,473` nodos, `9,013` aristas (excluye `docs/` por `.gitignore`).
@@ -16,17 +16,19 @@
 - **`src/app/`** (*entry* · `128` nodos):
   - `(publico)/`: sitio público (`/`, `/bases`, `/bolsa`, `/inscripcion`, `/patrocinio`, `/resultados`, `/[estado]`, `/[estado]/[sede]`).
   - `equipo/`: portal privado de equipos (`/equipo/login`, `/equipo`, `/equipo/tabla`, `/equipo/calendario`, `/equipo/nomina`).
-  - `admin/(panel)/`: panel operativo por parada y global (`W-02` shell, `W-03` resumen, `W-04` preinscripciones, `W-05` equipos, `W-06` bolsa, `W-11` historial, `W-12..W-17` circuito global) y núcleo deportivo **Torneo** (`fase2/page.tsx` redirect inteligente, `5A` `fase2/grupos`, `5B` `fase2/horarios`, `5C` `resultados`, `5D` `fase2/eliminatorias`).
+  - `admin/(panel)/`: panel operativo por parada y global (`W-02` shell, `W-03` resumen, `W-04` preinscripciones, `W-05` equipos, `W-06` bolsa, `W-11` historial, `W-12..W-17` circuito global), **`armar-torneo/`** (solo `ADMIN`, formato `CARACAS`), **`jornadas/`** (draw limpio Caracas / tablero Regiones) y núcleo deportivo **Torneo** (`fase2/page.tsx` redirect inteligente, `5A` `fase2/grupos`, `5B` `fase2/horarios`, `5C` `resultados`, `5D` `fase2/eliminatorias`).
   - `api/cron/caducar-bolsa/`: job HTTP protegido con `CRON_SECRET`.
 - **`src/components/`** (*core* · `454` nodos):
-  - `admin/`: shell unificado (`AdminShell`, `SelectorParada`, `Iconos`, `ToastProvider`, `UnsavedChangesProvider`, `ConfirmDialog`, `CredentialsModal`, `ui`) y módulos `preinscripciones/`, `equipos/`, `historial/`, `globales/`, `resumen/`.
-  - `fase2/torneo/`: núcleo deportivo (`TorneoTabs`, `SerieCard`, `StandingsTable`, `useArrastreSerie`, `MatchDrawer` unificado `5B`/`5D`, `QuickRegisterPlayerModal`, `ModalGenerarGrupos`, `ModalConfigurarHorarios`, `GruposView`, `GrillaView`, `ResultadosView`, `EliminatoriasView`, `adaptador.ts`, `utilidades.ts`).
+  - `admin/`: shell unificado (`AdminShell`, `SelectorParada`, `Iconos`, `ToastProvider`, `UnsavedChangesProvider`, `ConfirmDialog`, `CredentialsModal`, `ui`) y módulos `armar-torneo/` (`ArmarTorneoView`), `preinscripciones/`, `equipos/`, `historial/`, `globales/`, `resumen/`.
+  - `fase2/torneo/`: núcleo deportivo (`TorneoTabs`, `SerieCard`, `StandingsTable`, `useArrastreSerie`, `MatchDrawer` unificado `5B`/`5D`, `QuickRegisterPlayerModal`, `ModalConfigurarHorarios`, `GruposLimpioCaracasView`, `CanchasPorJornadaPanel`, `GruposView`, `GrillaView`, `ResultadosView`, `EliminatoriasView`, `adaptador.ts`, `utilidades.ts`).
+  - `jornadas/`: `JornadasDrawCaracasView` (vista limpia tipo draw para Caracas), `TableroJornadasView` (flujo Regiones).
   - `equipo/`, `formularios/`, `portada/`: UI pública, formularios tipados y portal del equipo.
 - **`src/server/`** (*core* · `427` nodos):
   - `auth/`: sesión JWT, cookies, verificación `activo` + `tokenVersion` (`requireRol`, `requirePanel`, `requireEquipo`).
   - `actions/`:
     - `admin/`: Server Actions reales (`base.ts` con `accion()` e `invalidar()`, `fase2.ts` fuente única de Torneo, `preinscripciones.ts`, `equipos.ts`, `configuracion.ts`, `sedes.ts`, `ediciones.ts`, etc.).
     - `bolsa.ts`, `inscripcion.ts`, `patrocinio.ts`, `avisos.ts`, `panel/`, `fase2/`.
+  - `adapters/armar-torneo/`: armado manual Caracas (`index.ts`, solo `ADMIN`, grupos pares, horarios sin cancha) y `resolver.ts` (resolución automática de `reglaLocal`/`reglaVisitante` al cerrar fases previas usando `computeStandings`).
   - `adapters/panel/`: adaptadores server-side para `W-03..W-11` (`resumen`, `preinscripciones`, `equipos`, `bolsa`, `historial`, `credenciales`, `parada`).
   - `queries/`: lecturas públicas y del equipo (`tablas`, `partidos`, `equipo`, `bolsa`, `ediciones`, `empresas`, `config`, `fase2`). Subcarpeta `admin/` aislada para consultas privadas.
   - `services/`: reglas de dominio puras y transaccionales (`grupos`, `cruces`, `bloques-horarios`, `eliminatorias`, `standings`, `marcador`, `eventos`, `auditoria`, `ediciones-fase`, `permisos`, `empresas`, `cupo`).
@@ -72,4 +74,5 @@ flowchart LR
 - **DEC-07 (2026-12-18):** `BloqueHorario` por sede/edición con planificación por serie completa y solapamiento tolerado (`CONFLICTO_PENDIENTE` → `EXCEPCION_CONFIRMADA` con motivo obligatorio). Drag & Drop nativo (`useArrastreSerie.ts`) sin librerías externas.
 - **DEC-08 (2026-12-18):** Matriz estricta de fases por rol: `PRE_TORNEO → EN_JUEGO` solo `ADMIN`; `EN_JUEGO → FINALIZADA` `ADMIN`/`MESA_TECNICA`; salir de `FINALIZADA` solo `ADMIN`.
 - **Migración consolidada (2026-12-20):** PR #12 consolidó Fase 2.1 en `20261220232330_f2_integracion_backend` (`Equipo.grupo`, `Partido.{grupo, ordenEnSerie, serieId, estadoConflicto}`, `Jugador.{estado, notaRechazo}`, `ConfiguracionWeb.minJugadoresParaAprobar`, `EventoPartido.categoriaId`, `PublicacionBolsa.edicionId`, `PartidoJugador`).
+- **DEC-09 (2026-12-26):** Flujo **Armar torneo (Caracas)** separado de las vistas limpias: `/admin/armar-torneo` (exclusivo `ADMIN`, exige grupos **pares**, arma jornadas con equipo fijo o regla por posición `POS:<grupo>:<pos>` / `GANADOR:<clave>` / `PERDEDOR:<clave>` **sin cancha**). Una vez publicado, `/admin/fase2/grupos` muestra solo grupos y tablas, `/admin/jornadas` muestra el draw limpio por categoría/jornada con estética LEP, mesa técnica asigna canchas por jornada en `/admin/fase2/horarios` (`CanchasPorJornadaPanel` + `asignarCanchaPartidoAction`), y `guardarMarcador` invoca `resolverReglasPorPosicion` para rellenar automáticamente rondas por posición (ej. J6 de grupo de 6, semis, 3.º/4.º y final). El formato `REGIONES` conserva su flujo previo intacto.
 - **Aprobación atómica (`W-04`):** `aprobarPreinscripcionConRevisionYCredenciales` crea empresa, equipos, jugadores (`APROBADO`/`RECHAZADO`) y usuarios `EQUIPO` en una sola `$transaction` (rollback total si falla cualquier paso).
