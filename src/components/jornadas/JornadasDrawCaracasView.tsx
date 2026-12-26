@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { StatusBadge } from "@/components/admin/ui";
+import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
 import { rutaGrilla, rutaGrupos } from "@/lib/admin/rutas";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 
@@ -49,12 +50,6 @@ const BLOQUES_HORA_ORDEN = [
   { key: "17:30", label: "Bloque 5:30 pm" },
 ] as const;
 
-function iniciales(nombre: string): string {
-  const p = nombre.trim().split(/\s+/).filter(Boolean);
-  if (p.length >= 2) return `${p[0]![0] ?? ""}${p[1]![0] ?? ""}`.toUpperCase();
-  return nombre.slice(0, 2).toUpperCase();
-}
-
 function formatearFechaCorta(iso: string | null): string | null {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
   const d = new Date(`${iso}T12:00:00Z`);
@@ -99,38 +94,18 @@ function LadoEquipo({
   if (!nombre) {
     const label = etiquetaReglaPosicion(regla, { multiplesGrupos });
     return (
-      <span className="truncate text-xs font-bold italic text-[var(--lep-text-muted)]">
+      <span className="inline-flex h-11 w-full max-w-[96px] items-center justify-center rounded-lg border border-dashed bg-[var(--lep-surface-muted)] px-1.5 text-center text-[10.5px] font-bold italic leading-tight text-[var(--lep-text-muted)]">
         {label}
       </span>
     );
   }
   return (
-    <div className="flex min-w-0 items-center gap-1.5">
-      {logo ? (
-        <img
-          src={logo}
-          alt={nombre}
-          className="h-5 w-5 shrink-0 rounded border bg-white object-contain p-0.5"
-          style={{ borderColor: "var(--lep-border)" }}
-        />
-      ) : (
-        <span
-          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[8.5px] font-black text-white"
-          style={{ background: "var(--lep-navy)" }}
-        >
-          {iniciales(nombre)}
-        </span>
-      )}
-      <span
-        className={`truncate text-xs ${
-          esGanador
-            ? "font-black text-emerald-700"
-            : "font-bold text-[var(--lep-navy)]"
-        }`}
-      >
-        {nombre}
-      </span>
-    </div>
+    <LogoEquipoEquilibrado
+      nombre={nombre}
+      logoUrl={logo}
+      tamano="lg"
+      destacado={esGanador}
+    />
   );
 }
 
@@ -425,7 +400,7 @@ export function JornadasDrawCaracasView({
                                 ) : null}
                               </div>
 
-                              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+                              <div className="grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-2 py-0.5">
                                 <LadoEquipo
                                   nombre={p.localNombre}
                                   logo={p.localLogo}
@@ -440,19 +415,17 @@ export function JornadasDrawCaracasView({
                                 <span className="text-[10px] font-black uppercase text-[var(--lep-text-muted)]">
                                   vs
                                 </span>
-                                <div className="flex justify-end">
-                                  <LadoEquipo
-                                    nombre={p.visitanteNombre}
-                                    logo={p.visitanteLogo}
-                                    regla={p.reglaVisitante}
-                                    multiplesGrupos={multiplesGrupos}
-                                    esGanador={
-                                      p.ganadorId != null &&
-                                      p.visitanteId != null &&
-                                      p.ganadorId === p.visitanteId
-                                    }
-                                  />
-                                </div>
+                                <LadoEquipo
+                                  nombre={p.visitanteNombre}
+                                  logo={p.visitanteLogo}
+                                  regla={p.reglaVisitante}
+                                  multiplesGrupos={multiplesGrupos}
+                                  esGanador={
+                                    p.ganadorId != null &&
+                                    p.visitanteId != null &&
+                                    p.ganadorId === p.visitanteId
+                                  }
+                                />
                               </div>
                             </li>
                           );

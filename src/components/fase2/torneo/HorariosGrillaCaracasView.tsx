@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { useToast } from "@/components/admin/ToastProvider";
 import { StatusBadge } from "@/components/admin/ui";
+import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
 import { rutaGrupos, rutaJornadas } from "@/lib/admin/rutas";
 import { claveBloqueHorario } from "@/lib/jornadas/auto-canchas";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
@@ -58,12 +59,6 @@ function horaClave(hora: string | null): string {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hora.trim());
   if (!m) return hora.trim();
   return `${String(Number(m[1])).padStart(2, "0")}:${m[2]}`;
-}
-
-function iniciales(nombre: string): string {
-  const p = nombre.trim().split(/\s+/).filter(Boolean);
-  if (p.length >= 2) return `${p[0]![0] ?? ""}${p[1]![0] ?? ""}`.toUpperCase();
-  return nombre.slice(0, 2).toUpperCase();
 }
 
 export function HorariosGrillaCaracasView({
@@ -288,61 +283,34 @@ export function HorariosGrillaCaracasView({
             )}
           </div>
 
-          <div className="space-y-1 text-xs">
-            <div className="flex items-center gap-1.5">
-              {p.localLogo ? (
-                <img
-                  src={p.localLogo}
-                  alt={localLabel}
-                  className="h-4 w-4 shrink-0 rounded object-contain"
-                />
-              ) : (
-                <span
-                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[7.5px] font-black text-white"
-                  style={{ background: p.localId ? "var(--lep-navy)" : "#94a3b8" }}
-                >
-                  {p.localId ? iniciales(localLabel) : "?"}
-                </span>
-              )}
-              <span
-                className={`truncate ${
-                  p.ganadorId != null && p.ganadorId === p.localId
-                    ? "font-black text-emerald-700"
-                    : p.localId
-                      ? "font-bold text-[var(--lep-navy)]"
-                      : "italic text-[var(--lep-text-muted)]"
-                }`}
-              >
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-1.5 py-1.5">
+            {p.localId ? (
+              <LogoEquipoEquilibrado
+                nombre={localLabel}
+                logoUrl={p.localLogo}
+                tamano="cancha"
+                destacado={p.ganadorId != null && p.ganadorId === p.localId}
+              />
+            ) : (
+              <span className="inline-flex h-12 w-full max-w-[96px] items-center justify-center rounded-lg border border-dashed bg-[var(--lep-surface-muted)] px-1 text-center text-[10px] font-bold italic leading-tight text-[var(--lep-text-muted)]">
                 {localLabel}
               </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {p.visitanteLogo ? (
-                <img
-                  src={p.visitanteLogo}
-                  alt={visLabel}
-                  className="h-4 w-4 shrink-0 rounded object-contain"
-                />
-              ) : (
-                <span
-                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[7.5px] font-black text-white"
-                  style={{ background: p.visitanteId ? "var(--lep-navy)" : "#94a3b8" }}
-                >
-                  {p.visitanteId ? iniciales(visLabel) : "?"}
-                </span>
-              )}
-              <span
-                className={`truncate ${
-                  p.ganadorId != null && p.ganadorId === p.visitanteId
-                    ? "font-black text-emerald-700"
-                    : p.visitanteId
-                      ? "font-bold text-[var(--lep-navy)]"
-                      : "italic text-[var(--lep-text-muted)]"
-                }`}
-              >
+            )}
+            <span className="text-[10px] font-black uppercase text-[var(--lep-text-muted)]">
+              vs
+            </span>
+            {p.visitanteId ? (
+              <LogoEquipoEquilibrado
+                nombre={visLabel}
+                logoUrl={p.visitanteLogo}
+                tamano="cancha"
+                destacado={p.ganadorId != null && p.ganadorId === p.visitanteId}
+              />
+            ) : (
+              <span className="inline-flex h-12 w-full max-w-[96px] items-center justify-center rounded-lg border border-dashed bg-[var(--lep-surface-muted)] px-1 text-center text-[10px] font-bold italic leading-tight text-[var(--lep-text-muted)]">
                 {visLabel}
               </span>
-            </div>
+            )}
           </div>
         </div>
 
