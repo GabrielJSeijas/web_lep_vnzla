@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  guardarBorradorArmado,
-  leerBorradorArmado,
-  limpiarBorradorArmado,
-  type BorradorArmadoLocal,
-} from "./borrador-armado";
+  guardarProgresoLocal,
+  leerProgresoLocal,
+  limpiarProgresoLocal,
+  type ProgresoLocalArmado,
+} from "./progreso-local";
 
 function crearMemoria(): Storage {
   const m = new Map<string, string>();
@@ -24,8 +24,8 @@ function crearMemoria(): Storage {
   };
 }
 
-describe("borrador-armado (localStorage)", () => {
-  const muestra: BorradorArmadoLocal = {
+describe("progreso-local (localStorage)", () => {
+  const muestra: ProgresoLocalArmado = {
     grupoPorEquipo: { 1: "A", 2: "B" },
     gruposPorCat: { 10: ["A", "B"] },
     partidos: [],
@@ -34,18 +34,18 @@ describe("borrador-armado (localStorage)", () => {
 
   it("guarda, lee por edicionId y limpia correctamente", () => {
     const storage = crearMemoria();
-    guardarBorradorArmado(9, muestra, storage);
+    guardarProgresoLocal(9, muestra, storage);
 
-    expect(leerBorradorArmado(9, storage)).toEqual(muestra);
-    expect(leerBorradorArmado(10, storage)).toBeNull();
+    expect(leerProgresoLocal(9, storage)).toEqual(muestra);
+    expect(leerProgresoLocal(10, storage)).toBeNull();
 
-    limpiarBorradorArmado(9, storage);
-    expect(leerBorradorArmado(9, storage)).toBeNull();
+    limpiarProgresoLocal(9, storage);
+    expect(leerProgresoLocal(9, storage)).toBeNull();
   });
 
   it("ignora contenido corrupto sin lanzar error", () => {
     const storage = crearMemoria();
-    storage.setItem("lep_borrador_armar_torneo:9", "{no-json");
-    expect(leerBorradorArmado(9, storage)).toBeNull();
+    storage.setItem("lep_progreso_armar_torneo:9", "{no-json");
+    expect(leerProgresoLocal(9, storage)).toBeNull();
   });
 });

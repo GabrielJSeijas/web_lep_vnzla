@@ -4,38 +4,13 @@ import type { GuardarArmadoInput } from "@/lib/jornadas/armar-torneo-tipos";
 import { asignarCanchasAutomatico, validarCambioCancha } from "@/lib/jornadas/auto-canchas";
 import type { Resultado } from "@/lib/resultado";
 import { TAGS } from "@/lib/tags";
-import {
-  guardarBorradorArmadoTorneo,
-  publicarArmadoTorneo,
-} from "../../adapters/armar-torneo";
+import { publicarArmadoTorneo } from "../../adapters/armar-torneo";
 import { db } from "../../db";
 import { registrar } from "../../services/auditoria";
 import { accion, invalidar } from "./base";
 
 const SOLO_ADMIN = ["ADMIN"] as const;
 const PANEL = ["ADMIN", "MESA_TECNICA"] as const;
-
-export async function guardarBorradorArmadoAction(
-  edicionId: number,
-  input: GuardarArmadoInput,
-): Promise<Resultado> {
-  return accion(SOLO_ADMIN, async (sesion) => {
-    try {
-      await guardarBorradorArmadoTorneo(edicionId, input, {
-        id: sesion.id,
-        usuario: sesion.usuario,
-        rol: sesion.rol,
-      });
-    } catch (e) {
-      return {
-        ok: false,
-        mensaje: e instanceof Error ? e.message : "No se pudo guardar el borrador.",
-      };
-    }
-    invalidar(TAGS.partidos, TAGS.tabla(edicionId), TAGS.edicion(edicionId));
-    return { ok: true, mensaje: "Borrador guardado." };
-  });
-}
 
 export async function publicarArmadoAction(
   edicionId: number,

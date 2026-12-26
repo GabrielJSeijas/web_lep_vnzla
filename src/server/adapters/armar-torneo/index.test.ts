@@ -37,10 +37,7 @@ vi.mock("../../services/auditoria", () => ({
   registrar: mocks.auditoriaCreate,
 }));
 
-import {
-  guardarBorradorArmadoTorneo,
-  publicarArmadoTorneo,
-} from "./index";
+import { publicarArmadoTorneo } from "./index";
 
 describe("armar-torneo adapter (Paso 2)", () => {
   const actorAdmin = { id: 1, usuario: "lep_admin", rol: "ADMIN" as const };
@@ -67,7 +64,7 @@ describe("armar-torneo adapter (Paso 2)", () => {
 
   it("rechaza a MESA_TECNICA aunque intente invocar el adaptador", async () => {
     await expect(
-      guardarBorradorArmadoTorneo(10, { grupos: [], partidos: [] }, actorMesa),
+      publicarArmadoTorneo(10, { grupos: [], partidos: [] }, actorMesa),
     ).rejects.toThrow(/ADMIN/i);
   });
 
@@ -81,7 +78,19 @@ describe("armar-torneo adapter (Paso 2)", () => {
     });
 
     await expect(
-      guardarBorradorArmadoTorneo(20, { grupos: [], partidos: [] }, actorAdmin),
+      publicarArmadoTorneo(
+        20,
+        {
+          grupos: [
+            { equipoId: 1, grupo: "A" },
+            { equipoId: 2, grupo: "A" },
+            { equipoId: 3, grupo: "A" },
+            { equipoId: 4, grupo: "A" },
+          ],
+          partidos: [],
+        },
+        actorAdmin,
+      ),
     ).resolves.toBeUndefined();
   });
 

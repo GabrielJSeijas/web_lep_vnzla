@@ -2,14 +2,14 @@ import type { PartidoArmado } from "@/lib/jornadas/armar-torneo-tipos";
 
 export type PartidoEditableLocal = PartidoArmado & { uid: string };
 
-export interface BorradorArmadoLocal {
+export interface ProgresoLocalArmado {
   grupoPorEquipo: Record<number, string>;
   gruposPorCat: Record<number, string[]>;
   partidos: PartidoEditableLocal[];
   actualizadoEn: string;
 }
 
-const PREFIJO = "lep_borrador_armar_torneo:";
+const PREFIJO = "lep_progreso_armar_torneo:";
 
 function storageSeguro(storage?: Storage): Storage | null {
   if (storage) return storage;
@@ -21,20 +21,20 @@ function storageSeguro(storage?: Storage): Storage | null {
   }
 }
 
-export function claveBorradorArmado(edicionId: number): string {
+export function claveProgresoLocal(edicionId: number): string {
   return `${PREFIJO}${edicionId}`;
 }
 
-export function leerBorradorArmado(
+export function leerProgresoLocal(
   edicionId: number,
   storage?: Storage,
-): BorradorArmadoLocal | null {
+): ProgresoLocalArmado | null {
   const s = storageSeguro(storage);
   if (!s) return null;
   try {
-    const raw = s.getItem(claveBorradorArmado(edicionId));
+    const raw = s.getItem(claveProgresoLocal(edicionId));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<BorradorArmadoLocal>;
+    const parsed = JSON.parse(raw) as Partial<ProgresoLocalArmado>;
     if (
       !parsed ||
       typeof parsed !== "object" ||
@@ -45,35 +45,35 @@ export function leerBorradorArmado(
     ) {
       return null;
     }
-    return parsed as BorradorArmadoLocal;
+    return parsed as ProgresoLocalArmado;
   } catch {
     return null;
   }
 }
 
-export function guardarBorradorArmado(
+export function guardarProgresoLocal(
   edicionId: number,
-  borrador: BorradorArmadoLocal,
+  progreso: ProgresoLocalArmado,
   storage?: Storage,
 ): boolean {
   const s = storageSeguro(storage);
   if (!s) return false;
   try {
-    s.setItem(claveBorradorArmado(edicionId), JSON.stringify(borrador));
+    s.setItem(claveProgresoLocal(edicionId), JSON.stringify(progreso));
     return true;
   } catch {
     return false;
   }
 }
 
-export function limpiarBorradorArmado(
+export function limpiarProgresoLocal(
   edicionId: number,
   storage?: Storage,
 ): void {
   const s = storageSeguro(storage);
   if (!s) return;
   try {
-    s.removeItem(claveBorradorArmado(edicionId));
+    s.removeItem(claveProgresoLocal(edicionId));
   } catch {
     /* sin localStorage */
   }

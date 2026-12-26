@@ -185,31 +185,27 @@ async function cargarContextoEdicion(edicionId: number, actor: ActorArmarTorneo)
   return { ed, equipos, categorias };
 }
 
-async function persistirArmado(
+export async function publicarArmadoTorneo(
   edicionId: number,
   input: GuardarArmadoInput,
   actor: ActorArmarTorneo,
-  publicar: boolean,
-) {
+): Promise<void> {
   const { equipos, categorias } = await cargarContextoEdicion(edicionId, actor);
 
-  if (publicar) {
-    const validacion = validarArmadoParaPublicar({
-      equipos: equipos.map((e) => ({
-        id: e.id,
-        categoriaId: e.categoriaId,
-        grupo: e.grupo,
-      })),
-      categorias,
-      input,
-    });
-    if (!validacion.ok) {
-      throw new Error(validacion.errores[0] ?? "Revisa los datos antes de publicar.");
-    }
+  const validacion = validarArmadoParaPublicar({
+    equipos: equipos.map((e) => ({
+      id: e.id,
+      categoriaId: e.categoriaId,
+      grupo: e.grupo,
+    })),
+    categorias,
+    input,
+  });
+  if (!validacion.ok) {
+    throw new Error(validacion.errores[0] ?? "Revisa los datos antes de publicar.");
   }
 
   const equiposValidos = new Set(equipos.map((e) => e.id));
-  const estadoLlave = publicar ? "OFICIAL" : "BORRADOR";
 
   await db.$transaction(async (tx) => {
     // 1. Actualizar grupos asignados manualmente
@@ -221,7 +217,7 @@ async function persistirArmado(
       });
     }
 
-    // 2. Reemplazar partidos vigentes en borrador por el armado actual (siempre sin cancha)
+    // 2. Limpiar cualquier partido no oficial previo antes de publicar los oficiales (siempre sin cancha)
     await tx.partido.deleteMany({
       where: { edicionId, esVigente: true, estadoLlave: "BORRADOR" },
     });
@@ -260,27 +256,25 @@ async function persistirArmado(
           reglaLocal,
           reglaVisitante,
           etiqueta: p.etiqueta?.trim() || (p.ronda === "SEMIFINAL" ? `Semifinal ${semiIdx}` : p.ronda === "TERCER_PUESTO" ? "3.º y 4.º puesto" : p.ronda === "FINAL" ? "Final" : null),
-          estadoLlave,
+          estadoLlave: "OFICIAL",
           esVigente: true,
         },
       });
     }
 
-    if (publicar) {
-      await tx.edicion.update({
-        where: { id: edicionId },
-        data: {
-          estadoJornadas: "PUBLICADAS",
-          jornadasPublicadasEn: new Date(),
-          jornadasPublicadasPor: actor.usuario,
-        },
-      });
-    }
+    await tx.edicion.update({
+      where: { id: edicionId },
+      data: {
+        estadoJornadas: "PUBLICADAS",
+        jornadasPublicadasEn: new Date(),
+        jornadasPublicadasPor: actor.usuario,
+      },
+    });
   });
 
   await registrar(
     { id: actor.id ?? 0, usuario: actor.usuario, rol: actor.rol },
-    publicar ? "ARMAR_TORNEO_PUBLICAR" : "ARMAR_TORNEO_BORRADOR",
+    "ARMAR_TORNEO_PUBLICAR",
     "Edicion",
     edicionId,
     {
@@ -289,20 +283,4 @@ async function persistirArmado(
       partidos: input.partidos.length,
     },
   );
-}
-
-export async function guardarBorradorArmadoTorneo(
-  edicionId: number,
-  input: GuardarArmadoInput,
-  actor: ActorArmarTorneo,
-): Promise<void> {
-  await persistirArmado(edicionId, input, actor, false);
-}
-
-export async function publicarArmadoTorneo(
-  edicionId: number,
-  input: GuardarArmadoInput,
-  actor: ActorArmarTorneo,
-): Promise<void> {
-  await persistirArmado(edicionId, input, actor, true);
 }

@@ -22,10 +22,10 @@ import { horariosDeFormato } from "@/lib/jornadas/formato-torneo";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 import { publicarArmadoAction } from "@/server/actions/admin/armar-torneo";
 import {
-  guardarBorradorArmado,
-  leerBorradorArmado,
-  limpiarBorradorArmado,
-} from "./borrador-armado";
+  guardarProgresoLocal,
+  leerProgresoLocal,
+  limpiarProgresoLocal,
+} from "./progreso-local";
 
 type Paso = 1 | 2;
 
@@ -100,7 +100,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
     return m;
   });
 
-  // Partidos editables (borrador)
+  // Partidos en edición local
   const [partidos, setPartidos] = useState<PartidoEditable[]>(() =>
     inicial.partidos.map((p) => ({
       ...p,
@@ -115,11 +115,11 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
 
   const esPublicado = inicial.estadoJornadas === "PUBLICADAS";
 
-  // 1. Al montar en cliente, recuperar borrador local si existe (solo si aún no se publicó)
+  // 1. Al montar en cliente, recuperar progreso local si existe (solo si aún no se publicó)
   useEffect(() => {
     if (esPublicado || hidratadoRef.current) return;
     hidratadoRef.current = true;
-    const local = leerBorradorArmado(inicial.edicionId);
+    const local = leerProgresoLocal(inicial.edicionId);
     if (local) {
       setGrupoPorEquipo(local.grupoPorEquipo);
       setGruposPorCat(local.gruposPorCat);
@@ -134,7 +134,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
     if (esPublicado || !hidratadoRef.current) return;
     const timer = window.setTimeout(() => {
       const ahora = new Date().toISOString();
-      const ok = guardarBorradorArmado(inicial.edicionId, {
+      const ok = guardarProgresoLocal(inicial.edicionId, {
         grupoPorEquipo,
         gruposPorCat,
         partidos,
@@ -145,8 +145,8 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
     return () => window.clearTimeout(timer);
   }, [esPublicado, inicial.edicionId, grupoPorEquipo, gruposPorCat, partidos]);
 
-  function descartarBorradorLocal() {
-    limpiarBorradorArmado(inicial.edicionId);
+  function descartarProgresoLocal() {
+    limpiarProgresoLocal(inicial.edicionId);
     const gMap: Record<number, string> = {};
     for (const e of inicial.equipos) gMap[e.id] = normalizarGrupo(e.grupo);
     const cMap: Record<number, string[]> = {};
@@ -169,7 +169,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
     );
     setRestauradoDe(null);
     setUltimoGuardadoLocal(null);
-    toast.ok("Borrador local descartado.");
+    toast.ok("Progreso local descartado.");
   }
 
   function formatearHoraGuardado(iso: string): string {
@@ -459,7 +459,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
       const r = await publicarArmadoAction(inicial.edicionId, armarPayload());
       setConfirmarPublicar(false);
       if (r.ok) {
-        limpiarBorradorArmado(inicial.edicionId);
+        limpiarProgresoLocal(inicial.edicionId);
         toast.ok("Torneo publicado. Ya puedes consultarlo en Grupos y Jornadas.");
         router.refresh();
       } else {
@@ -534,7 +534,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
           </span>
           <button
             type="button"
-            onClick={descartarBorradorLocal}
+            onClick={descartarProgresoLocal}
             className="cursor-pointer font-extrabold underline underline-offset-2 hover:opacity-80"
           >
             Empezar de cero
