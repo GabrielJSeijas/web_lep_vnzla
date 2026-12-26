@@ -142,17 +142,31 @@ export function PanelEquipos({
           ) : (
             <div className="flex flex-col gap-4 pb-8">
               <button type="button" onClick={() => setVer(false)} className={`${BOTON_CONTORNO} self-start lg:hidden`}>← Volver a la lista</button>
-              <header className="rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface)] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <LogoEquipoEquilibrado nombre={actual.nombre} logoUrl={actual.logoUrl} tamano="md" />
-                    <div>
-                      <h2 className="text-xl font-extrabold text-[var(--lep-navy)]">{actual.nombre}</h2>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5"><CategoryChip>{actual.categoria}</CategoryChip><StatusBadge tono={actual.situacion === "APROBADO" ? "activo" : "neutro"}>{textoSituacion[actual.situacion]}</StatusBadge></div>
-                    </div>
+              <header className="flex items-stretch gap-3">
+                <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface)] p-4">
+                  <h2 className="truncate text-xl font-extrabold text-[var(--lep-navy)]">{actual.nombre}</h2>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <CategoryChip>{actual.categoria}</CategoryChip>
+                    <StatusBadge tono={actual.situacion === "APROBADO" ? "activo" : "neutro"}>{textoSituacion[actual.situacion]}</StatusBadge>
                   </div>
+                  {soloLectura && <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--lep-navy)]"><IconoCandado size={16} /> Parada finalizada: solo lectura.</p>}
                 </div>
-                {soloLectura && <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--lep-navy)]"><IconoCandado size={16} /> Parada finalizada: solo lectura.</p>}
+                <div
+                  title={actual.nombre}
+                  className="flex w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--lep-border)] bg-white p-3 sm:w-40"
+                >
+                  {actual.logoUrl ? (
+                    <img
+                      src={actual.logoUrl}
+                      alt={actual.nombre}
+                      className="h-16 w-full object-contain"
+                    />
+                  ) : (
+                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--lep-navy)] text-sm font-black text-white">
+                      {actual.nombre.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                </div>
               </header>
 
               <Seccion titulo="Datos del equipo" accion={!soloLectura && !editando ? <button type="button" className={BOTON_CONTORNO} onClick={() => setEditando(true)}>Editar datos</button> : undefined}>

@@ -430,12 +430,18 @@ export function AdminShell({
   }
 
   const vistaLabel = vistaActualDesdeRuta(pathname);
+  const etiquetaEdicion = (p: ParadaResumen) => {
+    if (!p.numero) return p.ciudad;
+    const suf =
+      p.numero === 1 ? "1era" : p.numero === 2 ? "2da" : p.numero === 3 ? "3era" : `${p.numero}ta`;
+    return `${p.ciudad} ${suf} edición`;
+  };
   const breadcrumbRaiz = enGlobal
     ? "Circuito Global"
     : historialTodas
       ? "Todas las paradas"
       : paradaActiva
-        ? paradaActiva.ciudad
+        ? etiquetaEdicion(paradaActiva)
         : "Panel";
   const rolTexto = rol === "ADMIN" ? "Admin" : "Mesa";
   const rolSub = rol === "ADMIN" ? "Administrador" : "Mesa Técnica";
