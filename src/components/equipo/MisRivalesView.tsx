@@ -59,8 +59,11 @@ export function MisRivalesView({
     <div className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-black text-[#0f2147]">Mis Rivales</h1>
-          <p className="mt-0.5 text-sm text-[#64748b]">
+          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#a8cc12]">
+            Fase de grupos
+          </p>
+          <h1 className="text-2xl font-black text-[#16296e]">Mis Rivales</h1>
+          <p className="mt-0.5 text-sm text-[#3d4c75]">
             {mi.categoria.nombre}
             {mi.multiplesGruposEnCategoria ? ` · Grupo ${mi.grupo}` : ""} ·{" "}
             {rivales.length} rival{rivales.length === 1 ? "" : "es"}
@@ -146,8 +149,9 @@ export function MisRivalesView({
                     abrirRival(r);
                   }
                 }}
-                className="flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-4 shadow-sm transition hover:border-[#0f2147]/40 hover:shadow-md"
-                style={{ borderColor: "var(--lep-border, #e2e8f0)" }}
+                className={`flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200 border-t-4 bg-white p-4 shadow-sm transition hover:shadow-md ${
+                  c?.resultado === "PENDIENTE" ? "border-t-[#c3e72e]" : "border-t-[#16296e]"
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -174,10 +178,7 @@ export function MisRivalesView({
                       )}
                     </div>
                   </div>
-                  <span
-                    className="shrink-0 rounded-lg px-2 py-1 text-xs font-black tabular-nums"
-                    style={{ background: "#eef3fb", color: "#0f2147" }}
-                  >
+                  <span className="shrink-0 rounded-lg bg-[#16296e] px-2.5 py-1 text-xs font-black tabular-nums text-white">
                     #{r.posicion}
                   </span>
                 </div>

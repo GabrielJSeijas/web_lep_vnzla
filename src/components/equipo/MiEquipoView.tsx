@@ -149,15 +149,15 @@ export function MiEquipoView({
         <div className="flex flex-wrap items-center gap-2">
           {miFila && (
             <div
-              className="rounded-xl px-3.5 py-2 text-center"
-              style={{ background: "#eef3fb" }}
+              className="rounded-xl px-4 py-2 text-center"
+              style={{ background: "#16296e" }}
             >
-              <p className="text-[10px] font-bold uppercase tracking-wide text-[#475569]">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#c3e72e]">
                 Posición
               </p>
-              <p className="text-lg font-black leading-tight text-[#0f2147]">
+              <p className="text-xl font-black leading-tight text-white tabular-nums">
                 {miFila.posicion}.º{" "}
-                <span className="text-xs font-bold text-[#64748b]">
+                <span className="text-xs font-bold text-white/70">
                   / {miGrupo?.grupo.filas.length ?? 0}
                 </span>
               </p>
@@ -165,8 +165,7 @@ export function MiEquipoView({
           )}
           <Link
             href="/equipo/rivales"
-            className="inline-flex min-h-10 items-center rounded-xl border bg-white px-3.5 text-xs font-black text-[#0f2147] transition hover:bg-[#f8fafc]"
-            style={{ borderColor: "var(--lep-border-strong, #cbd5e1)" }}
+            className="inline-flex min-h-10 items-center rounded-xl border border-[#1e45ae]/30 bg-[#eef3fb] px-3.5 text-xs font-black text-[#16296e] transition hover:bg-[#e1eaf9]"
           >
             Ver mis rivales →
           </Link>
@@ -215,7 +214,7 @@ export function MiEquipoView({
         <>
           {/* Próximo encuentro y Última serie jugada */}
           <section className="grid gap-4 md:grid-cols-2">
-            {/* Próximo encuentro */}
+            {/* Próximo encuentro (estilo héroe portada LEP) */}
             <article
               role={proximo ? "button" : undefined}
               tabIndex={proximo ? 0 : undefined}
@@ -226,23 +225,16 @@ export function MiEquipoView({
                   setSerieAbiertaId(proximo.partidoId);
                 }
               }}
-              className={`flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-sm transition sm:p-5 ${
-                proximo ? "cursor-pointer hover:border-[#0f2147]/40 hover:shadow-md" : ""
+              className={`flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#0f2147] via-[#16296e] to-[#1e45ae] p-4 text-white shadow-md transition sm:p-5 ${
+                proximo ? "cursor-pointer hover:brightness-105" : ""
               }`}
-              style={{ borderColor: "var(--lep-border, #e2e8f0)" }}
             >
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-[#0f2147]">
+                <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#c3e72e]">
                   Próximo encuentro
                 </span>
                 {proximo && (
-                  <span
-                    className="rounded-full px-2.5 py-0.5 text-[10.5px] font-black"
-                    style={{
-                      background: "var(--lep-lime, #c4f200)",
-                      color: "var(--lep-navy, #0f2147)",
-                    }}
-                  >
+                  <span className="rounded-full bg-[#c3e72e] px-2.5 py-0.5 text-[10.5px] font-black text-[#0f2147]">
                     Jornada {proximo.jornada}
                   </span>
                 )}
@@ -263,7 +255,7 @@ export function MiEquipoView({
                           }}
                           disabled={rival.id == null}
                           className={`rounded-lg transition ${
-                            rival.id != null ? "cursor-pointer hover:opacity-85" : "cursor-default"
+                            rival.id != null ? "cursor-pointer hover:opacity-90" : "cursor-default"
                           }`}
                           aria-label={
                             rival.id != null
@@ -275,33 +267,32 @@ export function MiEquipoView({
                             nombre={rival.nombre}
                             logoUrl={rival.logo}
                             tamano="lg"
-                            sinBorde
                           />
                         </button>
                         <div className="min-w-0">
-                          <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#64748b]">
+                          <p className="text-[10.5px] font-bold uppercase tracking-widest text-white/70">
                             vs
                           </p>
-                          <p className="truncate text-base font-black text-[#0f2147]">
+                          <p className="truncate text-base font-black text-white">
                             {rival.nombre}
                           </p>
                           {proximo.fase === "ELIMINATORIA" && proximo.etiqueta && (
-                            <p className="text-[11px] font-bold text-[#0f2147]">
+                            <p className="text-[11px] font-bold text-[#c3e72e]">
                               {proximo.etiqueta}
                             </p>
                           )}
                         </div>
                       </div>
 
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs" style={{ borderTopColor: "var(--lep-border, #e2e8f0)" }}>
-                        <span className="font-bold text-[#0f2147]">
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-xs">
+                        <span className="font-bold text-white">
                           {formatearHora12(proximo.hora)}
-                          <span className="font-medium text-[#64748b]">
+                          <span className="font-medium text-white/75">
                             {" "}
                             · {proximo.cancha ? `Cancha ${proximo.cancha}` : "Cancha por confirmar"}
                           </span>
                         </span>
-                        <span className="font-black text-[#0f2147] underline underline-offset-2">
+                        <span className="rounded-lg bg-[#c3e72e] px-2.5 py-1 text-[11px] font-black text-[#0f2147]">
                           Ver serie
                         </span>
                       </div>
@@ -309,7 +300,7 @@ export function MiEquipoView({
                   );
                 })()
               ) : (
-                <p className="py-4 text-sm text-[#64748b]">
+                <p className="py-4 text-sm text-white/80">
                   No tienes partidos pendientes por jugar.
                 </p>
               )}
@@ -447,15 +438,10 @@ export function MiEquipoView({
               className="overflow-hidden rounded-2xl border bg-white shadow-sm"
               style={{ borderColor: "var(--lep-border, #e2e8f0)" }}
             >
-              <div
-                className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3.5 sm:px-5"
-                style={{
-                  background: "var(--lep-surface-muted, #f8fafc)",
-                  borderBottomColor: "var(--lep-border, #e2e8f0)",
-                }}
-              >
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#16296e] px-4 py-3 sm:px-5">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-black uppercase tracking-wide text-[#0f2147]">
+                  <span className="h-3.5 w-1 rounded-full bg-[#c3e72e]" aria-hidden />
+                  <h2 className="text-sm font-black uppercase tracking-wide text-white">
                     {mi.multiplesGruposEnCategoria
                       ? `Tabla · Grupo ${miGrupo.grupo.letra}`
                       : `Tabla · ${mi.categoria.nombre}`}
@@ -463,7 +449,7 @@ export function MiEquipoView({
                 </div>
                 <Link
                   href={`/equipo/torneo?vista=grupos&cat=${mi.categoriaId}`}
-                  className="text-xs font-black text-[#0f2147] underline underline-offset-2"
+                  className="text-xs font-black text-[#c3e72e] underline underline-offset-2 hover:text-white"
                 >
                   Ver todos los grupos →
                 </Link>
@@ -578,13 +564,9 @@ export function MiEquipoView({
         <button
           type="button"
           onClick={() => setNominaAbiertaMovil((v) => !v)}
-          className="flex w-full cursor-pointer items-center justify-between gap-2 border-b px-4 py-3.5 text-left sm:cursor-default sm:px-5"
-          style={{
-            background: "var(--lep-surface-muted, #f8fafc)",
-            borderBottomColor: "var(--lep-border, #e2e8f0)",
-          }}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 border-b border-slate-200 bg-[#e9eef7] px-4 py-3.5 text-left sm:cursor-default sm:px-5"
         >
-          <h2 className="text-sm font-black uppercase tracking-wide text-[#0f2147]">
+          <h2 className="text-sm font-black uppercase tracking-wide text-[#16296e]">
             Mi nómina{" "}
             <span className="ml-1 font-bold text-[#64748b]">
               ({nomina.length})
