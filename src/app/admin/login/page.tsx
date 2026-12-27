@@ -1,11 +1,24 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { PantallaLogin } from "@/components/auth/PantallaLogin";
 import { PH } from "@/lib/placeholders";
 import { iniciarSesion } from "@/server/actions/admin/acceso";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default async function Entrar({ searchParams }: PageProps<"/admin/login">) {
+export default function Entrar({ searchParams }: PageProps<"/admin/login">) {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-[#071026]" />}>
+      <EntrarContenido searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function EntrarContenido({
+  searchParams,
+}: {
+  searchParams: PageProps<"/admin/login">["searchParams"];
+}) {
   const { permiso } = await searchParams;
   return (
     <PantallaLogin
