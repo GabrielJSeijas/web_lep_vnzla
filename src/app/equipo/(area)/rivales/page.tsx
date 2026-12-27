@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MisRivalesView } from "@/components/equipo/MisRivalesView";
-import { armarRivalesDeMiGrupo } from "@/lib/equipo/contratos";
 import { requireEquipo } from "@/server/auth/guardas";
 import {
-  getDatosTorneoParaMiEquipo,
-  getMiEquipoVista,
-} from "@/server/queries/equipo-vista";
+  getDetallesSeriesDeMiEdicion,
+  getFixturePorEquipoDeMiEdicion,
+  getGruposDeMiEdicion,
+  getMiEquipo,
+  getRivalesDeMiGrupo,
+  getSeriesDeMiEdicion,
+} from "@/server/queries/equipo";
 
 export const metadata: Metadata = { title: "Mis Rivales" };
 
 export default async function PaginaMisRivales() {
   const sesion = await requireEquipo();
-  const mi = await getMiEquipoVista(sesion.id);
+  const mi = await getMiEquipo(sesion.id);
 
   if (!mi) {
     return (
@@ -30,15 +33,22 @@ export default async function PaginaMisRivales() {
     );
   }
 
-  const datos = await getDatosTorneoParaMiEquipo(mi);
-  const rivales = armarRivalesDeMiGrupo(mi, datos.grupos, datos.series);
+  const [grupos, series, detallesPorPartidoId, fixturePorEquipo] =
+    await Promise.all([
+      getGruposDeMiEdicion(mi),
+      getSeriesDeMiEdicion(mi),
+      getDetallesSeriesDeMiEdicion(mi),
+      getFixturePorEquipoDeMiEdicion(mi),
+    ]);
+
+  const rivales = getRivalesDeMiGrupo(mi, grupos, series);
 
   return (
     <MisRivalesView
       mi={mi}
       rivales={rivales}
-      detallesPorPartidoId={datos.detallesPorPartidoId}
-      fixturePorEquipo={datos.fixturePorEquipo}
+      detallesPorPartidoId={detallesPorPartidoId}
+      fixturePorEquipo={fixturePorEquipo}
     />
   );
 }

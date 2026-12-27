@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
-import { DetalleSerieEquipoModal } from "@/components/equipo/DetalleSerieEquipoModal";
+import { VerSerieModal } from "@/components/equipo/VerSerieModal";
 import {
   DrawerFixtureEquipo,
   type EquipoFixtureSeleccionado,
@@ -13,20 +13,22 @@ import {
   etiquetaEdicionCorta,
   formatearHora12,
   marcadorParaEquipo,
-  obtenerResumenProximoYUltimo,
-  type CategoriaConGruposEquipo,
   type JugadorNominaEquipo,
-  type MiEquipo,
-  type SerieDetalleEquipo,
-  type SerieResumenEquipo,
 } from "@/lib/equipo/contratos";
+import type {
+  CategoriaConGruposEquipo,
+  MiEquipo,
+  SerieDetalleEquipo,
+  SerieResumenEquipo,
+} from "@/server/queries/equipo";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 
 export interface MiEquipoViewProps {
   mi: MiEquipo;
   nomina: JugadorNominaEquipo[];
   grupos: CategoriaConGruposEquipo[];
-  series: SerieResumenEquipo[];
+  proximo: SerieResumenEquipo | null;
+  ultimo: SerieResumenEquipo | null;
   detallesPorPartidoId: Record<number, SerieDetalleEquipo>;
   fixturePorEquipo: Record<number, PartidoFixtureEquipo[]>;
 }
@@ -44,7 +46,8 @@ export function MiEquipoView({
   mi,
   nomina,
   grupos,
-  series,
+  proximo,
+  ultimo,
   detallesPorPartidoId,
   fixturePorEquipo,
 }: MiEquipoViewProps) {
@@ -54,11 +57,6 @@ export function MiEquipoView({
   const [nominaAbiertaMovil, setNominaAbiertaMovil] = useState(false);
 
   const publicado = mi.edicion.estadoJornadas === "PUBLICADAS";
-
-  const { proximo, ultimo } = useMemo(
-    () => obtenerResumenProximoYUltimo(series, mi.id),
-    [series, mi.id],
-  );
 
   const miGrupo = useMemo(() => {
     const cat = grupos.find((c) => c.id === mi.categoriaId);
@@ -635,7 +633,7 @@ export function MiEquipoView({
         </div>
       </section>
 
-      <DetalleSerieEquipoModal
+      <VerSerieModal
         serie={serieAbierta}
         onCerrar={() => setSerieAbiertaId(null)}
       />

@@ -3,16 +3,20 @@ import Link from "next/link";
 import { MiEquipoView } from "@/components/equipo/MiEquipoView";
 import { requireEquipo } from "@/server/auth/guardas";
 import {
-  getDatosTorneoParaMiEquipo,
-  getMiEquipoVista,
-  getMiNominaVista,
-} from "@/server/queries/equipo-vista";
+  getDetallesSeriesDeMiEdicion,
+  getFixturePorEquipoDeMiEdicion,
+  getGruposDeMiEdicion,
+  getMiEquipo,
+  getMiNomina,
+  getSeriesDeMiEdicion,
+  obtenerResumenProximoYUltimo,
+} from "@/server/queries/equipo";
 
 export const metadata: Metadata = { title: "Mi Equipo" };
 
 export default async function PaginaMiEquipo() {
   const sesion = await requireEquipo();
-  const mi = await getMiEquipoVista(sesion.id);
+  const mi = await getMiEquipo(sesion.id);
 
   if (!mi) {
     return (
@@ -33,19 +37,26 @@ export default async function PaginaMiEquipo() {
     );
   }
 
-  const [nomina, datos] = await Promise.all([
-    getMiNominaVista(mi.id),
-    getDatosTorneoParaMiEquipo(mi),
-  ]);
+  const [nomina, grupos, series, detallesPorPartidoId, fixturePorEquipo] =
+    await Promise.all([
+      getMiNomina(mi.id),
+      getGruposDeMiEdicion(mi),
+      getSeriesDeMiEdicion(mi),
+      getDetallesSeriesDeMiEdicion(mi),
+      getFixturePorEquipoDeMiEdicion(mi),
+    ]);
+
+  const { proximo, ultimo } = obtenerResumenProximoYUltimo(series, mi.id);
 
   return (
     <MiEquipoView
       mi={mi}
       nomina={nomina}
-      grupos={datos.grupos}
-      series={datos.series}
-      detallesPorPartidoId={datos.detallesPorPartidoId}
-      fixturePorEquipo={datos.fixturePorEquipo}
+      grupos={grupos}
+      proximo={proximo}
+      ultimo={ultimo}
+      detallesPorPartidoId={detallesPorPartidoId}
+      fixturePorEquipo={fixturePorEquipo}
     />
   );
 }

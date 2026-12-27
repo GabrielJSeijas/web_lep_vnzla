@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
-import { DetalleSerieEquipoModal } from "@/components/equipo/DetalleSerieEquipoModal";
+import { VerSerieModal } from "@/components/equipo/VerSerieModal";
 import {
   DrawerFixtureEquipo,
   type EquipoFixtureSeleccionado,
@@ -12,10 +12,12 @@ import {
 import {
   formatearHora12,
   ordenarRivales,
-  type MiEquipo,
-  type RivalResumenEquipo,
-  type SerieDetalleEquipo,
 } from "@/lib/equipo/contratos";
+import type {
+  MiEquipo,
+  RivalResumenEquipo,
+  SerieDetalleEquipo,
+} from "@/server/queries/equipo";
 
 export interface MisRivalesViewProps {
   mi: MiEquipo;
@@ -131,6 +133,7 @@ export function MisRivalesView({
         <section className="grid gap-4 sm:grid-cols-2">
           {lista.map((r) => {
             const c = r.cruceConmigo;
+            const tieneTb = c ? Boolean(detallesPorPartidoId[c.partidoId]?.tieneTiebreakDesempate) : false;
             return (
               <article
                 key={r.equipoId}
@@ -195,7 +198,7 @@ export function MisRivalesView({
                         style={{ background: "#eef3fb", color: "#0f2147" }}
                       >
                         Ganaste {c.marcador ?? ""}
-                        {c.tieneTiebreakDesempate ? " · ST" : ""} · Ver serie
+                        {tieneTb ? " · ST" : ""} · Ver serie
                       </button>
                     ) : c.resultado === "PERDIDO" ? (
                       <button
@@ -207,7 +210,7 @@ export function MisRivalesView({
                         className="cursor-pointer rounded-full bg-red-50 px-3 py-1 text-xs font-black tabular-nums text-[#c81e1e] transition hover:opacity-85"
                       >
                         Perdiste {c.marcador ?? ""}
-                        {c.tieneTiebreakDesempate ? " · ST" : ""} · Ver serie
+                        {tieneTb ? " · ST" : ""} · Ver serie
                       </button>
                     ) : (
                       <span className="text-xs font-bold text-[#0f2147]">
@@ -243,7 +246,7 @@ export function MisRivalesView({
         </Link>
       </p>
 
-      <DetalleSerieEquipoModal
+      <VerSerieModal
         serie={serieAbierta}
         onCerrar={() => setSerieAbiertaId(null)}
       />
