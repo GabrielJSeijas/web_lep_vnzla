@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
+import { Logo } from "@/components/Logo";
 import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
 import { cerrarSesionEquipo } from "@/server/actions/admin/acceso";
 
 export interface EquipoShellDatos {
   nombre: string;
   logoUrl: string | null;
-  /** Ej. "Caracas · Parada 3 · 2027" */
+  categoria?: string;
+  /** Ej. "Caracas · 3era edición · 2026" */
   parada: string;
 }
 
@@ -60,26 +62,39 @@ export function EquipoShell({
   return (
     <div className="min-h-dvh bg-[#f2f4f9] text-[#16296e]">
       <header className="bg-gradient-to-r from-[#0f2147] via-[#16296e] to-[#1e45ae] text-white shadow-md">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3.5 sm:px-6">
-          {mi ? (
-            <LogoEquipoEquilibrado nombre={mi.nombre} logoUrl={mi.logoUrl} tamano="md" />
-          ) : null}
-          <div className="min-w-0 flex-1">
-            <Link href="/equipo" className="block truncate text-base font-black leading-tight text-white">
-              {mi?.nombre ?? "Mi equipo"}
-            </Link>
-            <p className="truncate text-xs font-semibold text-white/75">
-              {mi?.parada ?? usuario}
-            </p>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Link href="/equipo" className="shrink-0" aria-label="Ir a Mi Equipo">
+            <Logo color="blanco" className="h-10 w-auto sm:h-11" />
+          </Link>
+
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="min-w-0 text-right">
+              <Link href="/equipo" className="block truncate text-sm font-black leading-tight text-white sm:text-base">
+                {mi?.nombre ?? "Mi equipo"}
+              </Link>
+              <p className="truncate text-[11px] font-semibold text-white/75 sm:text-xs">
+                {mi
+                  ? [mi.categoria, mi.parada].filter(Boolean).join(" · ")
+                  : usuario}
+              </p>
+            </div>
+            {mi ? (
+              <LogoEquipoEquilibrado
+                nombre={mi.nombre}
+                logoUrl={mi.logoUrl}
+                tamano="sm"
+                className="sm:h-11 sm:w-16"
+              />
+            ) : null}
+            <form action={cerrarSesionEquipo}>
+              <button
+                type="submit"
+                className="min-h-10 shrink-0 cursor-pointer rounded-lg border border-white/35 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20 sm:px-3.5 sm:text-sm"
+              >
+                Salir
+              </button>
+            </form>
           </div>
-          <form action={cerrarSesionEquipo}>
-            <button
-              type="submit"
-              className="min-h-10 shrink-0 cursor-pointer rounded-lg border border-white/35 bg-white/10 px-3.5 text-sm font-bold text-white transition hover:bg-white/20"
-            >
-              Salir
-            </button>
-          </form>
         </div>
 
         <nav aria-label="Secciones de mi equipo" className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
