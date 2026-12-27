@@ -17,9 +17,9 @@ export async function obtenerParadaDestacada() {
   const filas = await db.edicion.findMany({
     where: { temporada: TEMPORADA, situacion: { not: "FINALIZADA" } },
     select: {
-      id: true, ciudad: true, numero: true, fechaInicio: true, fechaFin: true, situacion: true,
+      id: true, ciudad: true, numero: true, fechaInicio: true, fechaFin: true, situacion: true, formato: true,
       estado: { select: { nombre: true, slug: true } },
-      sede: { select: { nombre: true } },
+      sede: { select: { nombre: true, slug: true } },
     },
   });
   return elegirParadaDestacada(filas);

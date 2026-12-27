@@ -11,7 +11,7 @@ const ed = (n: string) => `/logos/ediciones/${n}.webp`;
 const emp = (n: string) => `/logos/empresas/${n}.png`;
 
 const PRINCIPALES: Entrada[] = [
-  ["Aguafiel", "/logos/aguafiel.png"],
+  ["Agua Fiel", "/logos/aguafiel.png"],
   ["Krill Energy", ed("krill-energy")],
   ["Maxi Autos", ed("maxi-autos")],
   ["Ronava", ed("ronava")],

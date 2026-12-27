@@ -57,13 +57,13 @@ export function QueIncluye() {
           {logo ? (
             <Image
               src={LOGO_AGUAFIEL}
-              alt="Aguafiel"
+              alt="Agua Fiel"
               width={154}
               height={80}
               className="h-11 w-auto object-contain"
             />
           ) : (
-            <span className="text-sm font-black text-[#16296e]">Aguafiel</span>
+            <span className="text-sm font-black text-[#16296e]">Agua Fiel</span>
           )}
         </div>
 

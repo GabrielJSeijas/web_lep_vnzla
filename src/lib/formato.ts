@@ -26,18 +26,65 @@ export const CALENDARIO_FORMATO: Record<
   { nombre: string; dias: string; hora: string; horario: string }
 > = {
   INTERIOR: {
-    nombre: "Formato Regiones",
+    nombre: "Formato en las regiones",
     dias: "Cinco días, de martes a sábado",
     hora: "desde las 5:30 de la tarde",
-    horario: "Desde las 5:30 p. m.",
+    horario: "Dos bloques de dos horas desde las 5:30 p. m.",
   },
   CARACAS: {
     nombre: "Formato Caracas",
     dias: "Siete sábados seguidos",
     hora: "desde las 10:30 de la mañana",
-    horario: "Desde las 10:30 a. m.",
+    horario: "Tres bloques: 10:30 a. m. a 2:00 p. m., 2:00 a 5:30 p. m. y 5:30 a 9:00 p. m.",
   },
 };
+
+/** Un bloque de juego: horas «HH:MM» de 24 h. */
+export type BloqueHorario = { inicio: string; fin: string };
+
+const aMinutos = (h: string) => {
+  const [hh = "0", mm = "0"] = h.split(":");
+  return Number(hh) * 60 + Number(mm);
+};
+
+function hora12(h: string, conSufijo = true) {
+  const min = aMinutos(h);
+  const hh = Math.floor(min / 60);
+  const mm = String(min % 60).padStart(2, "0");
+  const sufijo = hh >= 12 ? "p. m." : "a. m.";
+  return `${hh % 12 || 12}:${mm}${conSufijo ? ` ${sufijo}` : ""}`;
+}
+
+const mismaMitad = (a: string, b: string) => aMinutos(a) >= 720 === aMinutos(b) >= 720;
+
+/**
+ * Línea de horario de una parada, armada con sus bloques.
+ * Caracas: «Tres bloques: 10:30 a. m. a 2:00 p. m., 2:00 a 5:30 p. m. y 5:30 a 9:00 p. m.»
+ * Regiones: «Dos bloques de dos horas desde las 5:30 p. m.»
+ */
+export function formatearBloques(formato: Formato, bloques: readonly BloqueHorario[]): string {
+  if (bloques.length === 0) return CALENDARIO_FORMATO[formato].horario;
+  const palabra = bloques.length === 1 ? "Un bloque" : `${mayuscula(enPalabras(bloques.length))} bloques`;
+  if (formato === "CARACAS") {
+    const tramos = bloques.map((b) =>
+      `${hora12(b.inicio, !mismaMitad(b.inicio, b.fin))} a ${hora12(b.fin)}`,
+    );
+    const lista = tramos.length > 1 ? `${tramos.slice(0, -1).join(", ")} y ${tramos.at(-1)}` : tramos[0];
+    return `${palabra}: ${lista}`;
+  }
+  const horas = (aMinutos(bloques[0]!.fin) - aMinutos(bloques[0]!.inicio)) / 60;
+  return `${palabra} de ${enPalabras(horas)} ${horas === 1 ? "hora" : "horas"} desde las ${hora12(bloques[0]!.inicio)}`;
+}
+
+/** «Caracas · 4.ª edición». Única fuente de esta etiqueta: mapa, página de Caracas y listas de formularios. */
+export function etiquetaParada(e: { ciudad: string; numero: number }) {
+  return `${e.ciudad} · ${e.numero}.ª edición`;
+}
+
+/** «18 partidos garantizados, 6 más si llegas a la final» */
+export function lineaPartidos(e: Pick<DatosFormato, "partidosGarantizados" | "partidosFinal">) {
+  return `${e.partidosGarantizados} partidos garantizados, ${e.partidosFinal} más si llegas a la final`;
+}
 
 // Las fechas son @db.Date: medianoche UTC. Se formatean en UTC.
 function partes(fecha: Date, mes: "long" | "short") {
@@ -90,15 +137,13 @@ export function enPalabras(n: number) {
 
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Caracas: «85 $ + IVA»; Regiones: «60 $, todo incluido». TODO(decisión: D-20) */
-export function precioPorJugador(e: Pick<DatosFormato, "formato" | "precioJugador">) {
-  return e.formato === "CARACAS"
-    ? `${e.precioJugador} $ + IVA por jugador`
-    : `${e.precioJugador} $ por jugador, todo incluido`;
+/** «Todo incluido: 85 $ por jugador». Costo todo incluido en todas las ediciones (diseñadora, 26-12). */
+export function precioPorJugador(e: Pick<DatosFormato, "precioJugador">) {
+  return `Todo incluido: ${e.precioJugador}\u00a0$ por jugador`;
 }
 
 export function textoPrecio(e: DatosFormato) {
-  return `${precioPorJugador(e)}, mínimo ${e.minimoEquipo} $ por equipo. ${lineaBCV}.`;
+  return `${precioPorJugador(e)}, mínimo ${e.minimoEquipo}\u00a0$ por equipo. ${lineaBCV}.`;
 }
 
 export function textoJuego(e: DatosFormato) {
@@ -140,12 +185,17 @@ export function nombreEquipo(e: {
 
 /** «Anzoátegui · La Marina Sport Club · 23 al 27 de febrero» */
 export function etiquetaEdicion(e: {
-  estado: { nombre: string };
+  estado: { nombre: string; slug?: string };
+  ciudad?: string;
+  numero?: number;
   sede?: { nombre: string } | null;
   fechaInicio: Date;
   fechaFin: Date;
 }) {
-  return [e.estado.nombre, e.sede?.nombre ?? "Sede por confirmar", rangoFechas(e.fechaInicio, e.fechaFin)].join(" · ");
+  // Caracas tiene dos ediciones en la temporada: la lista debe distinguirlas.
+  const lugar =
+    e.estado.slug === "caracas" && e.ciudad && e.numero ? etiquetaParada({ ciudad: e.ciudad, numero: e.numero }) : e.estado.nombre;
+  return [lugar, e.sede?.nombre ?? "Sede por confirmar", rangoFechas(e.fechaInicio, e.fechaFin)].join(" · ");
 }
 
 /** «https://www.instagram.com/club/» → «instagram.com/club» */

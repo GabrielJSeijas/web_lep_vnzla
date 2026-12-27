@@ -39,39 +39,9 @@ export function Intercambio() {
           <h2 className="t-seccion mt-3 leading-[1.08]! text-[#0f2147]">
             La selección LEP viaja a España
           </h2>
-          {/* TODO(copy): confirmar con Tony el texto y la fecha de la selección (D-13); la agenda se anuncia más adelante. */}
           <p className="t-texto mt-4 max-w-[560px] text-[#0f2147]/80">
-            Madrid y Mallorca. La selección, los costos y la agenda se anunciarán
-            más adelante.
+            Madrid y Mallorca. Se juega en 6.ª y Master 45. La selección, los costos y la agenda se anuncian el 1 de junio.
           </p>
-
-          <dl className="mt-7 flex flex-wrap gap-3">
-            <div className="rounded-xl border border-[#0f2147]/15 bg-white/45 px-4 py-2.5 backdrop-blur-sm">
-              <dt className="text-[10px] font-bold tracking-[0.18em] text-[#0f2147]/65 uppercase">
-                Destinos
-              </dt>
-              <dd className="mt-0.5 text-sm font-black text-[#0f2147]">
-                Madrid · Mallorca
-              </dd>
-            </div>
-            <div className="rounded-xl border border-[#0f2147]/15 bg-white/45 px-4 py-2.5 backdrop-blur-sm">
-              <dt className="text-[10px] font-bold tracking-[0.18em] text-[#0f2147]/65 uppercase">
-                Categorías
-              </dt>
-              <dd className="mt-0.5 text-sm font-black text-[#0f2147]">
-                6.ª · Master 45
-              </dd>
-            </div>
-            <div className="rounded-xl border border-[#0f2147]/15 bg-white/45 px-4 py-2.5 backdrop-blur-sm">
-              <dt className="text-[10px] font-bold tracking-[0.18em] text-[#0f2147]/65 uppercase">
-                Convocatoria
-              </dt>
-              <dd className="mt-0.5 flex items-center gap-2 text-sm font-black text-[#0f2147]">
-                <span className="h-2 w-2 rounded-full bg-[#16296e]" aria-hidden />
-                Próximamente
-              </dd>
-            </div>
-          </dl>
         </div>
 
         {/* Escenario visual del mapa de España (sin bloque) */}

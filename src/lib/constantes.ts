@@ -1,8 +1,11 @@
 // Datos que el cliente todavía tiene que confirmar, y listas editables.
 
 /** TODO cliente: titular definitivo de la portada. */
-/** TODO cliente: RIF de la liga. */
-export const RIF = "Pendiente";
+/**
+ * RIF de la liga. Mientras sea `null` el pie de página no muestra nada.
+ * TODO(dato): escribir aquí el número cuando el cliente lo entregue.
+ */
+export const RIF: string | null = null;
 
 /** TODO cliente: dirección exacta de La Marina (se guarda en Sede.direccion). */
 export const DIRECCION_PENDIENTE = "Dirección exacta por confirmar";
@@ -73,7 +76,7 @@ export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
   {
     estadoSlug: "caracas",
     ciudad: "Caracas",
-    titulo: "1.ª edición · Caracas (2025)",
+    titulo: "1.ª edición · 2025",
     fechas: "27 de septiembre al 15 de noviembre de 2025 (solo sábados)",
     lugar: "Las Mercedes Padel Club",
     podio: [
@@ -105,7 +108,7 @@ export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
   {
     estadoSlug: "caracas",
     ciudad: "Caracas",
-    titulo: "2.ª edición · Caracas (2026)",
+    titulo: "2.ª edición · 2026",
     fechas: "7 de marzo al 25 de abril de 2026 (solo sábados)",
     lugar: "Punto Padel",
     podio: [
@@ -138,7 +141,7 @@ export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
   {
     estadoSlug: "caracas",
     ciudad: "Caracas",
-    titulo: "3.ª edición · Caracas (2026)",
+    titulo: "3.ª edición · 2026",
     fechas: "26 de septiembre al 14 de noviembre de 2026 (solo sábados)",
     lugar: "Punto Padel",
     podio: [
@@ -182,6 +185,6 @@ export const INSTAGRAM_JUGADOR = true;
  */
 export const LOGO_VECTORIZADO = {
   obligatorio: false,
-  extensiones: [".svg", ".ai", ".eps", ".pdf"],
+  extensiones: [".ai", ".eps", ".svg", ".pdf"],
   maxMB: 10,
 } as const;

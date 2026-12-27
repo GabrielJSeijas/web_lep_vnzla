@@ -11,7 +11,7 @@ import { Boton } from "./Boton";
 import { Logo } from "./Logo";
 
 // Dos columnas como en el mockup: se reparten alternando.
-const enlaces = [...NAVEGACION, { href: "/#como-funciona", texto: "Cómo funciona" }, { href: "/equipo/login", texto: "Acceso equipos" }];
+const enlaces = [...NAVEGACION, { href: "/#como-funciona", texto: "Cómo funciona" }];
 const columnas = [0, 1].map((c) => enlaces.filter((_, i) => i % 2 === c));
 
 export function Pie() {
@@ -93,7 +93,7 @@ export function Pie() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/50 sm:flex-row">
           <p>Avalada por la Federación Venezolana de Pádel</p>
-          <p>RIF: {RIF}</p>
+          {RIF && <p>RIF: {RIF}</p>}
         </div>
       </div>
     </footer>

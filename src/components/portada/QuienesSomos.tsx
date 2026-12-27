@@ -2,7 +2,8 @@ import Image from "next/image";
 import { FOTOS_QUIENES_SOMOS } from "@/data/fotos";
 
 export function QuienesSomos() {
-  const foto = FOTOS_QUIENES_SOMOS[0]!;
+  const fotos = FOTOS_QUIENES_SOMOS;
+  const ALT = "Representantes de las empresas en la presentación de la temporada 2027";
   return (
     <section
       id="quienes-somos"
@@ -26,16 +27,20 @@ export function QuienesSomos() {
             aria-hidden
             className="pointer-events-none absolute -bottom-3 -left-3 h-full w-full rounded-2xl bg-[#c3e72e]"
           />
-          <div className="relative z-10 aspect-[4/3] overflow-hidden rounded-2xl shadow-[0_24px_60px_-18px_rgba(0,0,0,0.55)]">
-            <Image
-              src={foto}
-              alt="Representantes de las empresas en la presentación de la temporada 2027"
-              fill
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="object-cover"
-              loading="lazy"
-            />
-          </div>
+          {fotos.length > 1 ? (
+            /* Mosaico de fotos de jornada: la primera ocupa dos filas. */
+            <div className="relative z-10 grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-2 overflow-hidden rounded-2xl shadow-[0_24px_60px_-18px_rgba(0,0,0,0.55)]">
+              {fotos.slice(0, 3).map((f, i) => (
+                <div key={f} className={`relative overflow-hidden ${i === 0 ? "row-span-2" : ""}`}>
+                  <Image src={f} alt={ALT} fill sizes="(min-width: 1024px) 280px, 50vw" className="object-cover" loading="lazy" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="relative z-10 aspect-[4/3] overflow-hidden rounded-2xl shadow-[0_24px_60px_-18px_rgba(0,0,0,0.55)]">
+              <Image src={fotos[0]!} alt={ALT} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" loading="lazy" />
+            </div>
+          )}
         </div>
 
         <div>
