@@ -14,7 +14,7 @@ export function Preguntas() {
   return (
     <section
       id="preguntas"
-      className="relative isolate overflow-hidden bg-white py-20 md:py-24"
+      className="relative isolate overflow-hidden bg-white py-10 md:py-12"
     >
       <div
         aria-hidden
@@ -46,10 +46,10 @@ export function Preguntas() {
           </h2>
         </div>
 
-        <div className="mt-10 divide-y divide-[#0f2147]/10 border-y border-[#0f2147]/10">
+        <div className="mt-6 divide-y divide-[#0f2147]/10 border-y border-[#0f2147]/10">
           {PREGUNTAS.map(([pregunta, respuesta]) => (
             <details key={pregunta} className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-left [&::-webkit-details-marker]:hidden">
                 <span className="text-lg font-extrabold text-[#0f2147] transition group-hover:text-[#1e45ae]">
                   {pregunta}
                 </span>
