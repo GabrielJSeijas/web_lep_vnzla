@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsearBorrador, tieneDatosBorrador } from "./borrador-inscripcion";
+import { borradorVencido, CLAVE_BORRADOR_INSCRIPCION, esCampoExcluido, parsearBorrador, tieneDatosBorrador } from "./borrador-inscripcion";
 
 describe("borrador-inscripcion", () => {
   it("detecta cuando un borrador está vacío o tiene datos", () => {
@@ -28,5 +28,26 @@ describe("borrador-inscripcion", () => {
     expect(parsearBorrador(null)).toBeNull();
     expect(parsearBorrador("{no es json")).toBeNull();
     expect(parsearBorrador(JSON.stringify({ empresa: "sin campos" }))).toBeNull();
+  });
+
+  it("vence a los 7 días y un borrador sin fecha se descarta", () => {
+    const base = { campos: { empresa: "Acme" }, filas: [], siguiente: 0 };
+    const ahora = Date.parse("2027-01-10T12:00:00Z");
+    expect(borradorVencido({ ...base, guardadoEn: "2027-01-04T12:00:00Z" }, ahora)).toBe(false);
+    expect(borradorVencido({ ...base, guardadoEn: "2027-01-03T11:00:00Z" }, ahora)).toBe(true);
+    expect(borradorVencido({ ...base, guardadoEn: "" }, ahora)).toBe(true);
+  });
+
+  it("usa una clave nueva, distinta de la que pudo guardar cédulas", () => {
+    expect(CLAVE_BORRADOR_INSCRIPCION).not.toBe("lep:preinscripcion:borrador:v1");
+  });
+
+  it("no guarda cédula, fecha de nacimiento ni RIF", () => {
+    for (const n of ["jugador-0-cedula", "jugador-13-nacimiento", "facturacionRif", "logo", "sitio_web"]) {
+      expect(esCampoExcluido(n)).toBe(true);
+    }
+    for (const n of ["empresa", "jugador-0-nombre", "jugador-0-celular", "correo"]) {
+      expect(esCampoExcluido(n)).toBe(false);
+    }
   });
 });
