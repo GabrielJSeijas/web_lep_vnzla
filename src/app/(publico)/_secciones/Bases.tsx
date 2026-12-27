@@ -147,8 +147,8 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
               02 · Regla de cada partido
             </p>
             <p className="mt-3 text-sm leading-relaxed text-[#3d4c75]">
-              <strong className="text-[#16296e]">Caracas:</strong> 3 partidos por serie, cada partido a 2 sets + supertie a 10 pts si empatan en sets.{" "}
-              <strong className="text-[#16296e]">Regiones:</strong> 2 partidos por serie (2 sets + supertie) y, en empate 1–1, un supertie de desempate define al ganador de la serie.
+              <strong className="text-[#16296e]">Caracas:</strong> 3 partidos por serie, cada partido a 2 sets + supertie.{" "}
+              <strong className="text-[#16296e]">Regiones:</strong> 2 partidos por serie, cada partido a 2 sets + supertie y en caso de empate, un supertie define al ganador de la serie.
             </p>
           </div>
         </div>
