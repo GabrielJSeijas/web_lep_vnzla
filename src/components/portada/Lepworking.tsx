@@ -37,7 +37,7 @@ export function Lepworking() {
           />
           <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-[#0f2147] shadow-xl">
             <Image
-              src={FOTOS.lepworking ?? FOTOS.tarjetaPatrocina ?? ""}
+              src={FOTOS.lepworking ?? FOTOS.tarjetaInscribe ?? ""}
               alt="Lepworking"
               fill
               sizes="(min-width: 1024px) 480px, 100vw"
