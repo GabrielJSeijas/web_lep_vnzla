@@ -134,7 +134,7 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
         </div>
 
         {/* Categorías y detalle de juego */}
-        <div className="mt-14 grid gap-10 border-t border-[#16296e]/12 pt-10 md:grid-cols-2 md:items-center">
+        <div className="mt-14 grid gap-10 border-t border-[#16296e]/12 pt-10 md:grid-cols-2">
           <div>
             <p className="text-xs font-black tracking-[0.18em] text-[#16296e] uppercase">
               01 · Categorías oficiales
@@ -155,11 +155,11 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
               ))}
             </ul>
           </div>
-          <div>
+          <div className="flex flex-col">
             <p className="text-xs font-black tracking-[0.18em] text-[#16296e] uppercase">
               02 · Regla de cada partido
             </p>
-            <div className="mt-3 space-y-3 text-sm leading-relaxed text-[#3d4c75]">
+            <div className="my-auto space-y-3 py-3 text-sm leading-relaxed text-[#3d4c75]">
               <p>
                 <strong className="text-[#16296e]">Caracas:</strong> 3 partidos por serie, cada partido a 2 sets + supertie.
               </p>
