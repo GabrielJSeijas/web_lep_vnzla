@@ -60,5 +60,5 @@ export async function edicionesPrevias(): Promise<EdicionPrevia[]> {
         ganador: resumenCampeones(e.podio) || null,
         podio: e.podio,
       }));
-  return [...cargadas, ...conocidas];
+  return [...conocidas, ...[...cargadas].reverse()];
 }
