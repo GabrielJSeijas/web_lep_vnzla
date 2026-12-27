@@ -1,39 +1,35 @@
-import { ETIQUETA_PUESTO } from "@/lib/fase3/contratos";
 import { edicionesPrevias } from "@/server/adapters/publico/ediciones-previas";
+import { EdicionesPreviasCarrusel } from "./EdicionesPreviasCarrusel";
 
 /** «Ediciones previas»: separada de «Temporada 2027». Con `estado` muestra solo las de ese estado. */
 export async function EdicionesPrevias({ estado }: { estado?: string }) {
   const lista = (await edicionesPrevias()).filter((e) => !estado || e.estadoSlug === estado);
   if (lista.length === 0) return null;
   return (
-    <section id="ediciones-previas" className="sobre-claro bg-gris py-16">
+    <section
+      id="ediciones-previas"
+      className="relative isolate overflow-hidden bg-gradient-to-br from-[#95b50d] via-[#b4d61d] to-[#c3e72e] py-20 text-[#0f2147] md:py-24"
+    >
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div
+          className="absolute inset-y-0 -right-24 w-[42%] bg-white/[0.14]"
+          style={{ transform: "skewX(-18deg)" }}
+        />
+        <div className="absolute -bottom-36 -left-32 h-[380px] w-[380px] rounded-full border-[40px] border-[#0f2147]/[0.06]" />
+      </div>
+
       <div className="contenedor">
-        <h2 className="t-antetitulo text-center text-lima-oscuro">Ediciones previas</h2>
-        <ul className="mx-auto mt-6 grid max-w-3xl gap-4 md:grid-cols-2">
-          {lista.map((e) => (
-            <li key={e.clave} className="rounded-xl bg-blanco p-6 text-center shadow-[0_8px_30px_rgb(22_41_110/0.1)]">
-              <p className="text-lg font-extrabold text-marino">{e.titulo}</p>
-              <p className="mt-1 text-sm text-texto">{e.fechas ?? "Jugada"}</p>
-              {e.lugar && <p className="mt-0.5 text-xs font-semibold text-texto/80">{e.lugar}</p>}
-              {e.podio.length > 0 ? (
-                <div className="mt-3 space-y-3 text-left" aria-label={`Cuadro de honor de ${e.titulo}`}>
-                  {e.podio.map((c) => (
-                    <div key={c.categoria}>
-                      <p className="text-xs font-extrabold uppercase tracking-wide text-lima-oscuro">{c.categoria}</p>
-                      <ol className="mt-1 space-y-0.5 text-sm text-texto">
-                        {c.puestos.map((p) => (
-                          <li key={p.puesto}><span className="font-bold text-marino">{ETIQUETA_PUESTO[p.puesto]}:</span> {p.equipo}</li>
-                        ))}
-                      </ol>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                e.ganador && <p className="mt-2 text-sm font-bold text-marino">Ganador: {e.ganador}</p>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="text-center">
+          <p className="text-[11px] font-black tracking-[0.26em] text-[#0f2147]/70 uppercase">
+            Archivo oficial
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-black tracking-tight text-[#0f2147] uppercase md:text-4xl">
+            Ediciones previas
+          </h2>
+          <div aria-hidden className="mx-auto mt-4 h-[3px] w-14 rounded-full bg-[#0f2147]" />
+        </div>
+
+        <EdicionesPreviasCarrusel lista={lista} />
       </div>
     </section>
   );
