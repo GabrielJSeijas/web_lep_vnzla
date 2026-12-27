@@ -39,8 +39,10 @@ function SubPestana({ href, activa, texto }: { href: string; activa: boolean; te
     <Link
       href={href}
       aria-current={activa ? "page" : undefined}
-      className={`flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-black sm:flex-none sm:px-6 ${
-        activa ? "bg-[#0f2147] text-white" : "bg-white text-[#0f2147] ring-1 ring-slate-300 hover:bg-slate-50"
+      className={`flex min-h-11 flex-1 items-center justify-center rounded-lg border px-3 text-sm font-black sm:flex-none sm:px-6 ${
+        activa
+          ? "border-transparent bg-[#0f2147] text-white"
+          : "border-slate-300 bg-white text-[#0f2147] hover:bg-slate-50"
       }`}
     >
       {texto}
@@ -167,16 +169,16 @@ export function TorneoEquipoView(props: TorneoEquipoProps) {
         </section>
       ) : (
         <section className="space-y-4">
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
+          <div className="flex gap-2 overflow-x-auto pb-1">
             {grupos.map((c) => (
               <Link
                 key={c.id}
                 href={`/equipo/torneo?vista=grupos&cat=${c.id}`}
                 aria-current={grupoActivo?.id === c.id ? "page" : undefined}
-                className={`flex min-h-11 shrink-0 items-center rounded-lg px-4 text-sm font-black ${
+                className={`flex min-h-11 shrink-0 items-center rounded-lg border px-4 text-sm font-black ${
                   grupoActivo?.id === c.id
-                    ? "bg-[#c4f200] text-[#0f2147]"
-                    : "bg-white text-[#0f2147] ring-1 ring-slate-300 hover:bg-slate-50"
+                    ? "border-transparent bg-[#c4f200] text-[#0f2147]"
+                    : "border-slate-300 bg-white text-[#0f2147] hover:bg-slate-50"
                 }`}
               >
                 {c.nombre}
