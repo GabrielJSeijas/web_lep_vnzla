@@ -40,7 +40,7 @@ export function Heroe() {
           <h1 className="mt-1.5 max-w-[590px] text-[18px] leading-snug font-bold tracking-[4px] uppercase sm:text-[22px] sm:tracking-[5px] lg:text-[24px]">
             Elige dónde juega tu empresa
           </h1>
-          <div className="w-full max-w-[560px] lg:max-w-[min(580px,calc((100svh-240px)*1.3))]">
+          <div className="w-full max-w-[630px] xl:max-w-[670px]">
             <Suspense fallback={<div className="aspect-[6/5]" />}>
               <Mapa />
             </Suspense>
