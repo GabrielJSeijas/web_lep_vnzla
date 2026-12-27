@@ -2,16 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import Image from "next/image";
 
-const SERVICIOS = [
-  "Sede",
-  "Canchas",
-  "Programación",
-  "Pelotas",
-  "Mesa técnica",
-  "Árbitro",
-  "Resultados",
-  "Medallas y premios",
-] as const;
+const FILA_SUPERIOR = ["Sede", "Canchas", "Programación", "Pelotas"] as const;
+const FILA_INFERIOR = ["Mesa técnica", "Árbitro", "Resultados", "Medallas y premios"] as const;
 
 const LOGO_AGUAFIEL = "/logos/aguafiel.png";
 const hayLogoAguafiel = () => existsSync(join(process.cwd(), "public", LOGO_AGUAFIEL));
@@ -41,8 +33,9 @@ export function QueIncluye() {
           </h2>
         </div>
 
+        {/* Fila 1 */}
         <ul className="mt-10 grid grid-cols-2 gap-3.5 md:grid-cols-4">
-          {SERVICIOS.map((nombre) => (
+          {FILA_SUPERIOR.map((nombre) => (
             <li
               key={nombre}
               className="flex min-h-[78px] items-center justify-center rounded-2xl bg-white px-4 py-4 text-center text-sm font-black text-[#0f2147] shadow-[0_8px_24px_-14px_rgba(15,33,71,0.28)]"
@@ -52,8 +45,8 @@ export function QueIncluye() {
           ))}
         </ul>
 
-        {/* Hidratación integrada en la misma familia visual blanca (sin caja dentro de caja) */}
-        <div className="mx-auto mt-6 flex max-w-xl flex-wrap items-center justify-center gap-x-6 gap-y-3 rounded-2xl bg-white px-7 py-4 shadow-[0_12px_30px_-16px_rgba(15,33,71,0.3)]">
+        {/* Hidratación / Aguafiel en el medio */}
+        <div className="mx-auto my-5 flex max-w-xl flex-wrap items-center justify-center gap-x-6 gap-y-3 rounded-2xl bg-white px-7 py-4 shadow-[0_12px_30px_-16px_rgba(15,33,71,0.3)]">
           <div className="text-center sm:text-left">
             <p className="text-sm font-black text-[#0f2147]">Hidratación</p>
             <p className="text-[10.5px] font-bold tracking-[0.16em] text-[#5b677c] uppercase">
@@ -73,6 +66,18 @@ export function QueIncluye() {
             <span className="text-sm font-black text-[#16296e]">Aguafiel</span>
           )}
         </div>
+
+        {/* Fila 2 */}
+        <ul className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+          {FILA_INFERIOR.map((nombre) => (
+            <li
+              key={nombre}
+              className="flex min-h-[78px] items-center justify-center rounded-2xl bg-white px-4 py-4 text-center text-sm font-black text-[#0f2147] shadow-[0_8px_24px_-14px_rgba(15,33,71,0.28)]"
+            >
+              {nombre}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
