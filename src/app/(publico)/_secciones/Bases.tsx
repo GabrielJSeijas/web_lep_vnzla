@@ -159,10 +159,14 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
             <p className="text-xs font-black tracking-[0.18em] text-[#16296e] uppercase">
               02 · Regla de cada partido
             </p>
-            <p className="mt-3 text-sm leading-relaxed text-[#3d4c75]">
-              <strong className="text-[#16296e]">Caracas:</strong> 3 partidos por serie, cada partido a 2 sets + supertie.{" "}
-              <strong className="text-[#16296e]">Regiones:</strong> 2 partidos por serie, cada partido a 2 sets + supertie y en caso de empate, un supertie define al ganador de la serie.
-            </p>
+            <div className="mt-3 space-y-3 text-sm leading-relaxed text-[#3d4c75]">
+              <p>
+                <strong className="text-[#16296e]">Caracas:</strong> 3 partidos por serie, cada partido a 2 sets + supertie.
+              </p>
+              <p>
+                <strong className="text-[#16296e]">Regiones:</strong> 2 partidos por serie, cada partido a 2 sets + supertie y en caso de empate, un supertie define al ganador de la serie.
+              </p>
+            </div>
           </div>
         </div>
 
