@@ -82,7 +82,7 @@ export function Intercambio() {
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute -right-2 -bottom-4 select-none text-6xl font-black tracking-tight text-transparent opacity-15"
+            className="pointer-events-none absolute -right-12 -bottom-10 select-none text-6xl font-black tracking-tight text-transparent opacity-15"
             style={{ WebkitTextStroke: "1.5px #ffffff" }}
           >
             ESP
