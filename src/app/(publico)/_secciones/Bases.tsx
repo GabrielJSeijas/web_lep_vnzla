@@ -143,7 +143,7 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
               {CATEGORIAS_OFICIALES.map((c) => (
                 <li
                   key={c.nombre}
-                  className="flex flex-col justify-between rounded-xl border border-[#16296e]/12 border-l-[3px] border-l-[#c3e72e] bg-white/70 px-4 py-3 backdrop-blur-sm"
+                  className="flex flex-col justify-between border-l-[3px] border-l-[#c3e72e] py-1 pl-3.5"
                 >
                   <span className="text-lg font-black leading-tight tracking-tight text-[#16296e]">
                     {c.nombre}
