@@ -70,12 +70,41 @@ export function Preguntas() {
 
 export function Cierre() {
   return (
-    <section className="relative isolate flex min-h-[337px] items-center text-blanco">
-      <FotoFondo src={FOTOS.cierre} />
+    <section
+      id="cierre"
+      className="relative isolate flex min-h-[340px] items-center overflow-hidden bg-gradient-to-br from-[#0a1736] via-[#12265c] to-[#1a3b96] text-white"
+    >
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)",
+            backgroundSize: "28px 28px",
+          }}
+        />
+        <div
+          className="absolute inset-y-0 -right-24 w-[45%] bg-white/[0.03]"
+          style={{ transform: "skewX(-18deg)" }}
+        />
+        <span
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[220px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[320px]"
+          style={{ WebkitTextStroke: "2px rgba(195, 231, 46, 0.08)" }}
+        >
+          2027
+        </span>
+      </div>
+
       <div className="contenedor py-16 text-center">
-        <p className="t-antetitulo text-lima">La temporada arranca en febrero</p>
-        <h2 className="t-seccion mt-3 md:text-5xl!">¿Tu empresa va a estar?</h2>
-        <Boton href="/inscripcion" className="mt-7">Inscribe a tu equipo</Boton>
+        <p className="text-[11px] font-black tracking-[0.28em] text-[#c3e72e] uppercase">
+          La temporada arranca en febrero
+        </p>
+        <h2 className="mt-3 font-display text-4xl font-black tracking-tight text-white uppercase md:text-5xl">
+          ¿Tu empresa va a estar?
+        </h2>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Boton href="/inscripcion">Inscribe a tu equipo</Boton>
+        </div>
       </div>
     </section>
   );
