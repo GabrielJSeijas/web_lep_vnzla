@@ -67,14 +67,49 @@ export async function Patrocinantes() {
   );
 }
 
-/** Aliados: franja azul con su carrusel, a la mitad del tamaño de los principales. */
+/** Aliados: mismo estilo que Patrocinantes principales, a menor tamaño y sobre fondo blanco. */
 export async function Aliados() {
   const { aliados } = await marcasPorJerarquia();
   const logos = logosVisibles(aliados, PATROCINANTES_2026.aliados);
   return (
-    <section className="bg-marino py-14 md:py-16">
-      <div className="contenedor">
-        <h2 className="mb-8 text-center text-xs font-bold tracking-[4px] text-lima uppercase">Aliados</h2>
+    <section
+      id="aliados"
+      className="relative isolate overflow-hidden bg-white py-14 md:py-16"
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10"
+      >
+        <div
+          className="absolute inset-0 opacity-[0.35]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, #cbd5e1 1px, transparent 0)",
+            backgroundSize: "24px 24px",
+          }}
+        />
+        <div
+          className="absolute inset-y-0 -left-20 w-[35%] bg-[#0f2147]/[0.02]"
+          style={{ transform: "skewX(-18deg)" }}
+        />
+      </div>
+
+      <div className="contenedor text-center">
+        <h2 className="font-display text-xl font-black tracking-[0.14em] text-[#0f2147] uppercase md:text-2xl">
+          Aliados
+        </h2>
+        <div aria-hidden className="mx-auto mt-3 h-[2px] w-10 rounded-full bg-[#c3e72e]" />
+      </div>
+
+      <div
+        className="relative mt-8 w-full"
+        style={{
+          maskImage:
+            "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
+        }}
+      >
         <CarruselLogos logos={logos} version="aliados" />
       </div>
     </section>
