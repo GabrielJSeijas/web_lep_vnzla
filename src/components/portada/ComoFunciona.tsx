@@ -54,11 +54,11 @@ export function ComoFunciona() {
           </h2>
         </div>
 
-        <ol className="relative mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-7">
+        <ol className="relative mt-20 grid gap-14 sm:grid-cols-2 lg:grid-cols-4 lg:gap-7">
           {/* Línea conectora horizontal (escritorio) */}
           <span
             aria-hidden
-            className="pointer-events-none absolute top-12 right-[12%] left-[12%] hidden h-[2px] bg-[#16296e]/25 lg:block"
+            className="pointer-events-none absolute top-[18px] right-[12%] left-[12%] hidden h-[2px] bg-[#16296e]/20 lg:block"
           />
 
           {PASOS.map(([titulo, texto], i) => (
@@ -66,23 +66,27 @@ export function ComoFunciona() {
               key={titulo}
               className="relative flex flex-col items-start lg:items-center lg:text-center"
             >
-              {/* Cuadrito grande uniforme con número monumental en contorno */}
+              {/* Número monumental de fondo detrás de cada paso */}
               <span
                 aria-hidden
-                className="relative z-10 grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-2xl border-t-4 border-t-[#c3e72e] bg-gradient-to-br from-[#0f2147] to-[#16296e] shadow-[0_14px_30px_-14px_rgba(15,33,71,0.5)] ring-4 ring-[#f2f4f9]"
+                className="pointer-events-none absolute -top-14 left-0 -z-0 select-none text-[112px] leading-none font-black tracking-tighter text-transparent opacity-[0.16] tabular-nums lg:left-1/2 lg:-translate-x-1/2"
+                style={{ WebkitTextStroke: "2px #16296e" }}
               >
-                <span
-                  className="select-none text-5xl leading-none font-black text-transparent tabular-nums"
-                  style={{ WebkitTextStroke: "2px #c3e72e" }}
-                >
-                  0{i + 1}
-                </span>
+                0{i + 1}
               </span>
 
-              <h3 className="mt-6 text-[17px] font-black text-[#16296e]">
+              {/* Nodo uniforme de la línea de tiempo */}
+              <span
+                aria-hidden
+                className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#16296e] shadow-md ring-4 ring-[#f2f4f9]"
+              >
+                <span className="h-2.5 w-2.5 rounded-full bg-[#c3e72e]" />
+              </span>
+
+              <h3 className="relative z-10 mt-6 text-[18px] font-black text-[#16296e]">
                 {titulo}
               </h3>
-              <p className="mt-2 max-w-[27ch] text-[15px] leading-relaxed text-[#3d4c75]">
+              <p className="relative z-10 mt-2 max-w-[27ch] text-[15px] leading-relaxed text-[#3d4c75]">
                 {texto}
               </p>
             </li>
