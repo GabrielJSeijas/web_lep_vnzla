@@ -58,6 +58,8 @@ export const esquemaJugadorV2 = z.object({
  * Delegado y capitán: nombre, correo y celular. El capitán es el contacto principal de la inscripción
  * (`contacto`, `whatsapp`, `correo`); si es la misma persona que el delegado, el formulario copia los datos.
  * Persona administrativa: una sola casilla (`facturacionNombre`).
+ * Opcionales (vienen de la guía de la diseñadora, no de la planilla): Instagram del equipo, logo,
+ * cargo del capitán y del delegado, Instagram de cada jugador.
  * TODO(decisión): `sector` y `comoSupo` ya no se piden (no están en la planilla); el sector se guarda como «Otro».
  */
 export function esquemaPreinscripcionV2() {
@@ -83,6 +85,8 @@ export function esquemaPreinscripcionV2() {
     delegadoNombre: texto(FALTA_DATO, 2),
     delegadoCorreo: correoPlanilla,
     delegadoTelefono: telefonoPlanilla,
+    // Opcional. TODO(back): BLOQUEA EL MERGE A main. `delegadoCargo` no tiene columna: hoy se descarta al guardar.
+    delegadoCargo: opcional(),
     delegadoEsCapitan: z.boolean().optional(),
     capitanNombre: texto(FALTA_DATO, 2),
     capitanCorreo: correoPlanilla,

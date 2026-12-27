@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type * as z from "zod";
-import { MAX_JUGADORES } from "@/lib/constantes";
+import { INSTAGRAM_JUGADOR, LOGO_VECTORIZADO, MAX_JUGADORES } from "@/lib/constantes";
 import { WHATSAPP_URL } from "@/lib/contacto";
 import { CALENDARIO_FORMATO, microcopyInscripcion, etiquetaEdicion, type DatosFormato } from "@/lib/formato";
 import { PH } from "@/lib/placeholders";
@@ -50,6 +50,7 @@ export function FormInscripcion({
   const [siguiente, setSiguiente] = useState(0);
   const parada = paradas.find((p) => String(p.id) === edicionId);
 
+  const [errorLogo, setErrorLogo] = useState("");
   const [capitanEsDelegado, setCapitanEsDelegado] = useState(false);
   const [borradorRetomado, setBorradorRetomado] = useState(false);
   const [guardado, setGuardado] = useState(false);
@@ -120,6 +121,7 @@ export function FormInscripcion({
       ...leerPlanilla(f),
       empresa: campo(f, "empresa"),
       marca: campo(f, "marca"),
+      instagramEmpresa: campo(f, "instagramEmpresa"),
       edicionId: campo(f, "edicionId"),
       categorias: f.getAll("categorias").filter(Boolean),
       aceptaContacto: f.get("aceptaContacto") === "on",
@@ -132,11 +134,25 @@ export function FormInscripcion({
           fechaNacimiento: campo(f, `jugador-${n}-nacimiento`),
           celular: campo(f, `jugador-${n}-celular`),
           correo: campo(f, `jugador-${n}-correo`),
+          instagram: campo(f, `jugador-${n}-instagram`),
         }))
         .filter((j) => j.nombre.trim() || j.cedula.trim()),
     }),
     preinscribir,
   );
+
+  /** El logo se revisa aparte: un archivo no viaja en el objeto que valida el esquema. */
+  function alEnviar(e: FormEvent<HTMLFormElement>) {
+    const archivo = (e.currentTarget.elements.namedItem("logo") as HTMLInputElement | null)?.files?.[0];
+    const problema = revisarLogo(archivo);
+    setErrorLogo(problema);
+    if (problema) {
+      e.preventDefault();
+      requestAnimationFrame(() => document.getElementById("logo")?.focus());
+      return;
+    }
+    return onSubmit(e);
+  }
 
   useEffect(() => {
     if (estado === "listo") {
@@ -163,7 +179,7 @@ export function FormInscripcion({
     <form
       ref={formRef}
       noValidate
-      onSubmit={onSubmit}
+      onSubmit={alEnviar}
       onInput={() => guardarAhora()}
       onChange={() => guardarAhora()}
       className={tarjetaFormulario}
@@ -227,6 +243,21 @@ export function FormInscripcion({
         error={errores.categorias}
       />
 
+      <Texto etiqueta="Instagram del equipo (opcional)" nombre="instagramEmpresa" placeholder={PH.instagram} ayuda="Algunos equipos no usan el mismo nombre que su empresa" error={errores.instagramEmpresa} />
+      <div>
+        <label htmlFor="logo" className="mb-1.5 block text-sm font-bold">Logo de la empresa (opcional)</label>
+        <input
+          id="logo" name="logo" type="file" accept={LOGO_VECTORIZADO.extensiones.join(",")}
+          aria-invalid={errorLogo ? true : undefined} aria-describedby="logo-ayuda logo-error"
+          className="min-h-13 w-full rounded-lg border border-marino/15 bg-blanco p-3 text-base aria-invalid:border-error"
+        />
+        <p id="logo-ayuda" className="mt-1.5 text-[13px] text-texto/80">
+          Sube el logo de tu empresa vectorizado (AI, EPS, SVG o PDF). Lo usamos para el backing, y así se ve nítido en grande.
+        </p>
+        {/* TODO(back): BLOQUEA EL MERGE A main. El archivo del logo no viaja al servidor ni se guarda (Stefano, E5); hoy solo se valida el tipo y el tamaño. */}
+        {errorLogo && <p id="logo-error" className="mt-1.5 text-[13px] font-semibold text-error">{errorLogo}</p>}
+      </div>
+
       <p className="rounded-lg bg-gris p-4 text-sm font-semibold text-texto">Fecha: {fechaHoy()}</p>
 
       <fieldset className="grid gap-5 sm:grid-cols-2">
@@ -239,6 +270,7 @@ export function FormInscripcion({
         </div>
         <Texto etiqueta="Correo" nombre="delegadoCorreo" type="email" autoComplete="off" placeholder={PH.correo} error={errores.delegadoCorreo} />
         <Texto etiqueta="Celular" nombre="delegadoTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.delegadoTelefono} />
+        <Texto etiqueta="Cargo (opcional)" nombre="delegadoCargo" autoComplete="off" placeholder={PH.cargo} error={errores.delegadoCargo} />
       </fieldset>
 
       <fieldset className="grid gap-5 sm:grid-cols-2">
@@ -260,6 +292,7 @@ export function FormInscripcion({
             </div>
             <Texto etiqueta="Correo" nombre="capitanCorreo" type="email" autoComplete="email" placeholder={PH.correo} error={errores.capitanCorreo ?? errores.correo} />
             <Texto etiqueta="Celular" nombre="capitanTelefono" filtro="telefono" autoComplete="tel" placeholder={PH.whatsapp} ayuda="Por aquí te escribimos" error={errores.capitanTelefono ?? errores.whatsapp} />
+            <Texto etiqueta="Cargo (opcional)" nombre="cargo" autoComplete="organization-title" placeholder={PH.cargo} error={errores.cargo} />
           </>
         )}
       </fieldset>
@@ -294,6 +327,7 @@ export function FormInscripcion({
                 <Texto etiqueta="Fecha de nacimiento" nombre={`jugador-${n}-nacimiento`} type="date" autoComplete="off" error={e("fechaNacimiento")} />
                 <Texto etiqueta="Correo electrónico" nombre={`jugador-${n}-correo`} type="email" autoComplete="off" placeholder={PH.correo} error={e("correo")} />
                 <Texto etiqueta="Número de contacto / móvil" nombre={`jugador-${n}-celular`} filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={e("celular")} />
+                {INSTAGRAM_JUGADOR && <Texto etiqueta="Instagram (opcional)" nombre={`jugador-${n}-instagram`} placeholder={PH.instagram} error={e("instagram")} />}
                 <button type="button" onClick={() => setFilas(filas.filter((x) => x !== n))} className="justify-self-start text-sm font-bold text-real underline sm:col-span-2">
                   Quitar jugador {i + 1}
                 </button>
@@ -362,6 +396,7 @@ function ResumenFaltantes({ errores }: { errores: Record<string, string> }) {
  */
 function leerPlanilla(f: FormData) {
   const mismo = f.get("capitanEsDelegado") === "on";
+  const delegadoCargo = campo(f, "delegadoCargo");
   const delegado = {
     nombre: campo(f, "delegadoNombre"),
     correo: campo(f, "delegadoCorreo"),
@@ -378,6 +413,8 @@ function leerPlanilla(f: FormData) {
     delegadoNombre: delegado.nombre,
     delegadoCorreo: delegado.correo,
     delegadoTelefono: delegado.telefono,
+    delegadoCargo,
+    cargo: mismo ? delegadoCargo : campo(f, "cargo"),
     delegadoEsCapitan: mismo,
     capitanNombre: capitan.nombre,
     capitanCorreo: capitan.correo,
@@ -389,3 +426,14 @@ function leerPlanilla(f: FormData) {
 }
 
 const fechaHoy = () => new Intl.DateTimeFormat("es-VE", { dateStyle: "long", timeZone: "America/Caracas" }).format(new Date());
+
+/** Devuelve el problema del logo, o vacío si está bien (es opcional). Reglas en LOGO_VECTORIZADO. */
+export function revisarLogo(archivo?: File | null) {
+  if (!archivo) return LOGO_VECTORIZADO.obligatorio ? "Sube el logo de tu empresa en formato vectorizado" : "";
+  const ext = `.${archivo.name.split(".").pop()?.toLowerCase() ?? ""}`;
+  if (!(LOGO_VECTORIZADO.extensiones as readonly string[]).includes(ext)) {
+    return `El logo debe ser vectorizado: ${LOGO_VECTORIZADO.extensiones.join(", ")}`;
+  }
+  if (archivo.size > LOGO_VECTORIZADO.maxMB * 1024 * 1024) return `El logo pesa más de ${LOGO_VECTORIZADO.maxMB} MB`;
+  return "";
+}

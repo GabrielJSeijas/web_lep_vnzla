@@ -34,11 +34,16 @@ describe("esquemaPreinscripcionV2 (solo campos de la planilla)", () => {
   };
   const jugador = { nombre: "Luis Gómez", cedula: "12345678", categoria: "6A", fechaNacimiento: "1990-05-20", celular: "0414-123.45.67", correo: "luis@example.com" };
 
-  it("acepta la planilla completa sin pedir sector, Instagram, logo ni cargos", () => {
+  it("acepta la planilla sin sector y con los datos de la guía en blanco (Instagram, cargos)", () => {
     const r = v2.safeParse(completa);
     expect(r.success).toBe(true);
     expect(r.data?.sector).toBe("Otro");
     expect(v2.safeParse({ ...completa, jugadores: [jugador] }).success).toBe(true);
+  });
+  it("Instagram y cargos son opcionales: vacíos o llenos se aceptan", () => {
+    expect(v2.safeParse({ ...completa, instagramEmpresa: "", cargo: "", delegadoCargo: "" }).success).toBe(true);
+    expect(v2.safeParse({ ...completa, instagramEmpresa: "@acme", cargo: "Gerente", delegadoCargo: "Analista", jugadores: [{ ...jugador, instagram: "@luis" }] }).success).toBe(true);
+    expect(v2.safeParse({ ...completa, jugadores: [{ ...jugador, instagram: "" }] }).success).toBe(true);
   });
   it("no pide el mínimo de jugadores", () => {
     expect(erroresPorCampo(v2.safeParse({ ...completa, facturacionNombre: "" }).error!).jugadores).toBeUndefined();
