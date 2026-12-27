@@ -4,6 +4,28 @@ import { useState } from "react";
 import { ETIQUETA_PUESTO } from "@/lib/fase3/contratos";
 import type { EdicionPrevia } from "@/server/adapters/publico/ediciones-previas";
 
+const LOGOS_EQUIPOS_EDICIONES: Record<string, string> = {
+  "Perfect Smile": "/logos/ediciones/perfect-smile.webp",
+  "Banco Plaza": "/logos/ediciones/banco-plaza.webp",
+  "Automercado Santa Rosa": "/logos/ediciones/automercado-santa-rosa.webp",
+  "Agua Vip": "/logos/ediciones/agua-vip.webp",
+  "La Parada": "/logos/ediciones/la-parada.webp",
+  "Raabta": "/logos/ediciones/raabta.webp",
+  "Megalicor": "/logos/ediciones/mega-licor.webp",
+  "Abside": "/logos/ediciones/abside.webp",
+  "Purolomo": "/logos/ediciones/purolomo.webp",
+  "Lubvenca": "/logos/ediciones/lubvenca.webp",
+  "DeyDonuts": "/logos/ediciones/dey-donuts.webp",
+  "Replay": "/logos/ediciones/replay.webp",
+  "SPS": "/logos/ediciones/sps.webp",
+  "Maxiautos": "/logos/ediciones/maxi-autos.webp",
+  "Cima Constructora": "/logos/ediciones/cima.webp",
+  "G-Network": "/logos/ediciones/g-network.webp",
+  "Apuestas 07": "/logos/ediciones/a07-padel.webp",
+  "SkyClean": "/logos/ediciones/skyclean.webp",
+  "BAIC": "/logos/ediciones/baic.webp",
+};
+
 export function EdicionesPreviasCarrusel({ lista }: { lista: EdicionPrevia[] }) {
   // Las más recientes siempre a la derecha; al inicio mostramos las últimas 2 (o todas si hay <= 2).
   const visibles = 2;
@@ -68,18 +90,33 @@ export function EdicionesPreviasCarrusel({ lista }: { lista: EdicionPrevia[] }) 
                       <p className="text-[11px] font-black tracking-[0.18em] text-[#1e45ae] uppercase">
                         {c.categoria}
                       </p>
-                      <ol className="mt-2 space-y-1.5 text-sm text-[#2c3a57]">
-                        {c.puestos.map((p) => (
-                          <li key={p.puesto} className="flex items-center gap-2">
-                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c3e72e]/40 px-1.5 text-[10px] font-black text-[#0f2147]">
-                              {p.puesto}
-                            </span>
-                            <span className="font-bold text-[#0f2147]">
-                              {ETIQUETA_PUESTO[p.puesto]}:
-                            </span>
-                            <span>{p.equipo}</span>
-                          </li>
-                        ))}
+                      <ol className="mt-2 space-y-2 text-sm text-[#2c3a57]">
+                        {c.puestos.map((p) => {
+                          const logo = LOGOS_EQUIPOS_EDICIONES[p.equipo];
+                          return (
+                            <li key={p.puesto} className="flex items-center gap-2.5">
+                              <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#c3e72e]/40 px-1.5 text-[10px] font-black text-[#0f2147]">
+                                {p.puesto}
+                              </span>
+                              <span className="shrink-0 text-xs font-bold text-[#0f2147]">
+                                {ETIQUETA_PUESTO[p.puesto]}:
+                              </span>
+                              {logo ? (
+                                <img
+                                  src={logo}
+                                  alt={p.equipo}
+                                  title={p.equipo}
+                                  className="h-7 w-auto max-w-[116px] object-contain"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <span className="inline-flex h-7 items-center rounded-md border border-dashed border-slate-300 bg-slate-50 px-2.5 text-xs font-bold text-[#0f2147]">
+                                  {p.equipo}
+                                </span>
+                              )}
+                            </li>
+                          );
+                        })}
                       </ol>
                     </div>
                   ))}
