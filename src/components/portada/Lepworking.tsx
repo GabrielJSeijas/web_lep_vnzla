@@ -36,14 +36,16 @@ export function Lepworking() {
             className="absolute -right-3 -bottom-3 h-full w-full rounded-3xl bg-[#c3e72e]"
           />
           <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-[#0f2147] shadow-xl">
-            <Image
-              src={FOTOS.lepworking ?? FOTOS.tarjetaInscribe ?? ""}
-              alt="Lepworking"
-              fill
-              sizes="(min-width: 1024px) 480px, 100vw"
-              className="object-cover"
-              loading="lazy"
-            />
+            {FOTOS.lepworking && (
+              <Image
+                src={FOTOS.lepworking}
+                alt="Lepworking"
+                fill
+                sizes="(min-width: 1024px) 480px, 100vw"
+                className="object-cover"
+                loading="lazy"
+              />
+            )}
           </div>
         </div>
 
