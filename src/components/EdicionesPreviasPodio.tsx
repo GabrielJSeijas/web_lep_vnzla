@@ -72,7 +72,7 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
       <div className="relative flex flex-col items-center justify-between gap-4 overflow-hidden rounded-3xl bg-[#0f2147] px-6 py-5 text-white shadow-xl md:flex-row md:px-8">
         <span
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[130px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[150px]"
+          className="pointer-events-none absolute top-1/2 right-24 -translate-y-1/2 font-display text-[130px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[150px]"
           style={{ WebkitTextStroke: "2px rgba(195, 231, 46, 0.14)" }}
         >
           {numero}
