@@ -306,7 +306,7 @@ export function MiEquipoView({
               )}
             </article>
 
-            {/* Última serie jugada */}
+            {/* Última serie jugada (degradado verde lima LEP espejo) */}
             <article
               role={ultimo ? "button" : undefined}
               tabIndex={ultimo ? 0 : undefined}
@@ -317,17 +317,16 @@ export function MiEquipoView({
                   setSerieAbiertaId(ultimo.partidoId);
                 }
               }}
-              className={`flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-sm transition sm:p-5 ${
-                ultimo ? "cursor-pointer hover:border-[#0f2147]/40 hover:shadow-md" : ""
+              className={`flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#8fb00c] via-[#a8cc12] to-[#c3e72e] p-4 text-[#0f2147] shadow-md transition sm:p-5 ${
+                ultimo ? "cursor-pointer hover:brightness-105" : ""
               }`}
-              style={{ borderColor: "var(--lep-border, #e2e8f0)" }}
             >
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-[#0f2147]">
+                <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#0f2147]">
                   Última serie jugada
                 </span>
                 {ultimo && (
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-bold text-[#475569]">
+                  <span className="rounded-full bg-[#0f2147] px-2.5 py-0.5 text-[10.5px] font-black text-white">
                     Jornada {ultimo.jornada}
                   </span>
                 )}
@@ -354,7 +353,7 @@ export function MiEquipoView({
                             }}
                             disabled={rival.id == null}
                             className={`rounded-lg transition ${
-                              rival.id != null ? "cursor-pointer hover:opacity-85" : "cursor-default"
+                              rival.id != null ? "cursor-pointer hover:opacity-90" : "cursor-default"
                             }`}
                             aria-label={
                               rival.id != null
@@ -366,11 +365,10 @@ export function MiEquipoView({
                               nombre={rival.nombre}
                               logoUrl={rival.logo}
                               tamano="lg"
-                              sinBorde
                             />
                           </button>
                           <div className="min-w-0">
-                            <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#64748b]">
+                            <p className="text-[10.5px] font-bold uppercase tracking-widest text-[#0f2147]/70">
                               vs
                             </p>
                             <p className="truncate text-base font-black text-[#0f2147]">
@@ -381,13 +379,11 @@ export function MiEquipoView({
 
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <span
-                            className="rounded-xl px-3 py-1 text-base font-black tabular-nums"
+                            className="rounded-xl px-3 py-1 text-base font-black tabular-nums shadow-sm"
                             style={
-                              gane
-                                ? { background: "#eef3fb", color: "#0f2147" }
-                                : perdi
-                                  ? { background: "#fef2f2", color: "#c81e1e" }
-                                  : { background: "#f1f5f9", color: "#0f2147" }
+                              perdi
+                                ? { background: "#fef2f2", color: "#c81e1e" }
+                                : { background: "#ffffff", color: "#0f2147" }
                             }
                           >
                             {marcadorMio ?? (gane ? "G" : perdi ? "P" : "—")}
@@ -395,11 +391,7 @@ export function MiEquipoView({
                           <span
                             className="text-[10.5px] font-black uppercase"
                             style={{
-                              color: gane
-                                ? "#0f2147"
-                                : perdi
-                                  ? "#c81e1e"
-                                  : "#64748b",
+                              color: perdi ? "#7f1d1d" : "#0f2147",
                             }}
                           >
                             {gane
@@ -412,12 +404,12 @@ export function MiEquipoView({
                         </div>
                       </div>
 
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs" style={{ borderTopColor: "var(--lep-border, #e2e8f0)" }}>
-                        <span className="font-medium text-[#64748b]">
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#0f2147]/20 pt-3 text-xs">
+                        <span className="font-bold text-[#0f2147]/85">
                           {ultimo.cancha ? `Cancha ${ultimo.cancha}` : ""}
                           {ultimo.hora ? ` · ${formatearHora12(ultimo.hora)}` : ""}
                         </span>
-                        <span className="font-black text-[#0f2147] underline underline-offset-2">
+                        <span className="rounded-lg bg-[#0f2147] px-2.5 py-1 text-[11px] font-black text-[#c3e72e]">
                           Ver duelos y sets
                         </span>
                       </div>
@@ -425,7 +417,7 @@ export function MiEquipoView({
                   );
                 })()
               ) : (
-                <p className="py-4 text-sm text-[#64748b]">
+                <p className="py-4 text-sm font-semibold text-[#0f2147]/80">
                   Todavía no has jugado series en esta parada.
                 </p>
               )}
