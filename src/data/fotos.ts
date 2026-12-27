@@ -1,6 +1,6 @@
 /**
  * Fotos de «Quiénes somos»: una o varias (con varias se ve como mosaico).
- * TODO(asset): Andrea envía la foto nueva por Drive; copiarla a public/img/ y agregarla aquí.
+ * TODO(asset): fotos de jornada reales; copiarlas a public/img/ y agregarlas aquí (con 2 o 3 se ve como mosaico).
  */
 export const FOTOS_QUIENES_SOMOS: string[] = ["/img/temp/quienes-somos.jpg"];
 

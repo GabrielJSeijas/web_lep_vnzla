@@ -1,11 +1,11 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { TEMPORADA } from "@/lib/constantes";
 import {
-  CALENDARIO_FORMATO, fechaLarga, microcopyInscripcion, rangoFechas, textoPrecio,
+  CALENDARIO_FORMATO, etiquetaParada, fechaLarga, microcopyInscripcion, rangoFechas,
 } from "@/lib/formato";
-import { bloquesHorarios } from "@/server/adapters/publico/bloques-horarios";
+import { lineaHorario } from "@/server/adapters/publico/bloques-horarios";
 import { getSiguienteParada, type getEstadoBySlug } from "@/server/queries/ediciones";
-import Link from "next/link";
 import { PARTIDOS_POR_JORNADA_CARACAS } from "@/lib/formatos";
 import { Boton } from "@/components/Boton";
 import { Encabezado } from "@/components/Encabezado";
@@ -23,9 +23,9 @@ export function EncabezadoParada({ estado, parada, primera }: { estado: Estado; 
       antetitulo={`Temporada ${TEMPORADA} · Parada ${parada.orden} de ${estado.totalParadas}`}
       titulo={`LEP ${estado.nombre}`}
       subtitulo={[
-        estado.ediciones.length > 1 ? `${parada.ciudad}, ${parada.numero}.ª edición` : parada.ciudad,
+        estado.ediciones.length > 1 ? etiquetaParada(parada) : parada.ciudad,
         rangoFechas(parada.fechaInicio, parada.fechaFin),
-        parada.sede?.nombre ?? "Sede por confirmar",
+        parada.formato === "CARACAS" && !parada.sede ? "Solo los sábados · Sede por confirmar" : (parada.sede?.nombre ?? "Sede por confirmar"),
       ].join(" · ")}
       foto={estado.fotoUrl}
       nivel={primera ? "h1" : "h2"}
@@ -48,7 +48,6 @@ async function CupoCompleto({ parada }: { parada: Parada }) {
 
 export async function DatosParada({ estado, parada }: { estado: Estado; parada: Parada }) {
   const calendario = CALENDARIO_FORMATO[parada.formato];
-  const bloques = bloquesHorarios(parada.formato);
   const lleno = cupoLleno(parada);
   const abierta = parada.situacion === "INSCRIPCIONES_ABIERTAS";
   const enlace = parada.sede?.url;
@@ -65,8 +64,7 @@ export async function DatosParada({ estado, parada }: { estado: Estado; parada: 
     ],
     ["Fechas", rangoFechas(parada.fechaInicio, parada.fechaFin)],
     ["Días", parada.formato === "CARACAS" ? "Solo los sábados" : calendario.dias],
-    ["Horario", calendario.horario],
-    ["Bloques horarios", bloques ? bloques.join(" · ") : "Por confirmar"],
+    ["Horario", lineaHorario(parada.formato)],
     [
       "Partidos",
       parada.formato === "CARACAS"
@@ -81,20 +79,19 @@ export async function DatosParada({ estado, parada }: { estado: Estado; parada: 
     <section className="sobre-claro py-16">
       <div className="contenedor-estado grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_449px] lg:gap-14">
         <div>
-          <p className="t-antetitulo text-lima-oscuro">Cómo se juega aquí</p>
           {/* Título por fecha con número de edición. TODO(confirmar): D-6, fechas de Caracas 2027. */}
-          <h2 className="mt-3 text-[28px] leading-tight font-extrabold uppercase">
+          <h2 className="text-[28px] leading-tight font-extrabold uppercase">
             {fechaLarga(parada.fechaInicio)} · {parada.numero}.ª edición
           </h2>
           <p className="mt-2 text-sm font-bold text-texto/80">{calendario.nombre}</p>
-          <p className="mt-5 text-[17px] leading-[1.7] text-texto md:text-lg">
-            Las reglas, el formato y cómo se arma la competencia están en{" "}
-            <Link href="/bases" className="font-bold text-real underline underline-offset-2">Fórmula LEP</Link>.
-          </p>
-          <p className="mt-4 text-[17px] leading-[1.7] font-bold text-texto md:text-lg">{textoPrecio(parada)}</p>
           {parada.cierreInscripciones && (
             <p className="mt-4 text-texto">Las inscripciones cierran el {fechaLarga(parada.cierreInscripciones)}</p>
           )}
+          <p className="mt-5">
+            <Link href="/bases" className="font-bold text-real underline underline-offset-2">
+              {parada.formato === "CARACAS" ? "¿Cómo se juega en Caracas?" : "¿Cómo se juega en las regiones?"}
+            </Link>
+          </p>
         </div>
 
         <div className="rounded-2xl bg-blanco p-5 shadow-[0_10px_40px_rgb(22_41_110/0.1)] sm:p-7">

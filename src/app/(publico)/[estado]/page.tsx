@@ -4,7 +4,6 @@ import { Fragment, Suspense } from "react";
 import { BolsaEstado, ComoLlegar } from "@/app/(publico)/_secciones/estado/BolsaYLlegada";
 import { cupoLleno, DatosParada, EncabezadoParada } from "@/app/(publico)/_secciones/estado/DatosParada";
 import { EmpresasInscritas, PatrocinantesParada, TablaParada } from "@/app/(publico)/_secciones/estado/EquiposYTabla";
-import { BasesCompeticion } from "@/app/(publico)/_secciones/Bases";
 import { BloqueInscripcion } from "@/app/(publico)/_secciones/BloqueInscripcion";
 import { EdicionesPrevias } from "@/components/EdicionesPrevias";
 import { CIUDADES, SLUGS_ESTADOS } from "@/data/ciudades";
@@ -47,12 +46,12 @@ async function Contenido({ slug }: { slug: string }) {
         </Fragment>
       ))}
       {abierta && <BloqueInscripcion estadoInicial={slug} titulo="h2" />}
-      <Suspense>
-        <BasesCompeticion />
-      </Suspense>
-      <Suspense>
-        <EdicionesPrevias estado={slug} />
-      </Suspense>
+      {/* Solo Caracas tiene ediciones previas: son las mismas tarjetas del home. */}
+      {slug === "caracas" && (
+        <Suspense>
+          <EdicionesPrevias />
+        </Suspense>
+      )}
       <BolsaEstado estado={estado} />
       <ComoLlegar estado={estado} />
     </>

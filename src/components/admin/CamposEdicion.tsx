@@ -56,7 +56,7 @@ export function CamposEdicion({
       <Lista
         etiqueta="Formato"
         nombre="formato"
-        opciones={[{ valor: "INTERIOR", etiqueta: "Interior" }, { valor: "CARACAS", etiqueta: "Caracas" }]}
+        opciones={[{ valor: "INTERIOR", etiqueta: "Regiones" }, { valor: "CARACAS", etiqueta: "Caracas" }]}
         vacio="Elige el formato"
         value={v.formato}
         onChange={(e) => elegirFormato(e.target.value)}

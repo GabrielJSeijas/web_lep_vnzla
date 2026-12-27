@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { CIUDADES } from "@/data/ciudades";
 import { FOTOS } from "@/data/fotos";
-import { rangoCorto, rangoFechas } from "@/lib/formato";
+import { etiquetaParada, rangoCorto, rangoFechas } from "@/lib/formato";
 import { obtenerParadaDestacada } from "@/server/adapters/publico/parada-destacada";
 import { getEstadosConEdiciones } from "@/server/queries/ediciones";
 import { FotoFondo } from "@/components/FotoFondo";
@@ -15,12 +15,17 @@ async function Mapa() {
     // La etiqueta muestra la parada que sigue: la primera que no ha terminado.
     const vigente = e.ediciones.find((ed) => ed.situacion !== "FINALIZADA") ?? e.ediciones[0];
     if (!ciudad || !vigente) return [];
+    // Caracas tiene dos ediciones: cada una lleva su ciudad con el ordinal y su fecha.
+    const lineas =
+      e.slug === "caracas" && e.ediciones.length > 1
+        ? e.ediciones.map((ed) => ({ ciudad: etiquetaParada(ed), fecha: rangoCorto(ed.fechaInicio, ed.fechaFin) }))
+        : [{ ciudad: vigente.ciudad, fecha: rangoCorto(vigente.fechaInicio, vigente.fechaFin) }];
     return {
       slug: e.slug,
       estado: e.nombre,
       ciudad: vigente.ciudad,
       ...ciudad,
-      fecha: rangoCorto(vigente.fechaInicio, vigente.fechaFin),
+      lineas,
       detalle: e.ediciones.map((ed) => rangoFechas(ed.fechaInicio, ed.fechaFin)),
       activo: destacada?.estado.slug === e.slug,
     };

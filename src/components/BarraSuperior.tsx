@@ -60,7 +60,7 @@ export function BarraSuperior() {
             className="inline-flex h-10 items-center gap-2 rounded-full border border-white/30 bg-white/5 px-3.5 text-[12px] font-bold tracking-[0.06em] whitespace-nowrap text-white uppercase transition hover:border-white/60 hover:bg-white/15 sm:px-4"
           >
             <IconoUsuario />
-            <span>Entrar</span>
+            <span>Iniciar sesión</span>
           </Link>
 
           <a
