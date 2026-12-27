@@ -12,16 +12,54 @@ const PREGUNTAS = [
 
 export function Preguntas() {
   return (
-    <section id="preguntas" className="sobre-claro py-16 md:py-[84px]">
-      <div className="mx-auto max-w-[924px] px-8">
-        <h2 className="t-seccion text-center">Preguntas frecuentes</h2>
-        <div className="mt-8">
+    <section
+      id="preguntas"
+      className="relative isolate overflow-hidden bg-white py-20 md:py-24"
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10"
+      >
+        <div
+          className="absolute inset-0 opacity-[0.45]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, #e2e8f0 1px, transparent 0)",
+            backgroundSize: "24px 24px",
+          }}
+        />
+        <span
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[220px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[320px]"
+          style={{ WebkitTextStroke: "2px rgba(15, 33, 71, 0.05)" }}
+        >
+          LEP
+        </span>
+      </div>
+
+      <div className="mx-auto max-w-4xl px-6">
+        <div className="text-center">
+          <p className="text-[11px] font-black tracking-[0.26em] text-[#6d8700] uppercase">
+            Resolvemos tus dudas
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-black tracking-tight text-[#0f2147] uppercase md:text-4xl">
+            Preguntas frecuentes
+          </h2>
+        </div>
+
+        <div className="mt-10 divide-y divide-[#0f2147]/10 border-y border-[#0f2147]/10">
           {PREGUNTAS.map(([pregunta, respuesta]) => (
-            <details key={pregunta} className="group border-b border-marino/10">
-              <summary className="cursor-pointer list-none py-[18px] text-[17px] font-bold hover:text-real [&::-webkit-details-marker]:hidden">
-                {pregunta}
+            <details key={pregunta} className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left [&::-webkit-details-marker]:hidden">
+                <span className="text-lg font-extrabold text-[#0f2147] transition group-hover:text-[#1e45ae]">
+                  {pregunta}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#0f2147]/20 text-lg font-bold text-[#0f2147] transition group-open:rotate-45 group-open:border-[#c3e72e] group-open:bg-[#c3e72e]">
+                  +
+                </span>
               </summary>
-              <p className="t-texto pb-5 text-texto">{respuesta}</p>
+              <p className="pr-10 pb-5 text-[15px] leading-relaxed text-slate-600">
+                {respuesta}
+              </p>
             </details>
           ))}
         </div>
