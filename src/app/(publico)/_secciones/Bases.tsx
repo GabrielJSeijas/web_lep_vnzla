@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { FORMATOS } from "@/lib/formatos";
 import { CALENDARIO_FORMATO, lineaBCV, type Formato } from "@/lib/formato";
-import { getCategorias } from "@/server/queries/catalogos";
+
+const CATEGORIAS_OFICIALES = [
+  { nombre: "7ma", rama: "Masculino" },
+  { nombre: "6ta", rama: "Masculino" },
+  { nombre: "Suma 11", rama: "Masculino" },
+  { nombre: "Máster 45", rama: "Masculino" },
+] as const;
 
 function costoSinTodoIncluido(formato: Formato, precioJugador: number): string {
   return formato === "CARACAS"
@@ -10,7 +16,6 @@ function costoSinTodoIncluido(formato: Formato, precioJugador: number): string {
 }
 
 export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2" }) {
-  const categorias = await getCategorias();
   const Titulo = titulo;
 
   return (
@@ -134,13 +139,22 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
             <p className="text-xs font-black tracking-[0.18em] text-[#16296e] uppercase">
               01 · Categorías oficiales
             </p>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm font-black">
-              {categorias.map((c) => (
-                <span key={c.id} className="border-b-2 border-[#c3e72e] pb-0.5 text-[#16296e]">
-                  {c.nombre}
-                </span>
+            <ul className="mt-4 grid grid-cols-2 gap-3">
+              {CATEGORIAS_OFICIALES.map((c) => (
+                <li
+                  key={c.nombre}
+                  className="flex flex-col justify-between rounded-xl bg-gradient-to-br from-[#0f2147] to-[#16296e] px-4 py-3 text-white shadow-sm"
+                >
+                  <span className="text-lg font-black leading-tight tracking-tight text-white">
+                    {c.nombre}
+                  </span>
+                  <span className="mt-1.5 flex items-center gap-1.5 text-[10px] font-black tracking-[0.18em] text-[#c3e72e] uppercase">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#c3e72e]" aria-hidden />
+                    {c.rama}
+                  </span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
           <div>
             <p className="text-xs font-black tracking-[0.18em] text-[#16296e] uppercase">
