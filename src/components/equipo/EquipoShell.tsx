@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTransition, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
 import { cerrarSesionEquipo } from "@/server/actions/admin/acceso";
 
@@ -30,7 +30,32 @@ export function EquipoShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [actualizando, iniciar] = useTransition();
+  const ultimoRefrescoRef = useRef(0);
+
+  // Refresco automático sin botón: al volver a la pestaña y cada 45s mientras esté visible.
+  useEffect(() => {
+    const INTERVALO_MS = 45_000;
+    const ENFRIAMIENTO_MS = 5_000;
+    ultimoRefrescoRef.current = Date.now();
+
+    function refrescar() {
+      if (document.visibilityState !== "visible") return;
+      const ahora = Date.now();
+      if (ahora - ultimoRefrescoRef.current < ENFRIAMIENTO_MS) return;
+      ultimoRefrescoRef.current = ahora;
+      router.refresh();
+    }
+
+    const id = window.setInterval(refrescar, INTERVALO_MS);
+    document.addEventListener("visibilitychange", refrescar);
+    window.addEventListener("focus", refrescar);
+
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", refrescar);
+      window.removeEventListener("focus", refrescar);
+    };
+  }, [router]);
 
   return (
     <div className="min-h-dvh bg-[#f4f6fa] text-[#0f2147]">
@@ -47,14 +72,6 @@ export function EquipoShell({
               {mi?.parada ?? usuario}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => iniciar(() => router.refresh())}
-            disabled={actualizando}
-            className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-[#0f2147] hover:bg-slate-50 disabled:opacity-60"
-          >
-            {actualizando ? "Actualizando…" : "Actualizar"}
-          </button>
           <form action={cerrarSesionEquipo}>
             <button
               type="submit"
