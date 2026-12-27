@@ -69,8 +69,16 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
   return (
     <div className="mx-auto mt-10 max-w-5xl">
       {/* Cabecera de la edición activa con flechas */}
-      <div className="flex flex-col items-center justify-between gap-4 rounded-3xl bg-[#0f2147] px-6 py-5 text-white shadow-xl md:flex-row md:px-8">
-        <div className="flex items-center gap-4">
+      <div className="relative flex flex-col items-center justify-between gap-4 overflow-hidden rounded-3xl bg-[#0f2147] px-6 py-5 text-white shadow-xl md:flex-row md:px-8">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[130px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[150px]"
+          style={{ WebkitTextStroke: "2px rgba(195, 231, 46, 0.14)" }}
+        >
+          {numero}
+        </span>
+
+        <div className="relative flex items-center gap-4">
           <button
             type="button"
             onClick={() => setIndice((i) => Math.max(0, i - 1))}
@@ -80,14 +88,6 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
           >
             ←
           </button>
-
-          <span
-            aria-hidden
-            className="font-display text-5xl leading-none font-black tracking-[-0.04em] text-transparent select-none md:text-6xl"
-            style={{ WebkitTextStroke: "1.5px rgba(195, 231, 46, 0.75)" }}
-          >
-            {numero}
-          </span>
 
           <div>
             <p className="font-display text-xl font-black tracking-tight text-white md:text-2xl">
@@ -105,7 +105,7 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
           onClick={() => setIndice((i) => Math.min(lista.length - 1, i + 1))}
           disabled={!puedeSiguiente}
           aria-label="Ver edición más reciente"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg font-black text-white transition hover:bg-[#c3e72e] hover:text-[#0f2147] disabled:cursor-not-allowed disabled:opacity-30"
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg font-black text-white transition hover:bg-[#c3e72e] hover:text-[#0f2147] disabled:cursor-not-allowed disabled:opacity-30"
         >
           →
         </button>
