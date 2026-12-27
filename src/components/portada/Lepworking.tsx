@@ -15,13 +15,19 @@ export function Lepworking() {
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-[0.45]"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 1px 1px, #cbd5e1 1px, transparent 0)",
-          backgroundSize: "24px 24px",
-        }}
-      />
+        className="pointer-events-none absolute inset-0 -z-10"
+      >
+        <div
+          className="absolute inset-y-0 right-0 w-[44%] bg-gradient-to-l from-[#e7eef9] to-transparent"
+        />
+        <div
+          className="absolute inset-y-0 -right-28 w-[36%] bg-[#16296e]/[0.04]"
+          style={{ transform: "skewX(-16deg)" }}
+        />
+        <div className="absolute -top-32 -right-32 h-[380px] w-[380px] rounded-full border-[36px] border-[#c3e72e]/[0.22]" />
+        <div className="absolute -bottom-36 -left-32 h-[340px] w-[340px] rounded-full border-[32px] border-[#16296e]/[0.06]" />
+        <div className="absolute top-1/2 left-[14%] h-[320px] w-[320px] -translate-y-1/2 rounded-full bg-[#c3e72e]/[0.18] blur-[95px]" />
+      </div>
 
       <div className="contenedor grid items-center gap-12 lg:grid-cols-12">
         <div className="relative lg:col-span-5">
@@ -30,16 +36,14 @@ export function Lepworking() {
             className="absolute -right-3 -bottom-3 h-full w-full rounded-3xl bg-[#c3e72e]"
           />
           <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-[#0f2147] shadow-xl">
-            {FOTOS.lepworking && (
-              <Image
-                src={FOTOS.lepworking}
-                alt="Lepworking"
-                fill
-                sizes="(min-width: 1024px) 480px, 100vw"
-                className="object-cover"
-                loading="lazy"
-              />
-            )}
+            <Image
+              src={FOTOS.lepworking ?? FOTOS.tarjetaPatrocina ?? ""}
+              alt="Lepworking"
+              fill
+              sizes="(min-width: 1024px) 480px, 100vw"
+              className="object-cover"
+              loading="lazy"
+            />
           </div>
         </div>
 
