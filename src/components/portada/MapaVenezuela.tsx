@@ -30,7 +30,7 @@ const posicionEtiqueta = {
 export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
   return (
     // El margen izquierdo deja sitio a los nombres de Maracaibo y San Cristóbal.
-    <div className="pt-7 pr-2 pb-3 pl-9 sm:pl-14">
+    <div className="pt-5 pr-2 pb-1 pl-9 sm:pl-14">
       <div className="relative">
         <svg viewBox={`0 0 ${ANCHO_TOTAL} ${VENEZUELA.alto}`} className="block w-full overflow-visible" role="img" aria-label="Mapa de Venezuela con la Guayana Esequiba">
           <path d={ESEQUIBO.d} className="fill-pie/45 stroke-lima/80" strokeWidth="1.6" strokeDasharray="5 4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />

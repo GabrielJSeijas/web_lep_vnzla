@@ -12,7 +12,6 @@ import { Aliados, Patrocinantes } from "./_secciones/portada/Patrocinantes";
 import { Cierre, Preguntas } from "@/components/portada/PreguntasYCierre";
 import { QueIncluye } from "@/components/portada/QueIncluye";
 import { QuienesSomos } from "@/components/portada/QuienesSomos";
-import { Tarjetas } from "@/components/portada/Tarjetas";
 
 export const metadata: Metadata = {
   title: { absolute: "LEP · Liga Empresarial de Pádel de Venezuela · Temporada 2027" },
@@ -35,7 +34,6 @@ export default function Portada() {
       <Suspense>
         <Patrocinantes /> {/* 9 */}
       </Suspense>
-      <Tarjetas /> {/* 10 */}
       <Lepworking /> {/* 11 */}
       <FranjaBolsa /> {/* 12 */}
       <Suspense>

@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTransition, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Logo } from "@/components/Logo";
 import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
 import { cerrarSesionEquipo } from "@/server/actions/admin/acceso";
 
 export interface EquipoShellDatos {
   nombre: string;
   logoUrl: string | null;
-  /** Ej. "Caracas · Parada 3 · 2027" */
+  categoria?: string;
+  /** Ej. "Caracas · 3era edición · 2026" */
   parada: string;
 }
 
@@ -30,42 +32,80 @@ export function EquipoShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [actualizando, iniciar] = useTransition();
+  const ultimoRefrescoRef = useRef(0);
+
+  // Refresco automático sin botón: al volver a la pestaña y cada 45s mientras esté visible.
+  useEffect(() => {
+    const INTERVALO_MS = 45_000;
+    const ENFRIAMIENTO_MS = 5_000;
+    ultimoRefrescoRef.current = Date.now();
+
+    function refrescar() {
+      if (document.visibilityState !== "visible") return;
+      const ahora = Date.now();
+      if (ahora - ultimoRefrescoRef.current < ENFRIAMIENTO_MS) return;
+      ultimoRefrescoRef.current = ahora;
+      router.refresh();
+    }
+
+    const id = window.setInterval(refrescar, INTERVALO_MS);
+    document.addEventListener("visibilitychange", refrescar);
+    window.addEventListener("focus", refrescar);
+
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", refrescar);
+      window.removeEventListener("focus", refrescar);
+    };
+  }, [router]);
 
   return (
-    <div className="min-h-dvh bg-[#f4f6fa] text-[#0f2147]">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3">
-          {mi ? (
-            <LogoEquipoEquilibrado nombre={mi.nombre} logoUrl={mi.logoUrl} tamano="md" sinBorde />
-          ) : null}
-          <div className="min-w-0 flex-1">
-            <Link href="/equipo" className="block truncate text-base font-black leading-tight text-[#0f2147]">
-              {mi?.nombre ?? "Mi equipo"}
+    <div className="min-h-dvh bg-[#f2f4f9] text-[#16296e]">
+      <header className="bg-gradient-to-r from-[#0f2147] via-[#16296e] to-[#1e45ae] text-white shadow-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <Link href="/equipo" className="shrink-0" aria-label="Ir a Mi Equipo">
+              <Logo color="blanco" className="h-10 w-auto sm:h-11" />
             </Link>
-            <p className="truncate text-xs font-semibold text-slate-500">
-              {mi?.parada ?? usuario}
-            </p>
+
+            <span
+              aria-hidden
+              className="h-9 w-[3px] shrink-0 rounded-full bg-[#c3e72e]"
+            />
+
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              {mi ? (
+                <LogoEquipoEquilibrado
+                  nombre={mi.nombre}
+                  logoUrl={mi.logoUrl}
+                  tamano="sm"
+                  className="sm:h-11 sm:w-16"
+                />
+              ) : null}
+              <div className="min-w-0">
+                <Link href="/equipo" className="block truncate text-sm font-black leading-tight text-white sm:text-base">
+                  {mi?.nombre ?? "Mi equipo"}
+                </Link>
+                <p className="truncate text-[11px] font-semibold text-white/75 sm:text-xs">
+                  {mi
+                    ? [mi.categoria, mi.parada].filter(Boolean).join(" · ")
+                    : usuario}
+                </p>
+              </div>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => iniciar(() => router.refresh())}
-            disabled={actualizando}
-            className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-[#0f2147] hover:bg-slate-50 disabled:opacity-60"
-          >
-            {actualizando ? "Actualizando…" : "Actualizar"}
-          </button>
+
           <form action={cerrarSesionEquipo}>
             <button
               type="submit"
-              className="min-h-11 shrink-0 cursor-pointer rounded-lg bg-[#0f2147] px-3 text-sm font-bold text-white hover:bg-[#1a3266]"
+              className="min-h-10 shrink-0 cursor-pointer rounded-lg border border-white/35 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20 sm:px-3.5 sm:text-sm"
             >
               Salir
             </button>
           </form>
         </div>
 
-        <nav aria-label="Secciones de mi equipo" className="mx-auto flex max-w-4xl gap-1 px-4">
+        <nav aria-label="Secciones de mi equipo" className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
           {PESTANAS.map((p) => {
             const activa = p.exacta ? pathname === p.href : pathname === p.href || pathname.startsWith(`${p.href}/`);
             return (
@@ -73,10 +113,10 @@ export function EquipoShell({
                 key={p.href}
                 href={p.href}
                 aria-current={activa ? "page" : undefined}
-                className={`flex min-h-11 flex-1 items-center justify-center border-b-4 px-2 text-center text-sm font-black sm:flex-none sm:px-5 ${
+                className={`flex min-h-11 flex-1 items-center justify-center border-b-4 px-2 text-center text-sm font-black transition sm:flex-none sm:px-5 ${
                   activa
-                    ? "border-[#c4f200] text-[#0f2147]"
-                    : "border-transparent text-slate-500 hover:text-[#0f2147]"
+                    ? "border-[#c3e72e] text-[#c3e72e]"
+                    : "border-transparent text-white/75 hover:text-white"
                 }`}
               >
                 {p.texto}
@@ -86,7 +126,7 @@ export function EquipoShell({
         </nav>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-5 pb-24">
+      <main className="mx-auto max-w-6xl px-4 py-5 pb-24 sm:px-6">
         {mi ? (
           children
         ) : (

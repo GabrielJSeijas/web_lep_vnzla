@@ -32,15 +32,17 @@ export interface TorneoEquipoProps {
   fixture: Record<number, PartidoFixtureEquipo[]>;
 }
 
-const NAVY = "#0f2147";
+const NAVY = "#16296e";
 
 function SubPestana({ href, activa, texto }: { href: string; activa: boolean; texto: string }) {
   return (
     <Link
       href={href}
       aria-current={activa ? "page" : undefined}
-      className={`flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-black sm:flex-none sm:px-6 ${
-        activa ? "bg-[#0f2147] text-white" : "bg-white text-[#0f2147] ring-1 ring-slate-300 hover:bg-slate-50"
+      className={`flex min-h-11 flex-1 items-center justify-center rounded-lg border px-3 text-sm font-black transition sm:flex-none sm:px-6 ${
+        activa
+          ? "border-transparent bg-[#16296e] text-white shadow-sm"
+          : "border-slate-300 bg-white text-[#16296e] hover:bg-slate-50"
       }`}
     >
       {texto}
@@ -134,14 +136,15 @@ export function TorneoEquipoView(props: TorneoEquipoProps) {
                 { clave: "otra", etiqueta: "Otra hora", items: lista.filter((s) => !s.hora || !valores.has(s.hora)) },
               ].filter((c) => c.items.length > 0);
               return (
-                <div key={jornada} className="rounded-2xl border border-slate-200 bg-white p-3">
-                  <h2 className="mb-3 text-sm font-black uppercase tracking-wide" style={{ color: NAVY }}>
+                <div key={jornada} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <h2 className="flex items-center gap-2 bg-[#16296e] px-4 py-2.5 text-sm font-black uppercase tracking-wider text-white">
+                    <span className="h-3.5 w-1 rounded-full bg-[#c3e72e]" aria-hidden />
                     Jornada {jornada}
                   </h2>
-                  <div className={`grid gap-3 ${columnas.length > 2 ? "sm:grid-cols-3" : columnas.length === 2 ? "sm:grid-cols-2" : ""}`}>
+                  <div className={`grid gap-3 p-3 ${columnas.length > 2 ? "sm:grid-cols-3" : columnas.length === 2 ? "sm:grid-cols-2" : ""}`}>
                     {columnas.map((col) => (
                       <div key={col.clave} className="space-y-2">
-                        <p className="text-xs font-black text-slate-500">{col.etiqueta}</p>
+                        <p className="rounded-lg bg-[#eef3fb] px-2.5 py-1 text-xs font-black text-[#16296e]">{col.etiqueta}</p>
                         {col.items.map((s) => (
                           <TarjetaSerie
                             key={s.partidoId}
@@ -167,16 +170,16 @@ export function TorneoEquipoView(props: TorneoEquipoProps) {
         </section>
       ) : (
         <section className="space-y-4">
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
+          <div className="flex gap-2 overflow-x-auto pb-1">
             {grupos.map((c) => (
               <Link
                 key={c.id}
                 href={`/equipo/torneo?vista=grupos&cat=${c.id}`}
                 aria-current={grupoActivo?.id === c.id ? "page" : undefined}
-                className={`flex min-h-11 shrink-0 items-center rounded-lg px-4 text-sm font-black ${
+                className={`flex min-h-11 shrink-0 items-center rounded-lg border px-4 text-sm font-black ${
                   grupoActivo?.id === c.id
-                    ? "bg-[#c4f200] text-[#0f2147]"
-                    : "bg-white text-[#0f2147] ring-1 ring-slate-300 hover:bg-slate-50"
+                    ? "border-transparent bg-[#c4f200] text-[#0f2147]"
+                    : "border-slate-300 bg-white text-[#0f2147] hover:bg-slate-50"
                 }`}
               >
                 {c.nombre}
@@ -190,10 +193,15 @@ export function TorneoEquipoView(props: TorneoEquipoProps) {
             </p>
           ) : (
             grupoActivo.grupos.map((g) => (
-              <div key={g.letra} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <h2 className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm font-black" style={{ color: NAVY }}>
-                  {grupoActivo.nombre}
-                  {grupoActivo.multiplesGrupos ? ` · Grupo ${g.letra}` : ""}
+              <div key={g.letra} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <h2 className="flex items-center gap-2 bg-[#16296e] px-4 py-2.5 text-sm font-black uppercase tracking-wide text-white">
+                  <span className="h-3.5 w-1 rounded-full bg-[#c3e72e]" aria-hidden />
+                  <span>{grupoActivo.nombre}</span>
+                  {grupoActivo.multiplesGrupos ? (
+                    <span className="ml-1 rounded bg-[#c3e72e] px-2 py-0.5 text-[11px] font-black text-[#0f2147]">
+                      Grupo {g.letra}
+                    </span>
+                  ) : null}
                 </h2>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[420px] text-left text-sm">
@@ -283,7 +291,7 @@ function TarjetaSerie({
   const visitante = s.visitanteNombre ?? etiquetaReglaPosicion(s.reglaVisitante, { multiplesGrupos: s.multiplesGrupos });
   return (
     <div
-      className={`relative rounded-xl border p-2.5 ${esMio ? "border-[#0f2147] bg-[#eef3fb]" : "border-slate-200 bg-white"}`}
+      className={`relative rounded-xl border p-2.5 ${esMio ? "border-[#16296e] bg-[#eef3fb] ring-2 ring-[#c3e72e]/70" : "border-slate-200 bg-white"}`}
     >
       <button
         type="button"

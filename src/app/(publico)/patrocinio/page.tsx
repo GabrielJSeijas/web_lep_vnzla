@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Encabezado } from "@/components/Encabezado";
 import { FormPatrocinio } from "@/components/formularios/FormPatrocinio";
+import { MarcoFormulario } from "@/components/formularios/MarcoFormulario";
 import { getEstadosConEdiciones } from "@/server/queries/ediciones";
 
 export const metadata: Metadata = {
@@ -16,21 +16,14 @@ async function Formulario() {
 
 export default function PaginaPatrocinio() {
   return (
-    <>
-      <Encabezado titulo="Lleva tu marca a la cancha">
-        <p className="t-texto text-blanco/85">
-          Siete ciudades, empresas que ya están y un informe al cierre con lo que tu
-          marca consiguió. Cada propuesta se arma según las ciudades y los objetivos de
-          la marca.
-        </p>
-      </Encabezado>
-      <section className="sobre-claro bg-gris px-6 py-16">
-        <div className="mx-auto max-w-[760px]">
-          <Suspense>
-            <Formulario />
-          </Suspense>
-        </div>
-      </section>
-    </>
+    <MarcoFormulario
+      antetitulo="Patrocinio · Temporada 2027"
+      titulo="Lleva tu marca a la cancha"
+      descripcion="Siete ciudades, empresas que ya están y un informe al cierre con lo que tu marca consiguió. Cada propuesta se arma según tus objetivos."
+    >
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-slate-100" />}>
+        <Formulario />
+      </Suspense>
+    </MarcoFormulario>
   );
 }

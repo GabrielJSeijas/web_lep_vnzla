@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { TorneoEquipoView } from "@/components/equipo/TorneoEquipoView";
 import { requireEquipo } from "@/server/auth/guardas";
 import {
@@ -13,7 +14,31 @@ import {
 
 export const metadata: Metadata = { title: "Torneo" };
 
-export default async function TorneoEquipo({ searchParams }: PageProps<"/equipo/torneo">) {
+function EsqueletoTorneo() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Cargando Torneo">
+      <div className="flex gap-2">
+        <div className="h-11 w-28 animate-pulse rounded-lg bg-white" />
+        <div className="h-11 w-28 animate-pulse rounded-lg bg-white" />
+      </div>
+      <div className="h-64 animate-pulse rounded-2xl bg-white" />
+    </div>
+  );
+}
+
+export default function TorneoEquipo({ searchParams }: PageProps<"/equipo/torneo">) {
+  return (
+    <Suspense fallback={<EsqueletoTorneo />}>
+      <TorneoEquipoContenido searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TorneoEquipoContenido({
+  searchParams,
+}: {
+  searchParams: PageProps<"/equipo/torneo">["searchParams"];
+}) {
   const sesion = await requireEquipo();
   const mi = await getMiEquipo(sesion.id);
   if (!mi) return null; // el marco ya muestra el estado vacío
