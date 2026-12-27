@@ -74,15 +74,15 @@ export function Intercambio() {
           </dl>
         </div>
 
-        {/* Escenario visual del mapa de España */}
-        <div className="relative mx-auto flex w-full max-w-[280px] items-center justify-center rounded-3xl border border-white/15 bg-white/[0.05] px-7 py-8 shadow-[0_18px_48px_-16px_rgba(0,0,0,0.45)] backdrop-blur-sm md:mx-0">
+        {/* Escenario visual del mapa de España (sin bloque) */}
+        <div className="relative mx-auto flex w-full max-w-[260px] items-center justify-center py-2 md:mx-0">
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-3xl bg-[radial-gradient(circle_at_50%_50%,rgba(195,231,46,0.12)_0%,transparent_70%)]"
+            className="pointer-events-none absolute -inset-6 rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(195,231,46,0.12)_0%,transparent_70%)] blur-xl"
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute -bottom-3 right-3 select-none text-6xl font-black tracking-tight text-transparent opacity-15"
+            className="pointer-events-none absolute -right-2 -bottom-4 select-none text-6xl font-black tracking-tight text-transparent opacity-15"
             style={{ WebkitTextStroke: "1.5px #ffffff" }}
           >
             ESP
