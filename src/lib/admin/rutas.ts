@@ -60,6 +60,10 @@ export function rutaBolsa(
   return conQuery("/admin/bolsa", opts);
 }
 
+export function rutaArmarTorneo(edicionId?: string | number): string {
+  return conQuery("/admin/armar-torneo", { edicion: edicionId });
+}
+
 export function rutaJornadas(edicionId?: string | number): string {
   return conQuery("/admin/jornadas", { edicion: edicionId });
 }

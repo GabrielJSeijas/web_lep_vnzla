@@ -49,6 +49,8 @@ export type PartidoTabla = {
   situacion: "PROGRAMADO" | "JUGADO" | "WO" | "ANULADO";
   ganadorId: number | null;
   sets: { juegosLocal: number; juegosVisitante: number }[];
+  /** Tie-break de desempate en Regiones (serie de 2 empatada 1–1): suma 1 set y decide la serie, NO cuenta como partido. */
+  esTiebreakDesempate?: boolean;
 };
 
 /** 1 Pts · 2 SG · 3 PG−PP · 4 SF−SC · 5 GF−GC · 6 Enfrentamiento directo · 7 Alfabético */
@@ -148,7 +150,10 @@ export function computeStandings(
   // victoriasSeries[a][b] = veces que a le ganó una serie a b (enfrentamiento directo)
   const victoriasSeries = new Map<number, Map<number, number>>();
   // Agrupación por serie cuando los partidos incluyen serieId o jornada
-  const series = new Map<string, { a: number; b: number; winsA: number; winsB: number }>();
+  const series = new Map<
+    string,
+    { a: number; b: number; winsA: number; winsB: number; tiebreakGanador: number | null }
+  >();
 
   const sumarMapa = (mapa: Map<number, Map<number, number>>, ganador: number, perdedor: number) => {
     const m = mapa.get(ganador) ?? new Map<number, number>();
@@ -157,6 +162,33 @@ export function computeStandings(
   };
 
   for (const p of partidos) {
+    // Supertie de desempate de serie en Regiones (serie de 2 empatada 1–1):
+    // NO suma partido (PJ/PG/PP) ni set (SF/SC) ni juegos; SOLO define quién se lleva la serie (+3 pts → 4–1).
+    if (p.esTiebreakDesempate) {
+      if (p.situacion !== "JUGADO" && p.situacion !== "WO") continue;
+      const gId = p.ganadorId;
+      if (gId !== p.localId && gId !== p.visitanteId) continue;
+      const lId = gId === p.localId ? p.visitanteId : p.localId;
+      const g = filas.get(gId);
+      const l = filas.get(lId);
+      if (!g || !l) continue;
+
+      const claveSerie =
+        p.serieId !== undefined
+          ? `s:${p.serieId}`
+          : p.jornada !== undefined
+            ? `j:${p.jornada}:${Math.min(p.localId, p.visitanteId)}-${Math.max(p.localId, p.visitanteId)}`
+            : null;
+      if (claveSerie) {
+        const a = Math.min(gId, lId);
+        const b = Math.max(gId, lId);
+        const s = series.get(claveSerie) ?? { a, b, winsA: 0, winsB: 0, tiebreakGanador: null };
+        s.tiebreakGanador = gId;
+        series.set(claveSerie, s);
+      }
+      continue;
+    }
+
     const r = resolver(p, modoWO);
     if (!r) continue;
     const g = filas.get(r.ganador);
@@ -181,7 +213,7 @@ export function computeStandings(
       g.puntos += PUNTOS_PARTIDO_GANADO;
       const a = Math.min(r.ganador, r.perdedor);
       const b = Math.max(r.ganador, r.perdedor);
-      const s = series.get(claveSerie) ?? { a, b, winsA: 0, winsB: 0 };
+      const s = series.get(claveSerie) ?? { a, b, winsA: 0, winsB: 0, tiebreakGanador: null };
       if (r.ganador === a) s.winsA++;
       else s.winsB++;
       series.set(claveSerie, s);
@@ -194,14 +226,22 @@ export function computeStandings(
   }
 
   for (const s of series.values()) {
-    if (s.winsA >= 2 && s.winsA > s.winsB) {
+    const ganadorSerie =
+      s.winsA > s.winsB && s.winsA >= 2
+        ? s.a
+        : s.winsB > s.winsA && s.winsB >= 2
+          ? s.b
+          : s.winsA === 1 && s.winsB === 1 && s.tiebreakGanador != null
+            ? s.tiebreakGanador
+            : null;
+    if (ganadorSerie === s.a) {
       const g = filas.get(s.a);
       if (g) {
         g.seriesGanadas++;
         g.puntos += PUNTOS_SERIE_GANADA;
       }
       sumarMapa(victoriasSeries, s.a, s.b);
-    } else if (s.winsB >= 2 && s.winsB > s.winsA) {
+    } else if (ganadorSerie === s.b) {
       const g = filas.get(s.b);
       if (g) {
         g.seriesGanadas++;

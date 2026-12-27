@@ -10,6 +10,7 @@ export type EquipoVista = {
   id: number;
   nombre: string;
   empresaId: number;
+  logoUrl: string | null;
   categoriaId: number;
   categoria: string;
   codigoCategoria: string;
@@ -30,7 +31,7 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
     where: { edicionId },
     orderBy: [{ empresa: { nombre: "asc" } }, { sufijo: "asc" }],
     include: {
-      empresa: { select: { nombre: true, marca: true, whatsapp: true } },
+      empresa: { select: { nombre: true, marca: true, whatsapp: true, logoUrl: true } },
       categoria: { select: { id: true, nombre: true, codigo: true } },
       usuario: { select: { id: true, usuario: true, activo: true } },
       jugadores: { orderBy: { id: "asc" }, include: { categoriaDeclarada: { select: { codigo: true } } } },
@@ -66,6 +67,7 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
       id: f.id,
       nombre: nombreEquipo(f),
       empresaId: f.empresaId,
+      logoUrl: f.logoUrl ?? f.empresa.logoUrl,
       categoriaId: f.categoriaId,
       categoria: f.categoria.nombre,
       codigoCategoria: f.categoria.codigo,

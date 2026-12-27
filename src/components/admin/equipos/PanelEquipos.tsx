@@ -10,6 +10,7 @@ import {
   alternarAcceso, asignarSinInscripcion, crearAcceso, guardarDatosEquipo, regenerarClave, resolverJugador, retirarConMotivo, sugerirClave,
 } from "@/server/actions/panel/equipos";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
 import { CredentialsModal } from "../CredentialsModal";
 import { IconoCandado } from "../Iconos";
 import { AlertaFila, BOTON_CONTORNO, BOTON_LIMA, BOTON_PELIGRO, Buscador, Decision, INPUT, MasterDetail, Pildora, Seccion } from "../preinscripciones/piezas";
@@ -117,8 +118,11 @@ export function PanelEquipos({
                 <li key={e.id}>
                   <button type="button" onClick={() => elegir(e.id)} aria-current={e.id === id ? "true" : undefined}
                     className={`w-full rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lep-navy)] ${e.id === id ? "border-[var(--lep-navy)] bg-[var(--lep-surface)] shadow-sm" : "border-[var(--lep-border)] bg-[var(--lep-surface)] hover:border-[var(--lep-border-strong)]"}`}>
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="truncate text-sm font-extrabold text-[var(--lep-navy)]">{e.nombre}</span>
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <LogoEquipoEquilibrado nombre={e.nombre} logoUrl={e.logoUrl} tamano="sm" />
+                        <span className="truncate text-sm font-extrabold text-[var(--lep-navy)]">{e.nombre}</span>
+                      </span>
                       <StatusBadge tono={e.situacion === "APROBADO" ? "activo" : "neutro"}>{textoSituacion[e.situacion]}</StatusBadge>
                     </span>
                     <span className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -138,14 +142,31 @@ export function PanelEquipos({
           ) : (
             <div className="flex flex-col gap-4 pb-8">
               <button type="button" onClick={() => setVer(false)} className={`${BOTON_CONTORNO} self-start lg:hidden`}>← Volver a la lista</button>
-              <header className="rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface)] p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h2 className="text-xl font-extrabold text-[var(--lep-navy)]">{actual.nombre}</h2>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5"><CategoryChip>{actual.categoria}</CategoryChip><StatusBadge tono={actual.situacion === "APROBADO" ? "activo" : "neutro"}>{textoSituacion[actual.situacion]}</StatusBadge></div>
+              <header className="flex items-stretch gap-3">
+                <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface)] p-4">
+                  <h2 className="truncate text-xl font-extrabold text-[var(--lep-navy)]">{actual.nombre}</h2>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <CategoryChip>{actual.categoria}</CategoryChip>
+                    <StatusBadge tono={actual.situacion === "APROBADO" ? "activo" : "neutro"}>{textoSituacion[actual.situacion]}</StatusBadge>
                   </div>
+                  {soloLectura && <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--lep-navy)]"><IconoCandado size={16} /> Parada finalizada: solo lectura.</p>}
                 </div>
-                {soloLectura && <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--lep-navy)]"><IconoCandado size={16} /> Parada finalizada: solo lectura.</p>}
+                <div
+                  title={actual.nombre}
+                  className="flex w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--lep-border)] bg-white p-3 sm:w-40"
+                >
+                  {actual.logoUrl ? (
+                    <img
+                      src={actual.logoUrl}
+                      alt={actual.nombre}
+                      className="h-16 w-full object-contain"
+                    />
+                  ) : (
+                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--lep-navy)] text-sm font-black text-white">
+                      {actual.nombre.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                </div>
               </header>
 
               <Seccion titulo="Datos del equipo" accion={!soloLectura && !editando ? <button type="button" className={BOTON_CONTORNO} onClick={() => setEditando(true)}>Editar datos</button> : undefined}>
@@ -268,6 +289,7 @@ export function PanelEquipos({
 
       {credActual && (
         <CredentialsModal abierto titulo="Credenciales del equipo" subtitulo={`${credActual.cred.equipo} · ${credActual.cred.categoria}`} usuario={credActual.cred.usuario} clave={credActual.cred.clave}
+          logoUrl={equipos.find((e) => e.nombre === credActual.cred.equipo)?.logoUrl ?? actual?.logoUrl ?? null}
           telefonoWhatsApp={credActual.telefono}
           mensajeWhatsApp={mensajeCredenciales({ equipo: credActual.cred.equipo, usuario: credActual.cred.usuario, clave: credActual.cred.clave, url: `${typeof window === "undefined" ? "" : window.location.origin}/equipo/login` })}
           onClose={() => setCola((c) => c.slice(1))} />

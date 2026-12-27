@@ -124,6 +124,8 @@ export type EntradaAprobarAtomica = {
   aprobados: string[];
   /** Jugadores rechazados con motivo opcional (se guardan como RECHAZADO + notaRechazo). */
   rechazados: { cedula?: string; nombre: string; nota: string }[];
+  /** true cuando Admin/Mesa confirmó explícitamente aprobar por debajo del mínimo. */
+  confirmarBajoMinimo?: boolean;
 };
 
 export type CredencialCreada = {
@@ -158,12 +160,13 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
     if (!puedeEditarEdicion(sesion.rol, edicion.situacion)) {
       return { ok: false, mensaje: "La parada está finalizada: es solo lectura para Mesa técnica." };
     }
-    // Se exige también aquí: no basta con que el botón esté deshabilitado en pantalla.
+    // Aviso con confirmación explícita: si faltan jugadores y no se confirmó, pide confirmar.
     const minimo = minimoParaAprobar(await obtenerMinimosAprobacion(), edicion.formato, cfg?.minJugadoresParaAprobar ?? 0);
-    if (e.aprobados.length < minimo) {
+    const bajoMinimo = e.aprobados.length < minimo;
+    if (bajoMinimo && !e.confirmarBajoMinimo) {
       return {
         ok: false,
-        mensaje: `Faltan ${minimo - e.aprobados.length} jugador(es) aprobado(s) para llegar al mínimo de ${minimo}.`,
+        mensaje: `El mínimo recomendado es de ${minimo} jugadores aprobados (tiene ${e.aprobados.length}). Confirma si deseas aprobar esta inscripción de todas formas.`,
       };
     }
 
@@ -314,6 +317,7 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
           equipos: creados.length,
           jugadoresAprobados: aprobadosSet.size,
           jugadoresRechazados: e.rechazados.length,
+          ...(bajoMinimo ? { bajoMinimo: true, minimoRequerido: minimo } : {}),
         },
         tx,
       );

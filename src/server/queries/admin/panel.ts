@@ -1,6 +1,5 @@
 import "server-only";
 import type { Prisma, SituacionPreinscripcion } from "@prisma/client";
-import { TEMPORADA } from "@/lib/constantes";
 import { hoyVE } from "@/lib/fechas";
 import { db } from "../../db";
 
@@ -33,8 +32,7 @@ export const listarSedes = () =>
 
 export const listarEdiciones = () =>
   db.edicion.findMany({
-    where: { temporada: TEMPORADA },
-    orderBy: { fechaInicio: "asc" },
+    orderBy: [{ temporada: "desc" }, { fechaInicio: "asc" }],
     include: {
       estado: { select: { nombre: true } },
       sede: { select: { nombre: true, url: true } },

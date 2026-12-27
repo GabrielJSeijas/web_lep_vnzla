@@ -18,7 +18,7 @@ import { LogoPanelPlaceholder } from "@/components/Logo";
 import {
   COOKIE_PARADA_ACTIVA,
   esRutaGlobal,
-  rutaTorneoInteligente,
+  rutaGrupos,
 } from "@/lib/admin/rutas";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ModalCierreEdicion } from "./ModalCierreEdicion";
@@ -28,6 +28,7 @@ import {
   IconoJornadas,
   IconoCerrar,
   IconoChevronAbajo,
+  IconoChevronDerecha,
   IconoColapsar,
   IconoComercial,
   IconoEdiciones,
@@ -116,12 +117,13 @@ function vistaActualDesdeRuta(pathname: string): string {
   if (pathname === "/admin") return "Resumen";
   if (pathname.startsWith("/admin/preinscripciones")) return "Preinscripciones";
   if (pathname.startsWith("/admin/equipos")) return "Equipos";
+  if (pathname.startsWith("/admin/armar-torneo")) return "Armar torneo";
   if (pathname.startsWith("/admin/jornadas")) return "Jornadas";
-  if (pathname.startsWith("/admin/fase2/grupos")) return "Torneo / Grupos y cruces";
-  if (pathname.startsWith("/admin/fase2/horarios")) return "Torneo / Grilla y resultados";
-  if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Torneo / Eliminatorias";
-  if (pathname.startsWith("/admin/resultados")) return "Torneo / Tablas de posiciones";
-  if (pathname.startsWith("/admin/fase2")) return "Torneo";
+  if (pathname.startsWith("/admin/fase2/grupos")) return "Grupos";
+  if (pathname.startsWith("/admin/fase2/horarios")) return "Horarios y Resultados";
+  if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Grupos / Eliminatorias";
+  if (pathname.startsWith("/admin/resultados")) return "Grupos / Tablas de posiciones";
+  if (pathname.startsWith("/admin/fase2")) return "Grupos";
   if (pathname.startsWith("/admin/bolsa")) return "Bolsa de jugadores";
   if (pathname.startsWith("/admin/historial")) return "Historial de auditoría";
   if (pathname.startsWith("/admin/ediciones")) return "Ediciones";
@@ -261,15 +263,19 @@ export function AdminShell({
     paradaActiva?.fase === "FINALIZADA" &&
     !enGlobal;
 
-  const navParada = useMemo<NavItemDef[]>(
+  const itemResumen = useMemo<NavItemDef>(
+    () => ({
+      id: "resumen",
+      label: "Resumen",
+      href: "/admin",
+      icono: IconoResumen,
+      activo: (p) => p === "/admin",
+    }),
+    [],
+  );
+
+  const navPreTorneo = useMemo<NavItemDef[]>(
     () => [
-      {
-        id: "resumen",
-        label: "Resumen",
-        href: "/admin",
-        icono: IconoResumen,
-        activo: (p) => p === "/admin",
-      },
       {
         id: "preinscripciones",
         label: "Preinscripciones",
@@ -279,6 +285,17 @@ export function AdminShell({
         badgeDestacado: true,
         activo: (p) => p.startsWith("/admin/preinscripciones"),
       },
+      ...(rol === "ADMIN"
+        ? [
+            {
+              id: "armar-torneo",
+              label: "Armar torneo",
+              href: "/admin/armar-torneo",
+              icono: IconoAjustes,
+              activo: (p: string) => p.startsWith("/admin/armar-torneo"),
+            } satisfies NavItemDef,
+          ]
+        : []),
       {
         id: "equipos",
         label: "Equipos",
@@ -288,20 +305,6 @@ export function AdminShell({
         activo: (p) => p.startsWith("/admin/equipos"),
       },
       {
-        id: "jornadas",
-        label: "Jornadas",
-        href: "/admin/jornadas",
-        icono: IconoJornadas,
-        activo: (p) => p.startsWith("/admin/jornadas"),
-      },
-      {
-        id: "torneo",
-        label: "Torneo",
-        href: rutaTorneoInteligente(tieneGrillaOficial),
-        icono: IconoTorneo,
-        activo: (p) => p.startsWith("/admin/fase2") || p.startsWith("/admin/resultados"),
-      },
-      {
         id: "bolsa",
         label: "Bolsa",
         href: "/admin/bolsa",
@@ -309,16 +312,61 @@ export function AdminShell({
         badge: badges.bolsaPorRevisar,
         activo: (p) => p.startsWith("/admin/bolsa"),
       },
+    ],
+    [badges, rol],
+  );
+
+  const navCompetencia = useMemo<NavItemDef[]>(
+    () => [
       {
-        id: "historial",
-        label: "Historial",
-        href: "/admin/historial",
-        icono: IconoHistorial,
-        activo: (p) => p.startsWith("/admin/historial"),
+        id: "horarios",
+        label: "Horarios y Resultados",
+        href: "/admin/fase2/horarios",
+        icono: IconoEdiciones,
+        activo: (p) => p.startsWith("/admin/fase2/horarios"),
+      },
+      {
+        id: "torneo",
+        label: "Grupos",
+        href: rutaGrupos(),
+        icono: IconoTorneo,
+        activo: (p) =>
+          p.startsWith("/admin/fase2/grupos") ||
+          p.startsWith("/admin/fase2/eliminatorias") ||
+          p.startsWith("/admin/resultados"),
+      },
+      {
+        id: "jornadas",
+        label: "Jornadas",
+        href: "/admin/jornadas",
+        icono: IconoJornadas,
+        activo: (p) => p.startsWith("/admin/jornadas"),
       },
     ],
-    [badges, tieneGrillaOficial],
+    [],
   );
+
+  const itemHistorial = useMemo<NavItemDef>(
+    () => ({
+      id: "historial",
+      label: "Historial",
+      href: "/admin/historial",
+      icono: IconoHistorial,
+      activo: (p) => p.startsWith("/admin/historial"),
+    }),
+    [],
+  );
+
+  const enPreTorneo = useMemo(
+    () => navPreTorneo.some((i) => i.activo(pathname)),
+    [navPreTorneo, pathname],
+  );
+  const badgePreTorneo =
+    badges.preinscripcionesNuevas + badges.jugadoresPendientes + badges.bolsaPorRevisar;
+  const [preTorneoAbierto, setPreTorneoAbierto] = useState<boolean>(enPreTorneo);
+  useEffect(() => {
+    if (enPreTorneo) setPreTorneoAbierto(true);
+  }, [enPreTorneo]);
 
   const navGlobal = useMemo<NavItemDef[]>(
     () => [
@@ -409,12 +457,18 @@ export function AdminShell({
   }
 
   const vistaLabel = vistaActualDesdeRuta(pathname);
+  const etiquetaEdicion = (p: ParadaResumen) => {
+    if (!p.numero) return p.ciudad;
+    const suf =
+      p.numero === 1 ? "1era" : p.numero === 2 ? "2da" : p.numero === 3 ? "3era" : `${p.numero}ta`;
+    return `${p.ciudad} ${suf} edición`;
+  };
   const breadcrumbRaiz = enGlobal
     ? "Circuito Global"
     : historialTodas
       ? "Todas las paradas"
       : paradaActiva
-        ? paradaActiva.ciudad
+        ? etiquetaEdicion(paradaActiva)
         : "Panel";
   const rolTexto = rol === "ADMIN" ? "Admin" : "Mesa";
   const rolSub = rol === "ADMIN" ? "Administrador" : "Mesa Técnica";
@@ -494,6 +548,78 @@ export function AdminShell({
     );
   }
 
+  function renderNavParada(compacto: boolean) {
+    return (
+      <>
+        {renderNavLink(itemResumen, compacto)}
+
+        {compacto ? (
+          <div className="my-1 border-y border-white/10 py-1">
+            {navPreTorneo.map((item) => renderNavLink(item, true))}
+          </div>
+        ) : (
+          <div className="my-1">
+            <button
+              type="button"
+              aria-expanded={preTorneoAbierto}
+              onClick={() => setPreTorneoAbierto((v) => !v)}
+              className={`flex h-9 w-full cursor-pointer items-center gap-2 rounded-[9px] px-2.5 text-[12.5px] font-bold transition-colors ${
+                enPreTorneo && !preTorneoAbierto
+                  ? "bg-white/10 text-white"
+                  : "text-[#cbd5e1] hover:bg-white/[0.06] hover:text-white"
+              }`}
+            >
+              {preTorneoAbierto ? (
+                <IconoChevronAbajo
+                  size={14}
+                  className="shrink-0 text-[var(--lep-lime,#c4f200)]"
+                />
+              ) : (
+                <IconoChevronDerecha
+                  size={14}
+                  className="shrink-0 text-[var(--lep-lime,#c4f200)]"
+                />
+              )}
+              <span className="flex-1 truncate text-left">Pre-torneo</span>
+              {!preTorneoAbierto && badgePreTorneo > 0 && (
+                <span
+                  className="rounded-full px-1.5 py-0.5 text-[11px] font-extrabold leading-none"
+                  style={
+                    badges.preinscripcionesNuevas > 0
+                      ? {
+                          background: "var(--lep-lime, #c4f200)",
+                          color: "var(--lep-navy, #0f2147)",
+                        }
+                      : {
+                          background: "rgba(255,255,255,0.14)",
+                          color: "#e2e8f0",
+                        }
+                  }
+                >
+                  {badgePreTorneo}
+                </span>
+              )}
+            </button>
+
+            {preTorneoAbierto && (
+              <div className="ml-3 mt-0.5 border-l border-white/12 pl-2">
+                {navPreTorneo.map((item) => renderNavLink(item, false))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mt-1">
+          {navCompetencia.map((item) => renderNavLink(item, compacto))}
+        </div>
+
+        <div className="mt-4 border-t border-white/10 pt-2">
+          {renderNavLink(itemHistorial, compacto)}
+        </div>
+      </>
+    );
+  }
+
   return (
     <div
       className="flex min-h-dvh w-full"
@@ -570,7 +696,7 @@ export function AdminShell({
           aria-label="Navegación principal del panel"
           className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
         >
-          {!mostrarAlcanceGlobal && navParada.map((item) => renderNavLink(item, colapsada))}
+          {!mostrarAlcanceGlobal && renderNavParada(colapsada)}
 
           {rol === "ADMIN" && (
             <>
@@ -665,7 +791,7 @@ export function AdminShell({
               aria-label="Menú móvil"
               className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
             >
-              {!mostrarAlcanceGlobal && navParada.map((item) => renderNavLink(item, false))}
+              {!mostrarAlcanceGlobal && renderNavParada(false)}
               {rol === "ADMIN" && (
                 <>
                   {!mostrarAlcanceGlobal && <div className="mx-1.5 my-3 h-px bg-white/10" />}
