@@ -121,7 +121,7 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
         </div>
       </div>
 
-      {/* Podio en 3 columnas amplias */}
+      {/* Podio real con escalones (2.º · 1.º · 3.º) */}
       {actual.podio.length > 0 && (
         <div
           className="mt-6 grid gap-5 md:grid-cols-3"
@@ -129,40 +129,95 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
         >
           {actual.podio.map((cat) => {
             const primero = cat.puestos.find((p) => p.puesto === 1);
-            const resto = cat.puestos.filter((p) => p.puesto !== 1);
+            const segundo = cat.puestos.find((p) => p.puesto === 2);
+            const tercero = cat.puestos.find((p) => p.puesto === 3);
             return (
               <div
                 key={cat.categoria}
                 className="flex flex-col rounded-3xl bg-white p-5 shadow-[0_14px_34px_rgb(15_33_71/0.14)]"
               >
-                <p className="text-center text-[11px] font-black tracking-[0.2em] text-[#1e45ae] uppercase">
-                  {cat.categoria}
-                </p>
+                <div className="border-b border-slate-100 pb-3 text-center">
+                  <p className="font-display text-lg font-black tracking-tight text-[#0f2147] uppercase">
+                    {cat.categoria}
+                  </p>
+                </div>
 
-                {primero && (
-                  <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border-2 border-[#c3e72e] bg-[#f9fce8] px-4 py-5">
-                    <span className="mb-2 rounded-full bg-[#0f2147] px-2.5 py-0.5 text-[10px] font-black tracking-[0.14em] text-[#c3e72e] uppercase">
-                      1.º Campeón
-                    </span>
-                    <LogoEquipo equipo={primero.equipo} grande />
-                  </div>
-                )}
-
-                {resto.length > 0 && (
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    {resto.map((p) => (
-                      <div
-                        key={p.puesto}
-                        className="flex flex-col items-center justify-center rounded-xl border border-slate-100 bg-[#f8fafc] px-2 py-3"
-                      >
-                        <span className="mb-1.5 text-[10px] font-black tracking-[0.12em] text-slate-500 uppercase">
-                          {p.puesto}.º
+                <div className="mt-5 grid flex-1 grid-cols-3 items-end gap-2.5">
+                  {/* 2.º */}
+                  <div className="flex flex-col items-center">
+                    <div className="mb-2.5 flex h-12 w-full items-center justify-center px-1.5">
+                      {segundo && (
+                        <img
+                          src={LOGOS_EQUIPOS_EDICIONES[segundo.equipo] ?? ""}
+                          alt={segundo.equipo}
+                          title={segundo.equipo}
+                          className={`max-h-9 w-auto max-w-full object-contain ${
+                            LOGOS_EQUIPOS_EDICIONES[segundo.equipo] ? "" : "hidden"
+                          }`}
+                          loading="lazy"
+                        />
+                      )}
+                      {segundo && !LOGOS_EQUIPOS_EDICIONES[segundo.equipo] && (
+                        <span className="text-center text-[11px] leading-tight font-bold text-[#0f2147]">
+                          {segundo.equipo}
                         </span>
-                        <LogoEquipo equipo={p.equipo} />
-                      </div>
-                    ))}
+                      )}
+                    </div>
+                    <div className="flex h-12 w-full items-center justify-center rounded-t-xl bg-[#0f2147] font-display text-base font-black text-[#c3e72e]">
+                      2.º
+                    </div>
                   </div>
-                )}
+
+                  {/* 1.º */}
+                  <div className="flex flex-col items-center">
+                    <div className="mb-2.5 flex h-14 w-full items-center justify-center px-1.5">
+                      {primero && (
+                        <img
+                          src={LOGOS_EQUIPOS_EDICIONES[primero.equipo] ?? ""}
+                          alt={primero.equipo}
+                          title={primero.equipo}
+                          className={`max-h-11 w-auto max-w-full object-contain ${
+                            LOGOS_EQUIPOS_EDICIONES[primero.equipo] ? "" : "hidden"
+                          }`}
+                          loading="lazy"
+                        />
+                      )}
+                      {primero && !LOGOS_EQUIPOS_EDICIONES[primero.equipo] && (
+                        <span className="text-center text-xs leading-tight font-bold text-[#0f2147]">
+                          {primero.equipo}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex h-20 w-full items-center justify-center rounded-t-xl bg-[#0f2147] font-display text-xl font-black text-[#c3e72e]">
+                      1.º
+                    </div>
+                  </div>
+
+                  {/* 3.º */}
+                  <div className="flex flex-col items-center">
+                    <div className="mb-2.5 flex h-12 w-full items-center justify-center px-1.5">
+                      {tercero && (
+                        <img
+                          src={LOGOS_EQUIPOS_EDICIONES[tercero.equipo] ?? ""}
+                          alt={tercero.equipo}
+                          title={tercero.equipo}
+                          className={`max-h-9 w-auto max-w-full object-contain ${
+                            LOGOS_EQUIPOS_EDICIONES[tercero.equipo] ? "" : "hidden"
+                          }`}
+                          loading="lazy"
+                        />
+                      )}
+                      {tercero && !LOGOS_EQUIPOS_EDICIONES[tercero.equipo] && (
+                        <span className="text-center text-[11px] leading-tight font-bold text-[#0f2147]">
+                          {tercero.equipo}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex h-9 w-full items-center justify-center rounded-t-xl bg-[#0f2147] font-display text-sm font-black text-[#c3e72e]">
+                      3.º
+                    </div>
+                  </div>
+                </div>
               </div>
             );
           })}
