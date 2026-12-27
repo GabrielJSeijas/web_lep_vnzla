@@ -19,13 +19,6 @@ export function QuienesSomos() {
         <polygon points="900,0 1440,0 1440,620 720,620" fill="#091530" fillOpacity="0.45" />
         <line x1="900" y1="0" x2="720" y2="620" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="1.5" />
       </svg>
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -top-10 -right-4 -z-10 select-none text-[240px] leading-none font-black tracking-tight text-transparent opacity-[0.07]"
-        style={{ WebkitTextStroke: "2px #ffffff" }}
-      >
-        LEP
-      </span>
 
       <div className="contenedor grid items-center gap-12 py-16 lg:grid-cols-[1.08fr_1fr] lg:gap-16 lg:py-[92px]">
         <div className="relative">
