@@ -29,8 +29,8 @@ export function Preguntas() {
           }}
         />
         <span
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[220px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[320px]"
-          style={{ WebkitTextStroke: "2px rgba(15, 33, 71, 0.05)" }}
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[280px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[460px] lg:text-[560px]"
+          style={{ WebkitTextStroke: "2px rgba(15, 33, 71, 0.055)" }}
         >
           LEP
         </span>
