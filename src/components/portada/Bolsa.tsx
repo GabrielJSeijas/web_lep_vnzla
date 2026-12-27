@@ -14,6 +14,9 @@ export function FranjaBolsa() {
           className="absolute inset-y-0 -right-24 w-[38%] bg-white/[0.14]"
           style={{ transform: "skewX(-18deg)" }}
         />
+        <span className="pointer-events-none absolute top-1/2 -right-4 -translate-y-1/2 font-display text-[170px] leading-none font-black tracking-[-0.06em] text-[#0f2147]/[0.09] select-none md:right-6 md:text-[230px]">
+          LEP
+        </span>
       </div>
 
       <div className="contenedor flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
