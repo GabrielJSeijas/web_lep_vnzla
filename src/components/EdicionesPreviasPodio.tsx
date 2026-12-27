@@ -94,21 +94,31 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
               {actual.titulo}
             </p>
             <p className="mt-0.5 text-xs font-medium text-white/70">
-              {actual.fechas ?? "Jugada"}
-              {actual.lugar ? ` · ${actual.lugar}` : ""}
+              {(actual.fechas ?? "Jugada").replace(/\s*\(solo sábados\)/i, "")}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIndice((i) => Math.min(lista.length - 1, i + 1))}
-          disabled={!puedeSiguiente}
-          aria-label="Ver edición más reciente"
-          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg font-black text-white transition hover:bg-[#c3e72e] hover:text-[#0f2147] disabled:cursor-not-allowed disabled:opacity-30"
-        >
-          →
-        </button>
+        <div className="relative flex items-center gap-5">
+          {actual.lugar && (
+            <div className="hidden border-r border-white/15 pr-5 text-right sm:block">
+              <p className="text-[10px] font-black tracking-[0.2em] text-[#c3e72e] uppercase">
+                Sede
+              </p>
+              <p className="text-sm font-extrabold text-white">{actual.lugar}</p>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIndice((i) => Math.min(lista.length - 1, i + 1))}
+            disabled={!puedeSiguiente}
+            aria-label="Ver edición más reciente"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg font-black text-white transition hover:bg-[#c3e72e] hover:text-[#0f2147] disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            →
+          </button>
+        </div>
       </div>
 
       {/* Podio en 3 columnas amplias */}
