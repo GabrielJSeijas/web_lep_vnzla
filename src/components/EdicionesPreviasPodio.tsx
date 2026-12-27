@@ -146,22 +146,20 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
                   {/* 2.º */}
                   <div className="flex flex-col items-center">
                     <div className="mb-2.5 flex h-12 w-full items-center justify-center px-1.5">
-                      {segundo && (
-                        <img
-                          src={LOGOS_EQUIPOS_EDICIONES[segundo.equipo] ?? ""}
-                          alt={segundo.equipo}
-                          title={segundo.equipo}
-                          className={`max-h-9 w-auto max-w-full object-contain ${
-                            LOGOS_EQUIPOS_EDICIONES[segundo.equipo] ? "" : "hidden"
-                          }`}
-                          loading="lazy"
-                        />
-                      )}
-                      {segundo && !LOGOS_EQUIPOS_EDICIONES[segundo.equipo] && (
-                        <span className="text-center text-[11px] leading-tight font-bold text-[#0f2147]">
-                          {segundo.equipo}
-                        </span>
-                      )}
+                      {segundo &&
+                        (LOGOS_EQUIPOS_EDICIONES[segundo.equipo] ? (
+                          <img
+                            src={LOGOS_EQUIPOS_EDICIONES[segundo.equipo]}
+                            alt={segundo.equipo}
+                            title={segundo.equipo}
+                            className="max-h-9 w-auto max-w-full object-contain"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="text-center text-[11px] leading-tight font-bold text-[#0f2147]">
+                            {segundo.equipo}
+                          </span>
+                        ))}
                     </div>
                     <div className="flex h-12 w-full items-center justify-center rounded-t-xl bg-[#0f2147] font-display text-base font-black text-[#c3e72e]">
                       2.º
@@ -171,22 +169,20 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
                   {/* 1.º */}
                   <div className="flex flex-col items-center">
                     <div className="mb-2.5 flex h-14 w-full items-center justify-center px-1.5">
-                      {primero && (
-                        <img
-                          src={LOGOS_EQUIPOS_EDICIONES[primero.equipo] ?? ""}
-                          alt={primero.equipo}
-                          title={primero.equipo}
-                          className={`max-h-11 w-auto max-w-full object-contain ${
-                            LOGOS_EQUIPOS_EDICIONES[primero.equipo] ? "" : "hidden"
-                          }`}
-                          loading="lazy"
-                        />
-                      )}
-                      {primero && !LOGOS_EQUIPOS_EDICIONES[primero.equipo] && (
-                        <span className="text-center text-xs leading-tight font-bold text-[#0f2147]">
-                          {primero.equipo}
-                        </span>
-                      )}
+                      {primero &&
+                        (LOGOS_EQUIPOS_EDICIONES[primero.equipo] ? (
+                          <img
+                            src={LOGOS_EQUIPOS_EDICIONES[primero.equipo]}
+                            alt={primero.equipo}
+                            title={primero.equipo}
+                            className="max-h-11 w-auto max-w-full object-contain"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="text-center text-xs leading-tight font-bold text-[#0f2147]">
+                            {primero.equipo}
+                          </span>
+                        ))}
                     </div>
                     <div className="flex h-20 w-full items-center justify-center rounded-t-xl bg-[#0f2147] font-display text-xl font-black text-[#c3e72e]">
                       1.º
@@ -196,22 +192,20 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
                   {/* 3.º */}
                   <div className="flex flex-col items-center">
                     <div className="mb-2.5 flex h-12 w-full items-center justify-center px-1.5">
-                      {tercero && (
-                        <img
-                          src={LOGOS_EQUIPOS_EDICIONES[tercero.equipo] ?? ""}
-                          alt={tercero.equipo}
-                          title={tercero.equipo}
-                          className={`max-h-9 w-auto max-w-full object-contain ${
-                            LOGOS_EQUIPOS_EDICIONES[tercero.equipo] ? "" : "hidden"
-                          }`}
-                          loading="lazy"
-                        />
-                      )}
-                      {tercero && !LOGOS_EQUIPOS_EDICIONES[tercero.equipo] && (
-                        <span className="text-center text-[11px] leading-tight font-bold text-[#0f2147]">
-                          {tercero.equipo}
-                        </span>
-                      )}
+                      {tercero &&
+                        (LOGOS_EQUIPOS_EDICIONES[tercero.equipo] ? (
+                          <img
+                            src={LOGOS_EQUIPOS_EDICIONES[tercero.equipo]}
+                            alt={tercero.equipo}
+                            title={tercero.equipo}
+                            className="max-h-9 w-auto max-w-full object-contain"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="text-center text-[11px] leading-tight font-bold text-[#0f2147]">
+                            {tercero.equipo}
+                          </span>
+                        ))}
                     </div>
                     <div className="flex h-9 w-full items-center justify-center rounded-t-xl bg-[#0f2147] font-display text-sm font-black text-[#c3e72e]">
                       3.º
