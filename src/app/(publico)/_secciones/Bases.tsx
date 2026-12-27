@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FORMATOS } from "@/lib/formatos";
-import { CALENDARIO_FORMATO, lineaBCV, type Formato } from "@/lib/formato";
+import { CALENDARIO_FORMATO, lineaBCV, lineaPartidos, precioPorJugador, type Formato } from "@/lib/formato";
+import { lineaHorario } from "@/server/adapters/publico/bloques-horarios";
 
 const CATEGORIAS_OFICIALES = [
   { nombre: "7ma", rama: "Masculino" },
@@ -8,12 +9,6 @@ const CATEGORIAS_OFICIALES = [
   { nombre: "Suma 11", rama: "Masculino" },
   { nombre: "Máster 45", rama: "Masculino" },
 ] as const;
-
-function costoSinTodoIncluido(formato: Formato, precioJugador: number): string {
-  return formato === "CARACAS"
-    ? `${precioJugador} $ + IVA por jugador`
-    : `${precioJugador} $ por jugador`;
-}
 
 export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2" }) {
   const Titulo = titulo;
@@ -88,7 +83,7 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
                     {c.nombre}
                   </h3>
                   <span className="text-xs font-bold tracking-[0.16em] text-[#5b677c] uppercase">
-                    {c.horario}
+                    {lineaHorario(f)}
                   </span>
                 </div>
                 <p className="mt-1.5 text-sm font-semibold text-[#5b677c]">
@@ -121,10 +116,10 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
                     <strong className="text-[#16296e]">Formato de serie:</strong>{" "}
                     {reglaSerie}
                   </p>
+                  <p>{lineaPartidos(d)}.</p>
                   <p>
-                    +{d.partidosFinal} partidos si llegas a la final.{" "}
                     <strong className="text-[#16296e]">
-                      {costoSinTodoIncluido(f, d.precioJugador)}, mínimo {d.minimoEquipo} $ por equipo.
+                      {precioPorJugador(d)}, mínimo {d.minimoEquipo}&nbsp;$ por equipo.
                     </strong>
                   </p>
                 </div>
