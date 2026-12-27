@@ -32,6 +32,27 @@ export function Heroe() {
   return (
     <section id="temporada" className="relative isolate flex min-h-[calc(100svh-76px)] flex-col text-blanco">
       <FotoFondo src={FOTOS.heroe} preload />
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5] overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e]">
+        {/* Planos geométricos diagonales de profundidad (sin líneas verdes) */}
+        <svg viewBox="0 0 1440 860" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" fill="none">
+          <polygon points="820,0 1440,0 1440,860 540,860" fill="#1e45ae" fillOpacity="0.28" />
+          <polygon points="1060,0 1440,0 1440,860 790,860" fill="#091530" fillOpacity="0.48" />
+          <polygon points="0,620 420,860 0,860" fill="#071026" fillOpacity="0.55" />
+          <polygon points="0,0 320,0 0,480" fill="#1e45ae" fillOpacity="0.2" />
+          {/* Líneas sutiles blancas de separación */}
+          <line x1="818" y1="0" x2="538" y2="860" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="1.5" />
+          <line x1="1060" y1="0" x2="790" y2="860" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="1.2" />
+          <path d="M-20 200 L370 -20" stroke="#ffffff" strokeOpacity="0.08" strokeWidth="1" />
+          {/* Malla de puntos sutil en la esquina superior derecha */}
+          <defs>
+            <pattern id="puntosHero" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.3" fill="#ffffff" fillOpacity="0.14" />
+            </pattern>
+          </defs>
+          <polygon points="980,0 1440,0 1440,520 820,520" fill="url(#puntosHero)" />
+        </svg>
+        <div className="absolute right-[18%] -bottom-24 h-[340px] w-[520px] -rotate-12 rounded-full bg-[#1e45ae]/30 blur-[110px]" />
+      </div>
       <div className="contenedor grid flex-1 items-center gap-6 pt-3 pb-12 lg:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] lg:gap-8">
         {/* Móvil: primero la parada y sus botones; en escritorio el mapa va a la izquierda. */}
         <div className="order-2 lg:order-1">
