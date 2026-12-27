@@ -36,9 +36,6 @@ export function QuienesSomos() {
               loading="lazy"
             />
           </div>
-          <span className="absolute top-4 left-4 z-20 inline-flex items-center gap-2 rounded-lg bg-[#0f2147]/92 px-3 py-1.5 text-[11px] font-black tracking-[0.14em] text-[#c3e72e] uppercase shadow-md backdrop-blur-sm">
-            Avalada por FVP
-          </span>
         </div>
 
         <div>
