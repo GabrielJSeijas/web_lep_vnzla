@@ -32,7 +32,7 @@ export function Heroe() {
   return (
     <section id="temporada" className="relative isolate flex min-h-[calc(100svh-76px)] flex-col text-blanco">
       <FotoFondo src={FOTOS.heroe} preload />
-      <div className="contenedor grid flex-1 items-center gap-6 pt-3 pb-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)] lg:gap-10">
+      <div className="contenedor grid flex-1 items-center gap-6 pt-3 pb-12 lg:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] lg:gap-8">
         {/* Móvil: primero la parada y sus botones; en escritorio el mapa va a la izquierda. */}
         <div className="order-2 lg:order-1">
           <p className="t-antetitulo text-lima">Temporada 2027</p>
@@ -40,7 +40,7 @@ export function Heroe() {
           <h1 className="mt-1.5 max-w-[590px] text-[18px] leading-snug font-bold tracking-[4px] uppercase sm:text-[22px] sm:tracking-[5px] lg:text-[24px]">
             Elige dónde juega tu empresa
           </h1>
-          <div className="w-full max-w-[630px] xl:max-w-[670px]">
+          <div className="w-full max-w-[700px] xl:max-w-[740px]">
             <Suspense fallback={<div className="aspect-[6/5]" />}>
               <Mapa />
             </Suspense>
@@ -54,7 +54,10 @@ export function Heroe() {
         </div>
       </div>
 
-      <a href="#intercambio" className="mx-auto mb-2.5 flex flex-col items-center gap-0.5 text-sm font-semibold text-blanco/85">
+      <a
+        href="#intercambio"
+        className="absolute inset-x-0 bottom-2.5 z-10 mx-auto flex w-fit flex-col items-center gap-0.5 text-sm font-semibold text-blanco/85"
+      >
         La temporada 2027
         <svg viewBox="0 0 24 24" className="size-5 motion-safe:animate-bounce" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M6 9l6 6 6-6" />
