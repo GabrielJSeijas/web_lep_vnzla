@@ -16,7 +16,7 @@ export function MapaEspana() {
               className={`absolute text-[11px] font-bold whitespace-nowrap ${
                 c.etiqueta === "arriba"
                   ? "bottom-2 left-0 -translate-x-1/2"
-                  : "-top-2 right-3 rounded bg-real/80 px-1"
+                  : "-top-2 left-3"
               }`}
             >
               {c.nombre}
