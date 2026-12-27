@@ -35,38 +35,40 @@ const rif = z
   .transform((v) => v.replace(/[\s.-]/g, "").toUpperCase())
   .pipe(z.string().regex(/^[JGVEPC]\d{8,9}$/, { error: "Revisa el RIF, por ejemplo J-12345678-9" }));
 
-/** Jugador de la planilla oficial: nombre y apellido por separado, cédula, correo, nacimiento y celular. */
+/**
+ * Jugador de la planilla oficial: «Nombre y apellidos» (una sola casilla), cédula, correo,
+ * fecha de nacimiento y celular. La categoría se copia sola de la del equipo (un formulario por
+ * categoría). `apellido` e `instagram` quedan opcionales: la planilla no los pide, pero el panel
+ * de aprobación (`admin/preinscripciones.ts`) lee este mismo esquema.
+ */
 export const esquemaJugadorV2 = z.object({
   nombre: texto(FALTA_DATO, 2),
-  apellido: texto(FALTA_DATO, 2),
+  apellido: opcional(),
   cedula: vacioAviso(cedulaVE),
-  // Se completa solo con la categoría del formulario (una por formulario).
   categoria: lista(CODIGOS_CATEGORIA, "Elige la categoría"),
   fechaNacimiento,
   celular: telefonoPlanilla,
   correo: correoPlanilla,
-  instagram: texto(FALTA_DATO, 2),
+  instagram: opcional(60),
 });
 
 /**
- * Preinscripción oficial (planilla única). Todos los campos son obligatorios, salvo la lista de
- * jugadores, que puede ir vacía (el mínimo para aprobar se valida en el panel).
- * Capitán y delegado se piden con nombre, apellido, cargo, WhatsApp y correo; el servidor guarda
- * `contacto`/`cargo`/`capitan*`/`delegadoNombre`/`delegadoCorreo`/`delegadoTelefono`.
- * TODO(back): BLOQUEA EL MERGE A main. `delegadoCargo` se valida pero no tiene columna: hoy se pierde al guardar.
+ * Preinscripción oficial: solo los campos de la planilla de la LEP («Llenar 1 formulario x categoría»).
+ * Todos obligatorios; la lista de jugadores puede ir vacía (el mínimo para aprobar se valida en el panel).
+ * Delegado y capitán: nombre, correo y celular. El capitán es el contacto principal de la inscripción
+ * (`contacto`, `whatsapp`, `correo`); si es la misma persona que el delegado, el formulario copia los datos.
+ * Persona administrativa: una sola casilla (`facturacionNombre`).
+ * TODO(decisión): `sector` y `comoSupo` ya no se piden (no están en la planilla); el sector se guarda como «Otro».
  */
 export function esquemaPreinscripcionV2() {
   return z.object({
     empresa: texto(FALTA_DATO, 2),
-    marca: opcional(),
-    sector: lista(SECTORES, FALTA_DATO),
+    marca: texto(FALTA_DATO, 2),
+    sector: lista(SECTORES, FALTA_DATO).default("Otro"),
     edicionId: z.coerce.number({ error: FALTA_DATO }).int().positive({ error: FALTA_DATO }),
     categorias: z.array(z.enum(CODIGOS_CATEGORIA)).length(1, { error: FALTA_DATO }),
-    // Capitán: nombre y apellido se validan aparte; `contacto` llega ya unido.
-    contactoNombre: texto(FALTA_DATO, 2),
-    contactoApellido: texto(FALTA_DATO, 2),
     contacto: texto(FALTA_DATO, 2),
-    cargo: texto(FALTA_DATO, 2),
+    cargo: opcional(),
     whatsapp: telefonoPlanilla,
     correo: correoPlanilla,
     comoSupo: z.union([z.literal(""), z.enum(COMO_SUPO)]).optional(),
@@ -76,12 +78,8 @@ export function esquemaPreinscripcionV2() {
     facturacionRif: rif,
     facturacionDireccion: texto(FALTA_DATO, 5),
     facturacionNombre: texto(FALTA_DATO, 2),
-    facturacionApellido: texto(FALTA_DATO, 2),
-    facturacionTelefono: telefonoPlanilla,
-    // Delegado: nombre, apellido, cargo, WhatsApp y correo.
-    delegadoNombrePila: texto(FALTA_DATO, 2),
-    delegadoApellido: texto(FALTA_DATO, 2),
-    delegadoCargo: texto(FALTA_DATO, 2),
+    facturacionApellido: opcional(),
+    facturacionTelefono: opcional(30),
     delegadoNombre: texto(FALTA_DATO, 2),
     delegadoCorreo: correoPlanilla,
     delegadoTelefono: telefonoPlanilla,
@@ -89,7 +87,7 @@ export function esquemaPreinscripcionV2() {
     capitanNombre: texto(FALTA_DATO, 2),
     capitanCorreo: correoPlanilla,
     capitanTelefono: telefonoPlanilla,
-    instagramEmpresa: texto(FALTA_DATO, 2),
+    instagramEmpresa: opcional(60),
     jugadores: z.array(esquemaJugadorV2).max(MAX_JUGADORES, { error: `Máximo ${MAX_JUGADORES} jugadores por equipo` }),
   });
 }

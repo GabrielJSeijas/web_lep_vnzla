@@ -175,16 +175,3 @@ export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
 
 /** Tope de jugadores por equipo en la planilla nueva. TODO(decisión: D-19) */
 export const MAX_JUGADORES = 14;
-
-/** TODO(confirmar): D-8, ¿se pide el Instagram de cada jugador? */
-export const INSTAGRAM_JUGADOR = true;
-
-/**
- * Logo vectorizado para el backing. TODO(confirmar): D-4, obligatoriedad, formatos
- * y tamaño máximo los decide Tony; solo se cambian aquí.
- */
-export const LOGO_VECTORIZADO = {
-  obligatorio: false,
-  extensiones: [".ai", ".eps", ".svg", ".pdf"],
-  maxMB: 10,
-} as const;
