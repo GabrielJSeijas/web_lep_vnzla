@@ -109,6 +109,7 @@ export function FormInscripcion({
     limpiarBorrador();
     pendienteRestaurar.current = null;
     setBorradorRetomado(false);
+    setGuardado(false);
     setFilas([]);
     setSiguiente(0);
     setEdicionId(inicial ? String(inicial.id) : "");
@@ -188,18 +189,21 @@ export function FormInscripcion({
       className={tarjetaFormulario}
     >
       {borradorRetomado && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-gris p-3 text-sm font-semibold text-texto">
-          <span>Retomaste tu borrador guardado en este navegador.</span>
-          <button type="button" onClick={reiniciarBorrador} className="font-bold text-real underline">
-            Empezar de cero
-          </button>
+        <div role="status" className="rounded-lg bg-gris p-3 text-sm font-semibold text-texto">
+          Retomaste tu borrador guardado en este navegador. Por seguridad no guardamos la cédula, la fecha de
+          nacimiento ni el RIF: vuelve a llenarlos antes de enviar.
         </div>
       )}
       <Honeypot />
       {/* El borrador queda en este navegador, sin cédula ni fecha de nacimiento. TODO(back): guardarBorradorInscripcion en el servidor. */}
-      <p aria-live="polite" className="-mb-2 min-h-4 text-right text-xs font-semibold text-texto/60">
-        {guardado ? "Guardado en este navegador" : ""}
-      </p>
+      <div className="-mb-2 flex min-h-11 flex-wrap items-center justify-end gap-x-4 text-xs font-semibold text-texto/60">
+        <span aria-live="polite">{guardado || borradorRetomado ? "Borrador guardado en este navegador por 7 días" : ""}</span>
+        {(guardado || borradorRetomado) && (
+          <button type="button" onClick={reiniciarBorrador} className="min-h-11 font-bold text-real underline">
+            Borrar borrador
+          </button>
+        )}
+      </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Texto etiqueta="Nombre de tu empresa" nombre="empresa" autoComplete="organization" placeholder={PH.empresa} error={errores.empresa} />
         <Texto
@@ -347,8 +351,8 @@ function leerPlanillaNueva(f: FormData) {
 /**
  * Capitán y delegado. El capitán es quien llena el formulario (nombre, apellido, cargo, WhatsApp y correo);
  * si «el delegado es el capitán», sus datos se copian y no se vuelven a pedir.
- * TODO(back): el servidor guarda un solo campo de nombre para cada uno y no tiene columna para el cargo
- * del delegado: hoy viaja unido al nombre («Eva Rojas · Analista»).
+ * TODO(back): BLOQUEA EL MERGE A main. `delegadoCargo` se pide y se valida, pero `preinscribir` no lo
+ * guarda porque no hay columna (Stefano). El nombre del delegado va limpio, sin el cargo.
  */
 function leerCapitan(f: FormData) {
   const unir = (...p: string[]) => p.map((x) => x.trim()).filter(Boolean).join(" ");
@@ -381,7 +385,7 @@ function leerCapitan(f: FormData) {
     delegadoNombrePila: d.pila,
     delegadoApellido: d.apellido,
     delegadoCargo: d.cargo,
-    delegadoNombre: unir(d.pila, d.apellido) && d.cargo ? `${unir(d.pila, d.apellido)} · ${d.cargo.trim()}` : unir(d.pila, d.apellido),
+    delegadoNombre: unir(d.pila, d.apellido),
     delegadoCorreo: d.correo,
     delegadoTelefono: d.telefono,
   };
@@ -448,7 +452,7 @@ function PlanillaNueva({ errores, errorLogo }: { errores: Record<string, string>
         <p id="logo-ayuda" className="mt-1.5 text-[13px] text-texto/80">
           Sube el logo de tu empresa vectorizado (AI, EPS, SVG o PDF). Lo usamos para el backing, y así se ve nítido en grande.
         </p>
-        {/* TODO(back): dónde se guarda el archivo del logo lo decide Stefano (E5); hoy solo se valida el tipo y el tamaño. */}
+        {/* TODO(back): BLOQUEA EL MERGE A main. El archivo del logo no viaja al servidor ni se guarda (Stefano, E5); hoy solo se valida el tipo y el tamaño. */}
         {errorLogo && <p id="logo-error" className="mt-1.5 text-[13px] font-semibold text-error">{errorLogo}</p>}
       </div>
     </>

@@ -89,6 +89,7 @@ export async function preinscribir(datos: unknown): Promise<Resultado> {
         facturacionNombre: d.facturacionNombre,
         facturacionApellido: d.facturacionApellido,
         facturacionTelefono: d.facturacionTelefono,
+        // TODO(back): guardar `d.delegadoCargo` (hoy se pide en el formulario y se descarta aquí: falta la columna).
         delegadoNombre: d.delegadoNombre,
         delegadoCorreo: d.delegadoCorreo,
         delegadoTelefono: d.delegadoTelefono,

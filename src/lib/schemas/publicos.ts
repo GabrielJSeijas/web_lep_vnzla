@@ -52,8 +52,8 @@ export const esquemaJugadorV2 = z.object({
  * Preinscripción oficial (planilla única). Todos los campos son obligatorios, salvo la lista de
  * jugadores, que puede ir vacía (el mínimo para aprobar se valida en el panel).
  * Capitán y delegado se piden con nombre, apellido, cargo, WhatsApp y correo; el servidor guarda
- * `contacto`/`capitan*`/`delegado*` (el cargo del delegado viaja dentro de `delegadoNombre`).
- * TODO(back): columnas propias para apellido y cargo del delegado.
+ * `contacto`/`cargo`/`capitan*`/`delegadoNombre`/`delegadoCorreo`/`delegadoTelefono`.
+ * TODO(back): BLOQUEA EL MERGE A main. `delegadoCargo` se valida pero no tiene columna: hoy se pierde al guardar.
  */
 export function esquemaPreinscripcionV2() {
   return z.object({
