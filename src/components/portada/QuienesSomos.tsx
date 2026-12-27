@@ -6,7 +6,7 @@ export function QuienesSomos() {
   return (
     <section
       id="quienes-somos"
-      className="relative isolate scroll-mt-20 overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1e45ae] text-white"
+      className="relative isolate scroll-mt-[74px] overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1e45ae] text-white"
     >
       {/* Fondo diagonal azul con marca de agua LEP */}
       <svg
