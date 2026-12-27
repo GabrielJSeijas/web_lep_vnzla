@@ -32,7 +32,7 @@ export function Heroe() {
   return (
     <section id="temporada" className="relative isolate flex min-h-[calc(100svh-74px)] flex-col text-blanco">
       <FotoFondo src={FOTOS.heroe} preload />
-      <div className="contenedor grid flex-1 items-center gap-8 pt-6 pb-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12 lg:pt-4">
+      <div className="contenedor grid flex-1 items-center gap-8 pt-6 pb-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:gap-10 lg:pt-4">
         {/* Móvil: primero la parada y sus botones; en escritorio el mapa va a la izquierda. */}
         <div className="order-2 lg:order-1">
           <p className="t-antetitulo text-lima">Temporada 2027</p>
@@ -45,7 +45,7 @@ export function Heroe() {
           </Suspense>
         </div>
 
-        <div className="order-1 lg:order-2">
+        <div className="order-1 lg:order-2 lg:flex lg:justify-end">
           <Suspense fallback={<div className="min-h-[320px] rounded-3xl bg-blanco/10" />}>
             <ParadaDestacada />
           </Suspense>
