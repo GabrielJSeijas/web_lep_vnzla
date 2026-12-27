@@ -63,6 +63,63 @@ type DueloEstado = {
   ];
 };
 
+function IconoMedalla() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-label="Ganador del partido"
+      className="shrink-0"
+    >
+      <path
+        d="M7.5 3h9l-2 6h-5l-2-6Z"
+        fill="#0f2147"
+      />
+      <circle cx="12" cy="14.5" r="6" fill="#c4f200" stroke="#0f2147" strokeWidth="1.75" />
+      <path
+        d="M12 11.4l.9 1.82 2 .29-1.45 1.41.34 2-1.79-.94-1.79.94.34-2-1.45-1.41 2-.29.9-1.82Z"
+        fill="#0f2147"
+      />
+    </svg>
+  );
+}
+
+function necesitaSupertie(sets: DueloEstado["sets"]): boolean {
+  const s1 = sets[0];
+  const s2 = sets[1];
+  if (
+    s1.local.trim() === "" ||
+    s1.visitante.trim() === "" ||
+    s2.local.trim() === "" ||
+    s2.visitante.trim() === ""
+  ) {
+    return false;
+  }
+  const s1L = Number(s1.local);
+  const s1V = Number(s1.visitante);
+  const s2L = Number(s2.local);
+  const s2V = Number(s2.visitante);
+  if (s1L === s1V || s2L === s2V) return false;
+  return (s1L > s1V && s2L < s2V) || (s1L < s1V && s2L > s2V);
+}
+
+function ganadorDeDuelo(
+  d: DueloEstado,
+  localId: number,
+  visitanteId: number,
+): number | null {
+  if (d.wo) return d.ganadorWoId;
+  const split = necesitaSupertie(d.sets);
+  const activos = (split ? d.sets : d.sets.slice(0, 2))
+    .filter((s) => s.local.trim() !== "" && s.visitante.trim() !== "")
+    .map((s) => ({ local: Number(s.local), visitante: Number(s.visitante) }));
+  if (activos.length < 2) return null;
+  if (split && activos.length < 3) return null;
+  return calcularGanadorDuelo(activos, localId, visitanteId);
+}
+
 function inicializarDuelos(serie: SerieParaManejar): DueloEstado[] {
   const maxDuelos = partidosPorSerieDe(serie.formato);
   const ordenes = maxDuelos === 2 ? ([1, 2] as const) : ([1, 2, 3] as const);
@@ -198,21 +255,25 @@ export function ManejarSerieModal({
     esInterior && marcadorSerie.gLocal === 1 && marcadorSerie.gVis === 1;
 
   function guardar() {
-    const payload = duelos.map((d) => ({
-      orden: d.orden,
-      localJugadoresIds: d.local.filter(Boolean).map(Number),
-      visitanteJugadoresIds: d.visitante.filter(Boolean).map(Number),
-      sets: d.wo
-        ? []
-        : d.sets
-            .filter((s) => s.local.trim() !== "" && s.visitante.trim() !== "")
-            .map((s) => ({
-              local: Number(s.local),
-              visitante: Number(s.visitante),
-            })),
-      wo: d.wo,
-      ganadorWoId: d.wo ? d.ganadorWoId : null,
-    }));
+    const payload = duelos.map((d) => {
+      const split = necesitaSupertie(d.sets);
+      const setsBase = split ? d.sets : d.sets.slice(0, 2);
+      return {
+        orden: d.orden,
+        localJugadoresIds: d.local.filter(Boolean).map(Number),
+        visitanteJugadoresIds: d.visitante.filter(Boolean).map(Number),
+        sets: d.wo
+          ? []
+          : setsBase
+              .filter((s) => s.local.trim() !== "" && s.visitante.trim() !== "")
+              .map((s) => ({
+                local: Number(s.local),
+                visitante: Number(s.visitante),
+              })),
+        wo: d.wo,
+        ganadorWoId: d.wo ? d.ganadorWoId : null,
+      };
+    });
 
     const check = validarAlineacionSerie(payload);
     if (!check.ok) {
@@ -300,23 +361,17 @@ export function ManejarSerieModal({
             </button>
           </div>
 
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <div className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:justify-end sm:text-right">
-              <span className="order-2 text-sm font-black text-[var(--lep-navy)] sm:order-1">
-                {serie.localNombre}
-              </span>
-              <LogoEquipoEquilibrado
-                nombre={serie.localNombre}
-                logoUrl={serie.localLogo}
-                tamano="md"
-                sinBorde
-                className="order-1 sm:order-2"
-              />
-            </div>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-4">
+            <LogoEquipoEquilibrado
+              nombre={serie.localNombre}
+              logoUrl={serie.localLogo}
+              tamano="lg"
+              sinBorde
+            />
 
             <div className="flex flex-col items-center">
               <span
-                className="rounded-xl px-3.5 py-1.5 text-lg font-black tabular-nums text-white"
+                className="rounded-xl px-4 py-1.5 text-lg font-black tabular-nums text-white"
                 style={{ background: "var(--lep-navy)" }}
               >
                 {marcadorSerie.gLocal} – {marcadorSerie.gVis}
@@ -326,17 +381,12 @@ export function ManejarSerieModal({
               </span>
             </div>
 
-            <div className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:justify-start sm:text-left">
-              <LogoEquipoEquilibrado
-                nombre={serie.visitanteNombre}
-                logoUrl={serie.visitanteLogo}
-                tamano="md"
-                sinBorde
-              />
-              <span className="text-sm font-black text-[var(--lep-navy)]">
-                {serie.visitanteNombre}
-              </span>
-            </div>
+            <LogoEquipoEquilibrado
+              nombre={serie.visitanteNombre}
+              logoUrl={serie.visitanteLogo}
+              tamano="lg"
+              sinBorde
+            />
           </div>
         </header>
 
@@ -354,7 +404,12 @@ export function ManejarSerieModal({
             )}
           </p>
 
-          {duelos.map((d) => (
+          {duelos.map((d) => {
+            const requiereSt = necesitaSupertie(d.sets);
+            const ganadorDueloId = ganadorDeDuelo(d, serie.localId, serie.visitanteId);
+            const ganaLocalDuelo = ganadorDueloId === serie.localId;
+            const ganaVisDuelo = ganadorDueloId === serie.visitanteId;
+            return (
             <section
               key={d.orden}
               className="rounded-2xl border p-4"
@@ -391,8 +446,9 @@ export function ManejarSerieModal({
               <div className="grid gap-4 lg:grid-cols-[1fr_230px_1fr] lg:items-start">
                 {/* Alineación Local */}
                 <div className="space-y-2 rounded-xl border bg-[var(--lep-surface-muted)] p-3" style={{ borderColor: "var(--lep-border)" }}>
-                  <p className="truncate text-[11px] font-black uppercase tracking-wider text-[var(--lep-navy)]">
-                    {serie.localNombre}
+                  <p className="flex items-center gap-1.5 truncate text-[11px] font-black uppercase tracking-wider text-[var(--lep-navy)]">
+                    <span className="truncate">{serie.localNombre}</span>
+                    {ganaLocalDuelo && <IconoMedalla />}
                   </p>
                   {([0, 1] as const).map((slot) => (
                     <select
@@ -418,7 +474,6 @@ export function ManejarSerieModal({
                             disabled={yaElegido}
                           >
                             {j.nombre}
-                            {j.posicion ? ` (${j.posicion})` : ""}
                             {yaElegido ? " · Ya alineado" : ""}
                           </option>
                         );
@@ -455,58 +510,64 @@ export function ManejarSerieModal({
                     </select>
                   ) : (
                     <div className="space-y-1.5">
-                      {([0, 1, 2] as const).map((sIdx) => (
-                        <div
-                          key={sIdx}
-                          className="grid grid-cols-[1fr_50px_auto_50px] items-center gap-1.5 text-[11px]"
-                        >
-                          <span className="font-bold text-[var(--lep-navy)]">
-                            {sIdx === 2 ? "TB (opc.)" : `Set ${sIdx + 1}`}
-                          </span>
-                          <input
-                            type="number"
-                            min={0}
-                            max={30}
-                            disabled={soloLectura}
-                            aria-label={`P${d.orden} Set ${sIdx + 1} local`}
-                            value={d.sets[sIdx].local}
-                            onChange={(e) =>
-                              actualizarSet(d.orden, sIdx, "local", e.target.value)
-                            }
-                            className="rounded border px-1.5 py-1 text-center font-bold text-[var(--lep-navy)]"
-                            style={{ borderColor: "var(--lep-border-strong)" }}
-                          />
-                          <span className="font-black text-[var(--lep-text-muted)]">
-                            -
-                          </span>
-                          <input
-                            type="number"
-                            min={0}
-                            max={30}
-                            disabled={soloLectura}
-                            aria-label={`P${d.orden} Set ${sIdx + 1} visitante`}
-                            value={d.sets[sIdx].visitante}
-                            onChange={(e) =>
-                              actualizarSet(
-                                d.orden,
-                                sIdx,
-                                "visitante",
-                                e.target.value,
-                              )
-                            }
-                            className="rounded border px-1.5 py-1 text-center font-bold text-[var(--lep-navy)]"
-                            style={{ borderColor: "var(--lep-border-strong)" }}
-                          />
-                        </div>
-                      ))}
+                      {([0, 1, 2] as const).map((sIdx) => {
+                        const bloqueadoSt = sIdx === 2 && !requiereSt;
+                        return (
+                          <div
+                            key={sIdx}
+                            className={`grid grid-cols-[1fr_50px_auto_50px] items-center gap-1.5 text-[11px] ${
+                              bloqueadoSt ? "opacity-45" : ""
+                            }`}
+                          >
+                            <span className="font-bold text-[var(--lep-navy)]">
+                              {sIdx === 2 ? "ST" : `Set ${sIdx + 1}`}
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={30}
+                              disabled={soloLectura || bloqueadoSt}
+                              aria-label={`P${d.orden} ${sIdx === 2 ? "ST" : `Set ${sIdx + 1}`} local`}
+                              value={bloqueadoSt ? "" : d.sets[sIdx].local}
+                              onChange={(e) =>
+                                actualizarSet(d.orden, sIdx, "local", e.target.value)
+                              }
+                              className="rounded border px-1.5 py-1 text-center font-bold text-[var(--lep-navy)] disabled:cursor-not-allowed disabled:bg-slate-100"
+                              style={{ borderColor: "var(--lep-border-strong)" }}
+                            />
+                            <span className="font-black text-[var(--lep-text-muted)]">
+                              -
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={30}
+                              disabled={soloLectura || bloqueadoSt}
+                              aria-label={`P${d.orden} ${sIdx === 2 ? "ST" : `Set ${sIdx + 1}`} visitante`}
+                              value={bloqueadoSt ? "" : d.sets[sIdx].visitante}
+                              onChange={(e) =>
+                                actualizarSet(
+                                  d.orden,
+                                  sIdx,
+                                  "visitante",
+                                  e.target.value,
+                                )
+                              }
+                              className="rounded border px-1.5 py-1 text-center font-bold text-[var(--lep-navy)] disabled:cursor-not-allowed disabled:bg-slate-100"
+                              style={{ borderColor: "var(--lep-border-strong)" }}
+                            />
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
 
                 {/* Alineación Visitante */}
                 <div className="space-y-2 rounded-xl border bg-[var(--lep-surface-muted)] p-3" style={{ borderColor: "var(--lep-border)" }}>
-                  <p className="truncate text-[11px] font-black uppercase tracking-wider text-[var(--lep-navy)]">
-                    {serie.visitanteNombre}
+                  <p className="flex items-center gap-1.5 truncate text-[11px] font-black uppercase tracking-wider text-[var(--lep-navy)]">
+                    <span className="truncate">{serie.visitanteNombre}</span>
+                    {ganaVisDuelo && <IconoMedalla />}
                   </p>
                   {([0, 1] as const).map((slot) => (
                     <select
@@ -537,7 +598,6 @@ export function ManejarSerieModal({
                             disabled={yaElegido}
                           >
                             {j.nombre}
-                            {j.posicion ? ` (${j.posicion})` : ""}
                             {yaElegido ? " · Ya alineado" : ""}
                           </option>
                         );
@@ -547,7 +607,8 @@ export function ManejarSerieModal({
                 </div>
               </div>
             </section>
-          ))}
+            );
+          })}
 
           {empataUnoAUno && (
             <section
