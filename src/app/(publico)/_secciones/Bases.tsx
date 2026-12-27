@@ -153,29 +153,90 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
           </div>
         </div>
 
-        {/* Bloque protagonista de Facturación + CTA */}
-        <div className="mt-12 flex flex-col items-start justify-between gap-6 rounded-2xl bg-gradient-to-r from-[#0f2147] via-[#16296e] to-[#1e45ae] px-7 py-8 text-white shadow-[0_18px_44px_-18px_rgba(15,33,71,0.45)] sm:flex-row sm:items-center sm:px-10">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#c3e72e]" aria-hidden />
-              <p className="text-xs font-black tracking-[0.22em] text-[#c3e72e] uppercase">
-                Facturación empresarial
-              </p>
-            </div>
-            <p className="mt-2 text-xl font-black leading-snug sm:text-2xl">
-              {lineaBCV}.
-            </p>
-            <p className="mt-1.5 text-sm text-white/75">
-              Ideal para departamentos de RR. HH., marketing y bienestar corporativo.
-            </p>
-          </div>
-
-          <Link
-            href="/inscripcion"
-            className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-[#c3e72e] px-6 text-xs font-black tracking-[0.08em] text-[#0f2147] uppercase shadow-sm transition hover:bg-[#d2f542]"
+        {/* Bloque protagonista de Facturación en verde lima LEP */}
+        <div className="relative isolate mt-12 overflow-hidden rounded-2xl bg-gradient-to-br from-[#95b50d] via-[#a8cc12] to-[#c3e72e] text-[#0f2147] shadow-[0_20px_48px_-18px_rgba(15,33,71,0.35)]">
+          {/* Fondo con planos diagonales, puntos y SVG de factura a escala completa */}
+          <svg
+            aria-hidden
+            viewBox="0 0 1100 320"
+            className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
+            preserveAspectRatio="xMidYMid slice"
+            fill="none"
           >
-            Inscribe a tu equipo →
-          </Link>
+            <polygon points="720,0 1100,0 1100,320 560,320" fill="#0f2147" fillOpacity="0.08" />
+            <line x1="720" y1="0" x2="560" y2="320" stroke="#0f2147" strokeOpacity="0.14" strokeWidth="1.5" />
+            <defs>
+              <pattern id="puntosFactVerde" width="22" height="22" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1.2" fill="#0f2147" fillOpacity="0.13" />
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="320" height="320" fill="url(#puntosFactVerde)" />
+            {/* Silueta monumental del ícono de factura ocupando todo el bloque */}
+            <g
+              transform="translate(760 -40) rotate(12)"
+              stroke="#0f2147"
+              strokeOpacity="0.12"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M56 12H18a14 14 0 0 0-14 14v272a14 14 0 0 0 14 14h224a14 14 0 0 0 14-14V88Z" fill="#0f2147" fillOpacity="0.04" />
+              <path d="M56 12v76h200" />
+              <path d="M52 150h152" />
+              <path d="M52 196h120" />
+              <path d="M52 242h84" />
+            </g>
+          </svg>
+
+          <div className="relative z-10 p-7 sm:p-9">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-2 rounded-md bg-[#0f2147] px-3 py-1 text-xs font-black tracking-[0.2em] text-[#c3e72e] uppercase">
+                  <span className="h-2 w-2 rounded-full bg-[#c3e72e]" aria-hidden />
+                  03 · Facturación
+                </span>
+                <p className="mt-3 text-2xl font-black leading-tight text-[#0f2147] sm:text-3xl">
+                  {lineaBCV}.
+                </p>
+              </div>
+
+              <Link
+                href="/inscripcion"
+                className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-[#0f2147] px-6 text-xs font-black tracking-[0.08em] text-[#c3e72e] uppercase shadow-md transition hover:bg-[#1e45ae] hover:text-white"
+              >
+                Inscribe a tu equipo →
+              </Link>
+            </div>
+
+            {/* Fila estructurada en 3 columnas (titular / moneda / referencia) */}
+            <dl className="mt-7 grid gap-4 border-t border-[#0f2147]/20 pt-5 sm:grid-cols-3 sm:gap-0">
+              <div className="sm:pr-6">
+                <dt className="text-[10.5px] font-black tracking-[0.18em] text-[#0f2147]/65 uppercase">
+                  Titular
+                </dt>
+                <dd className="mt-0.5 text-base font-black text-[#0f2147]">
+                  Factura empresarial
+                </dd>
+              </div>
+              <div className="sm:border-l sm:border-[#0f2147]/20 sm:px-6">
+                <dt className="text-[10.5px] font-black tracking-[0.18em] text-[#0f2147]/65 uppercase">
+                  Moneda
+                </dt>
+                <dd className="mt-0.5 text-base font-black text-[#0f2147]">
+                  Bolívares (VES)
+                </dd>
+              </div>
+              <div className="sm:border-l sm:border-[#0f2147]/20 sm:pl-6">
+                <dt className="text-[10.5px] font-black tracking-[0.18em] text-[#0f2147]/65 uppercase">
+                  Referencia
+                </dt>
+                <dd className="mt-0.5 flex items-center gap-2 text-base font-black text-[#0f2147]">
+                  <span className="h-2 w-2 rounded-full bg-[#0f2147]" aria-hidden />
+                  Tasa oficial BCV
+                </dd>
+              </div>
+            </dl>
+          </div>
         </div>
       </div>
     </section>
