@@ -134,7 +134,7 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
         </div>
 
         {/* Categorías y detalle de juego */}
-        <div className="mt-14 grid gap-10 border-t border-[#16296e]/12 pt-10 md:grid-cols-2">
+        <div className="mt-14 grid gap-10 border-t border-[#16296e]/12 pt-10 md:grid-cols-2 md:items-center">
           <div>
             <p className="text-xs font-black tracking-[0.18em] text-[#16296e] uppercase">
               01 · Categorías oficiales
