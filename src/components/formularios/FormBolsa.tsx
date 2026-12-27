@@ -21,7 +21,7 @@ const PESTANAS = {
   },
   BUSCO_JUGADOR: {
     titulo: "Soy un equipo",
-    bajada: "Cuéntanos en cuál edición juegas y a quién buscas.",
+    bajada: "Di en qué edición y categoría juegas",
     nombre: "Empresa",
   },
 } as const;

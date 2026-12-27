@@ -4,10 +4,20 @@ import {
   casilla, cedulaVE, CODIGOS_CATEGORIA, correo, honeypot, lista, opcional, telefonoVE, texto,
 } from "./comunes";
 
+/** Aviso único de la planilla: se muestra debajo de cada campo obligatorio que quedó vacío. */
+export const FALTA_DATO = "Completa este dato para enviar la inscripción.";
+
+/** Campos de la planilla: vacío → aviso único; con dato inválido → el aviso propio de cada campo. */
+const vacioAviso = <O>(esquema: z.ZodType<O, string>) =>
+  z.string({ error: FALTA_DATO }).min(1, { error: FALTA_DATO }).pipe(esquema);
+const telefonoPlanilla = vacioAviso(telefonoVE);
+const correoPlanilla = vacioAviso(correo);
+
 /** Fecha de nacimiento (AAAA-MM-DD): pasada y de alguien de 14 años o más. */
 const fechaNacimiento = z
-  .string({ error: "Falta la fecha de nacimiento" })
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Falta la fecha de nacimiento" })
+  .string({ error: FALTA_DATO })
+  .min(1, { error: FALTA_DATO })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Revisa la fecha de nacimiento" })
   .refine(
     (v) => {
       const t = Date.parse(v);
@@ -20,52 +30,66 @@ const fechaNacimiento = z
 
 /** RIF venezolano: letra, ocho o nueve dígitos y, a veces, dígito verificador. */
 const rif = z
-  .string({ error: "Falta el RIF" })
+  .string({ error: FALTA_DATO })
+  .min(1, { error: FALTA_DATO })
   .transform((v) => v.replace(/[\s.-]/g, "").toUpperCase())
   .pipe(z.string().regex(/^[JGVEPC]\d{8,9}$/, { error: "Revisa el RIF, por ejemplo J-12345678-9" }));
 
 /** Jugador de la planilla oficial: nombre y apellido por separado, cédula, correo, nacimiento y celular. */
 export const esquemaJugadorV2 = z.object({
-  nombre: texto("Falta el nombre del jugador", 2),
-  apellido: texto("Falta el apellido del jugador", 2),
-  cedula: cedulaVE,
+  nombre: texto(FALTA_DATO, 2),
+  apellido: texto(FALTA_DATO, 2),
+  cedula: vacioAviso(cedulaVE),
   // Se completa solo con la categoría del formulario (una por formulario).
   categoria: lista(CODIGOS_CATEGORIA, "Elige la categoría"),
   fechaNacimiento,
-  celular: telefonoVE,
-  correo,
-  instagram: opcional(60),
+  celular: telefonoPlanilla,
+  correo: correoPlanilla,
+  instagram: texto(FALTA_DATO, 2),
 });
 
-/** Preinscripción oficial (planilla única; V1 eliminado). */
+/**
+ * Preinscripción oficial (planilla única). Todos los campos son obligatorios, salvo la lista de
+ * jugadores, que puede ir vacía (el mínimo para aprobar se valida en el panel).
+ * Capitán y delegado se piden con nombre, apellido, cargo, WhatsApp y correo; el servidor guarda
+ * `contacto`/`capitan*`/`delegado*` (el cargo del delegado viaja dentro de `delegadoNombre`).
+ * TODO(back): columnas propias para apellido y cargo del delegado.
+ */
 export function esquemaPreinscripcionV2() {
   return z.object({
-    empresa: texto("Escribe el nombre de tu empresa", 2),
+    empresa: texto(FALTA_DATO, 2),
     marca: opcional(),
-    sector: lista(SECTORES, "Elige el sector"),
-    edicionId: z.coerce.number({ error: "Elige la ciudad" }).int().positive({ error: "Elige la ciudad" }),
-    categorias: z.array(z.enum(CODIGOS_CATEGORIA)).length(1, { error: "Elige la categoría del equipo" }),
-    contacto: texto("Escribe tu nombre", 2),
-    cargo: opcional(),
-    whatsapp: telefonoVE,
-    correo,
+    sector: lista(SECTORES, FALTA_DATO),
+    edicionId: z.coerce.number({ error: FALTA_DATO }).int().positive({ error: FALTA_DATO }),
+    categorias: z.array(z.enum(CODIGOS_CATEGORIA)).length(1, { error: FALTA_DATO }),
+    // Capitán: nombre y apellido se validan aparte; `contacto` llega ya unido.
+    contactoNombre: texto(FALTA_DATO, 2),
+    contactoApellido: texto(FALTA_DATO, 2),
+    contacto: texto(FALTA_DATO, 2),
+    cargo: texto(FALTA_DATO, 2),
+    whatsapp: telefonoPlanilla,
+    correo: correoPlanilla,
     comoSupo: z.union([z.literal(""), z.enum(COMO_SUPO)]).optional(),
     aceptaContacto: casilla("Marca la casilla para poder contactarte"),
     sitio_web: honeypot,
-    facturacionRazonSocial: texto("Falta la razón social", 2),
+    facturacionRazonSocial: texto(FALTA_DATO, 2),
     facturacionRif: rif,
-    facturacionDireccion: texto("Falta la dirección fiscal", 5),
-    facturacionNombre: texto("Falta el nombre de la persona administrativa", 2),
-    facturacionApellido: texto("Falta el apellido de la persona administrativa", 2),
-    facturacionTelefono: telefonoVE,
-    delegadoNombre: texto("Falta el nombre del delegado", 2),
-    delegadoCorreo: correo,
-    delegadoTelefono: telefonoVE,
+    facturacionDireccion: texto(FALTA_DATO, 5),
+    facturacionNombre: texto(FALTA_DATO, 2),
+    facturacionApellido: texto(FALTA_DATO, 2),
+    facturacionTelefono: telefonoPlanilla,
+    // Delegado: nombre, apellido, cargo, WhatsApp y correo.
+    delegadoNombrePila: texto(FALTA_DATO, 2),
+    delegadoApellido: texto(FALTA_DATO, 2),
+    delegadoCargo: texto(FALTA_DATO, 2),
+    delegadoNombre: texto(FALTA_DATO, 2),
+    delegadoCorreo: correoPlanilla,
+    delegadoTelefono: telefonoPlanilla,
     delegadoEsCapitan: z.boolean().optional(),
-    capitanNombre: texto("Falta el nombre del capitán", 2),
-    capitanCorreo: correo,
-    capitanTelefono: telefonoVE,
-    instagramEmpresa: opcional(60),
+    capitanNombre: texto(FALTA_DATO, 2),
+    capitanCorreo: correoPlanilla,
+    capitanTelefono: telefonoPlanilla,
+    instagramEmpresa: texto(FALTA_DATO, 2),
     jugadores: z.array(esquemaJugadorV2).max(MAX_JUGADORES, { error: `Máximo ${MAX_JUGADORES} jugadores por equipo` }),
   });
 }

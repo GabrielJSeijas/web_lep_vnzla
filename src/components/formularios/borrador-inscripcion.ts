@@ -7,7 +7,10 @@ export type BorradorInscripcion = {
   guardadoEn: string;
 };
 
-const CAMPOS_EXCLUIDOS = new Set(["logo", "sitio_web"]);
+const CAMPOS_EXCLUIDOS = new Set(["logo", "sitio_web", "facturacionRif"]);
+
+/** Cédula y fecha de nacimiento nunca se guardan en el navegador (puede ser un equipo compartido). */
+const esCampoSensible = (nombre: string) => /-(cedula|nacimiento)$/.test(nombre);
 
 export function serializarFormulario(
   form: HTMLFormElement,
@@ -24,7 +27,7 @@ export function serializarFormulario(
       continue;
     }
     const nombre = el.name;
-    if (!nombre || CAMPOS_EXCLUIDOS.has(nombre)) continue;
+    if (!nombre || CAMPOS_EXCLUIDOS.has(nombre) || esCampoSensible(nombre)) continue;
     if (el instanceof HTMLInputElement && el.type === "file") continue;
     if (el instanceof HTMLInputElement && el.type === "checkbox") {
       campos[nombre] = el.checked;

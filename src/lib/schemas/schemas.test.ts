@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { erroresPorCampo, esquemaBolsa, esquemaMinJugadores, esquemaPreinscripcionV2, telefonoVE } from "./index";
+import { erroresPorCampo, esquemaBolsa, esquemaMinJugadores, esquemaPreinscripcionV2, FALTA_DATO, telefonoVE } from "./index";
 
 const base = {
   empresa: "Acme",
@@ -39,10 +39,13 @@ describe("esquemaPreinscripcionV2", () => {
     ...base,
     facturacionRazonSocial: "Inversiones Acme, C.A.", facturacionRif: "J-12345678-9", facturacionDireccion: "Av. Principal, Caracas",
     facturacionNombre: "Ana", facturacionApellido: "Pérez", facturacionTelefono: "0414-123.45.67",
+    contactoNombre: "Ana", contactoApellido: "Pérez", cargo: "Gerente",
     capitanNombre: "Luis", capitanCorreo: "luis@example.com", capitanTelefono: "0414-123.45.67",
+    delegadoNombrePila: "Eva", delegadoApellido: "Rojas", delegadoCargo: "Analista",
     delegadoNombre: "Eva", delegadoCorreo: "eva@example.com", delegadoTelefono: "0414-123.45.67",
+    instagramEmpresa: "@acme",
   };
-  const jugadorV2 = { nombre: "Luis", apellido: "Gómez", cedula: "12345678", categoria: "6A", fechaNacimiento: "1990-05-20", celular: "0414-123.45.67", correo: "luis@example.com" };
+  const jugadorV2 = { nombre: "Luis", apellido: "Gómez", cedula: "12345678", categoria: "6A", fechaNacimiento: "1990-05-20", celular: "0414-123.45.67", correo: "luis@example.com", instagram: "@luis" };
 
   it("acepta la planilla completa sin mínimo de jugadores", () => {
     expect(v2.safeParse(completa).success).toBe(true);
@@ -87,6 +90,37 @@ describe("esquemaPreinscripcionV2", () => {
     const e = erroresPorCampo(r.error!);
     expect(e["jugadores.0.celular"]).toBeTruthy();
     expect(e["jugadores.0.correo"]).toBeTruthy();
+  });
+});
+
+describe("esquemaPreinscripcionV2: campos obligatorios", () => {
+  const v2 = esquemaPreinscripcionV2();
+  const completa = {
+    ...base, facturacionRazonSocial: "Acme, C.A.", facturacionRif: "J-12345678-9", facturacionDireccion: "Av. Principal, Caracas",
+    facturacionNombre: "Ana", facturacionApellido: "Pérez", facturacionTelefono: "0414-123.45.67",
+    contactoNombre: "Ana", contactoApellido: "Pérez", cargo: "Gerente",
+    capitanNombre: "Ana Pérez", capitanCorreo: "ana@example.com", capitanTelefono: "0414-123.45.67",
+    delegadoNombrePila: "Eva", delegadoApellido: "Rojas", delegadoCargo: "Analista",
+    delegadoNombre: "Eva Rojas", delegadoCorreo: "eva@example.com", delegadoTelefono: "0414-123.45.67",
+    instagramEmpresa: "@acme",
+  };
+  it("un campo vacío muestra el aviso único en positivo", () => {
+    const e = erroresPorCampo(
+      v2.safeParse({ ...completa, empresa: "", cargo: "", whatsapp: "", correo: "", instagramEmpresa: "", delegadoCargo: "", delegadoApellido: "" }).error!,
+    );
+    for (const k of ["empresa", "cargo", "whatsapp", "correo", "instagramEmpresa", "delegadoCargo", "delegadoApellido"]) {
+      expect(e[k]).toBe(FALTA_DATO);
+    }
+  });
+  it("un dato mal escrito conserva su aviso propio", () => {
+    const e = erroresPorCampo(v2.safeParse({ ...completa, correo: "sin-arroba", whatsapp: "123" }).error!);
+    expect(e.correo).toBe("Escribe un correo válido");
+    expect(e.whatsapp).toMatch(/código de área/);
+  });
+  it("el Instagram del jugador es obligatorio", () => {
+    const j = { nombre: "Luis", apellido: "Gómez", cedula: "12345678", categoria: "6A", fechaNacimiento: "1990-05-20", celular: "0414-123.45.67", correo: "luis@example.com", instagram: "" };
+    const e = erroresPorCampo(v2.safeParse({ ...completa, jugadores: [j] }).error!);
+    expect(e["jugadores.0.instagram"]).toBe(FALTA_DATO);
   });
 });
 

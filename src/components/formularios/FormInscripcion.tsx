@@ -25,6 +25,7 @@ import { campo, useEnvio } from "./useEnvio";
 export type ParadaFormulario = DatosFormato & {
   id: number;
   ciudad: string;
+  numero: number;
   fechaInicio: Date;
   fechaFin: Date;
   situacion: "PROXIMAMENTE" | "INSCRIPCIONES_ABIERTAS" | "EN_JUEGO" | "FINALIZADA";
@@ -53,6 +54,7 @@ export function FormInscripcion({
 
   const [errorLogo, setErrorLogo] = useState("");
   const [borradorRetomado, setBorradorRetomado] = useState(false);
+  const [guardado, setGuardado] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const pendienteRestaurar = useRef<BorradorInscripcion | null>(null);
 
@@ -100,6 +102,7 @@ export function FormInscripcion({
     const form = formRef.current;
     if (!form) return;
     guardarBorrador(serializarFormulario(form, filasActuales, sigActual));
+    setGuardado(true);
   }
 
   function reiniciarBorrador() {
@@ -116,15 +119,12 @@ export function FormInscripcion({
     () => esquemaPreinscripcionV2() as z.ZodType,
     (f) => ({
       ...leerPlanillaNueva(f),
+      ...leerCapitan(f),
       empresa: campo(f, "empresa"),
       marca: campo(f, "marca"),
       sector: campo(f, "sector"),
       edicionId: campo(f, "edicionId"),
       categorias: f.getAll("categorias").filter(Boolean),
-      contacto: campo(f, "contacto"),
-      cargo: campo(f, "cargo"),
-      whatsapp: campo(f, "whatsapp"),
-      correo: campo(f, "correo"),
       comoSupo: campo(f, "comoSupo"),
       aceptaContacto: f.get("aceptaContacto") === "on",
       // Las filas sin nombre ni cédula no cuentan.
@@ -196,6 +196,10 @@ export function FormInscripcion({
         </div>
       )}
       <Honeypot />
+      {/* El borrador queda en este navegador, sin cédula ni fecha de nacimiento. TODO(back): guardarBorradorInscripcion en el servidor. */}
+      <p aria-live="polite" className="-mb-2 min-h-4 text-right text-xs font-semibold text-texto/60">
+        {guardado ? "Guardado en este navegador" : ""}
+      </p>
       <div className="grid gap-5 sm:grid-cols-2">
         <Texto etiqueta="Nombre de tu empresa" nombre="empresa" autoComplete="organization" placeholder={PH.empresa} error={errores.empresa} />
         <Texto
@@ -240,12 +244,14 @@ export function FormInscripcion({
         error={errores.categorias}
       />
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Texto etiqueta="Tu nombre" nombre="contacto" autoComplete="name" placeholder={PH.tuNombre} error={errores.contacto} />
+      <fieldset className="grid gap-5 sm:grid-cols-2">
+        <legend className="mb-1.5 text-sm font-bold">Capitán</legend>
+        <Texto etiqueta="Nombre" nombre="contactoNombre" autoComplete="given-name" placeholder={PH.nombreJugador} error={errores.contactoNombre ?? errores.contacto} />
+        <Texto etiqueta="Apellido" nombre="contactoApellido" autoComplete="family-name" placeholder={PH.apellidoJugador} error={errores.contactoApellido} />
         <Texto etiqueta="Cargo" nombre="cargo" autoComplete="organization-title" placeholder={PH.cargo} error={errores.cargo} />
         <Texto etiqueta="WhatsApp" nombre="whatsapp" filtro="telefono" autoComplete="tel" placeholder={PH.whatsapp} ayuda="Por aquí te escribimos" error={errores.whatsapp} />
         <Texto etiqueta="Correo" nombre="correo" type="email" autoComplete="email" placeholder={PH.correo} error={errores.correo} />
-      </div>
+      </fieldset>
 
       <PlanillaNueva errores={errores} errorLogo={errorLogo} />
 
@@ -265,7 +271,7 @@ export function FormInscripcion({
                 <Texto etiqueta="Fecha de nacimiento" nombre={`jugador-${n}-nacimiento`} type="date" autoComplete="off" error={e("fechaNacimiento")} />
                 <Texto etiqueta="Celular" nombre={`jugador-${n}-celular`} filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={e("celular")} />
                 <Texto etiqueta="Correo" nombre={`jugador-${n}-correo`} type="email" autoComplete="off" placeholder={PH.correo} error={e("correo")} />
-                {INSTAGRAM_JUGADOR && <Texto etiqueta="Instagram (opcional)" nombre={`jugador-${n}-instagram`} placeholder={PH.instagram} error={e("instagram")} />}
+                {INSTAGRAM_JUGADOR && <Texto etiqueta="Instagram" nombre={`jugador-${n}-instagram`} placeholder={PH.instagram} error={e("instagram")} />}
                 <button type="button" onClick={() => setFilas(filas.filter((x) => x !== n))} className="justify-self-start text-sm font-bold text-real underline sm:col-span-2">
                   Quitar jugador {i + 1}
                 </button>
@@ -318,37 +324,67 @@ export function FormInscripcion({
   );
 }
 
-/** Aviso en rojo con todo lo que falta, para no buscar campo por campo. No borra nada de lo escrito. */
+/** Aviso arriba del botón mientras falte algo; los campos vacíos quedan marcados en rojo. */
 function ResumenFaltantes({ errores }: { errores: Record<string, string> }) {
-  const mensajes = [...new Set(Object.values(errores))];
-  if (mensajes.length === 0) return null;
+  if (Object.keys(errores).length === 0) return null;
   return (
     <div role="alert" className="rounded-lg border border-error bg-error/5 p-4 text-sm font-semibold text-error">
-      <p>Falta completar esto antes de enviar:</p>
-      <ul className="mt-1 list-disc pl-5">
-        {mensajes.slice(0, 8).map((m) => (
-          <li key={m}>{m}</li>
-        ))}
-      </ul>
-      {mensajes.length > 8 && <p className="mt-1">Y {mensajes.length - 8} más.</p>}
+      Completa los datos marcados en rojo para enviar tu inscripción.
     </div>
   );
 }
 
 function leerPlanillaNueva(f: FormData) {
-  const mismo = f.get("delegadoEsCapitan") === "on";
   const datos = Object.fromEntries(
     [
       "facturacionRazonSocial", "facturacionRif", "facturacionDireccion",
-      "facturacionNombre", "facturacionApellido", "facturacionTelefono",
-      "capitanNombre", "capitanCorreo", "capitanTelefono",
-      "delegadoNombre", "delegadoCorreo", "delegadoTelefono", "instagramEmpresa",
+      "facturacionNombre", "facturacionApellido", "facturacionTelefono", "instagramEmpresa",
     ].map((n) => [n, campo(f, n)]),
   );
-  // Si el delegado es el capitán, sus datos se copian y no se vuelven a pedir.
-  return mismo
-    ? { ...datos, delegadoEsCapitan: true, capitanNombre: datos.delegadoNombre, capitanCorreo: datos.delegadoCorreo, capitanTelefono: datos.delegadoTelefono }
-    : datos;
+  return datos;
+}
+
+/**
+ * Capitán y delegado. El capitán es quien llena el formulario (nombre, apellido, cargo, WhatsApp y correo);
+ * si «el delegado es el capitán», sus datos se copian y no se vuelven a pedir.
+ * TODO(back): el servidor guarda un solo campo de nombre para cada uno y no tiene columna para el cargo
+ * del delegado: hoy viaja unido al nombre («Eva Rojas · Analista»).
+ */
+function leerCapitan(f: FormData) {
+  const unir = (...p: string[]) => p.map((x) => x.trim()).filter(Boolean).join(" ");
+  const nombre = campo(f, "contactoNombre");
+  const apellido = campo(f, "contactoApellido");
+  const cargo = campo(f, "cargo");
+  const whatsapp = campo(f, "whatsapp");
+  const correo = campo(f, "correo");
+  const mismo = f.get("delegadoEsCapitan") === "on";
+  const d = mismo
+    ? { pila: nombre, apellido, cargo, correo, telefono: whatsapp }
+    : {
+        pila: campo(f, "delegadoNombrePila"),
+        apellido: campo(f, "delegadoApellido"),
+        cargo: campo(f, "delegadoCargo"),
+        correo: campo(f, "delegadoCorreo"),
+        telefono: campo(f, "delegadoTelefono"),
+      };
+  return {
+    contactoNombre: nombre,
+    contactoApellido: apellido,
+    contacto: unir(nombre, apellido),
+    cargo,
+    whatsapp,
+    correo,
+    capitanNombre: unir(nombre, apellido),
+    capitanCorreo: correo,
+    capitanTelefono: whatsapp,
+    delegadoEsCapitan: mismo,
+    delegadoNombrePila: d.pila,
+    delegadoApellido: d.apellido,
+    delegadoCargo: d.cargo,
+    delegadoNombre: unir(d.pila, d.apellido) && d.cargo ? `${unir(d.pila, d.apellido)} · ${d.cargo.trim()}` : unir(d.pila, d.apellido),
+    delegadoCorreo: d.correo,
+    delegadoTelefono: d.telefono,
+  };
 }
 
 const fechaHoy = () => new Intl.DateTimeFormat("es-VE", { dateStyle: "long", timeZone: "America/Caracas" }).format(new Date());
@@ -371,6 +407,23 @@ function PlanillaNueva({ errores, errorLogo }: { errores: Record<string, string>
     <>
       <p className="rounded-lg bg-gris p-4 text-sm font-semibold text-texto">Fecha de la inscripción: {fechaHoy()}</p>
       <fieldset className="grid gap-5 sm:grid-cols-2">
+        <legend className="mb-1.5 text-sm font-bold">Delegado</legend>
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold sm:col-span-2">
+          <input type="checkbox" name="delegadoEsCapitan" checked={mismo} onChange={(e) => setMismo(e.target.checked)} className="h-5 w-5" />
+          El delegado es el capitán
+        </label>
+        {!mismo && (
+          <>
+            <Texto etiqueta="Nombre" nombre="delegadoNombrePila" placeholder={PH.nombreJugador} error={errores.delegadoNombrePila ?? errores.delegadoNombre} />
+            <Texto etiqueta="Apellido" nombre="delegadoApellido" placeholder={PH.apellidoJugador} error={errores.delegadoApellido} />
+            <Texto etiqueta="Cargo" nombre="delegadoCargo" placeholder={PH.cargo} error={errores.delegadoCargo} />
+            <Texto etiqueta="WhatsApp" nombre="delegadoTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.delegadoTelefono} />
+            <Texto etiqueta="Correo" nombre="delegadoCorreo" type="email" autoComplete="off" placeholder={PH.correo} error={errores.delegadoCorreo} />
+          </>
+        )}
+      </fieldset>
+      {/* TODO(decisión: planilla vs guía): razón social, RIF y dirección salen de la planilla oficial; la guía de la diseñadora no los menciona. */}
+      <fieldset className="grid gap-5 sm:grid-cols-2">
         <legend className="mb-1.5 text-sm font-bold">Datos de facturación</legend>
         <Texto etiqueta="Razón social" nombre="facturacionRazonSocial" autoComplete="off" placeholder="Inversiones Acme, C.A." error={errores.facturacionRazonSocial} />
         <Texto etiqueta="RIF" nombre="facturacionRif" autoComplete="off" placeholder="J-12345678-9" error={errores.facturacionRif} />
@@ -379,40 +432,23 @@ function PlanillaNueva({ errores, errorLogo }: { errores: Record<string, string>
         </div>
       </fieldset>
       <fieldset className="grid gap-5 sm:grid-cols-2">
-        <legend className="mb-1.5 text-sm font-bold">Persona administrativa</legend>
+        <legend className="mb-1.5 text-sm font-bold">Persona de facturación o administración</legend>
         <Texto etiqueta="Nombre" nombre="facturacionNombre" placeholder={PH.nombreJugador} error={errores.facturacionNombre} />
         <Texto etiqueta="Apellido" nombre="facturacionApellido" placeholder={PH.apellidoJugador} error={errores.facturacionApellido} />
         <Texto etiqueta="Teléfono" nombre="facturacionTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.facturacionTelefono} />
       </fieldset>
-      <fieldset className="grid gap-5 sm:grid-cols-2">
-        <legend className="mb-1.5 text-sm font-bold">Delegado</legend>
-        <Texto etiqueta="Nombre y apellido" nombre="delegadoNombre" placeholder={PH.nombreJugador} error={errores.delegadoNombre} />
-        <Texto etiqueta="Celular" nombre="delegadoTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.delegadoTelefono} />
-        <Texto etiqueta="Correo" nombre="delegadoCorreo" type="email" autoComplete="off" placeholder={PH.correo} error={errores.delegadoCorreo} />
-        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold sm:col-span-2">
-          <input type="checkbox" name="delegadoEsCapitan" checked={mismo} onChange={(e) => setMismo(e.target.checked)} className="h-5 w-5" />
-          El delegado es el capitán
-        </label>
-      </fieldset>
-      {!mismo && (
-        <fieldset className="grid gap-5 sm:grid-cols-2">
-          <legend className="mb-1.5 text-sm font-bold">Capitán</legend>
-          <Texto etiqueta="Nombre y apellido" nombre="capitanNombre" placeholder={PH.nombreJugador} error={errores.capitanNombre} />
-          <Texto etiqueta="Celular" nombre="capitanTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.capitanTelefono} />
-          <Texto etiqueta="Correo" nombre="capitanCorreo" type="email" autoComplete="off" placeholder={PH.correo} error={errores.capitanCorreo} />
-        </fieldset>
-      )}
-      <Texto etiqueta="Instagram de la empresa o equipo" nombre="instagramEmpresa" placeholder={PH.instagram} ayuda="Algunos equipos no usan el mismo nombre que su empresa" error={errores.instagramEmpresa} />
+      <Texto etiqueta="Instagram del equipo" nombre="instagramEmpresa" placeholder={PH.instagram} ayuda="Algunos equipos no usan el mismo nombre que su empresa" error={errores.instagramEmpresa} />
       <div>
-        <label htmlFor="logo" className="mb-1.5 block text-sm font-bold">Logo vectorizado en alta resolución</label>
+        <label htmlFor="logo" className="mb-1.5 block text-sm font-bold">Logo de la empresa</label>
         <input
           id="logo" name="logo" type="file" accept={LOGO_VECTORIZADO.extensiones.join(",")}
           aria-invalid={errorLogo ? true : undefined} aria-describedby="logo-ayuda logo-error"
           className="min-h-13 w-full rounded-lg border border-marino/15 bg-blanco p-3 text-base aria-invalid:border-error"
         />
         <p id="logo-ayuda" className="mt-1.5 text-[13px] text-texto/80">
-          Lo usamos para el backing del torneo. Formatos: {LOGO_VECTORIZADO.extensiones.join(", ")}.
+          Sube el logo de tu empresa vectorizado (AI, EPS, SVG o PDF). Lo usamos para el backing, y así se ve nítido en grande.
         </p>
+        {/* TODO(back): dónde se guarda el archivo del logo lo decide Stefano (E5); hoy solo se valida el tipo y el tamaño. */}
         {errorLogo && <p id="logo-error" className="mt-1.5 text-[13px] font-semibold text-error">{errorLogo}</p>}
       </div>
     </>
