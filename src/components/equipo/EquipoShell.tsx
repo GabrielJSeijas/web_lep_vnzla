@@ -60,7 +60,7 @@ export function EquipoShell({
   return (
     <div className="min-h-dvh bg-[#f2f4f9] text-[#16296e]">
       <header className="bg-gradient-to-r from-[#0f2147] via-[#16296e] to-[#1e45ae] text-white shadow-md">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3.5">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3.5 sm:px-6">
           {mi ? (
             <LogoEquipoEquilibrado nombre={mi.nombre} logoUrl={mi.logoUrl} tamano="md" />
           ) : null}
@@ -82,7 +82,7 @@ export function EquipoShell({
           </form>
         </div>
 
-        <nav aria-label="Secciones de mi equipo" className="mx-auto flex max-w-4xl gap-1 px-4">
+        <nav aria-label="Secciones de mi equipo" className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
           {PESTANAS.map((p) => {
             const activa = p.exacta ? pathname === p.href : pathname === p.href || pathname.startsWith(`${p.href}/`);
             return (
@@ -103,7 +103,7 @@ export function EquipoShell({
         </nav>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-5 pb-24">
+      <main className="mx-auto max-w-6xl px-4 py-5 pb-24 sm:px-6">
         {mi ? (
           children
         ) : (
