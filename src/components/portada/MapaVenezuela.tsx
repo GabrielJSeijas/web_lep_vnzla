@@ -38,18 +38,6 @@ export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
           <path d={ESEQUIBO.d} className="fill-pie/45 stroke-lima/80" strokeWidth="1.6" strokeDasharray="5 4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           <path d={VENEZUELA.d} className="fill-pie/70 stroke-lima" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
-        {/* Línea punteada del punto activo hacia la tarjeta de la derecha; solo con las columnas lado a lado. */}
-        {puntos.filter((p) => p.activo).map((p) => {
-          const { x, y } = proyectar(VENEZUELA, p.lat, p.lng);
-          return (
-            <span
-              key={`linea-${p.slug}`}
-              aria-hidden
-              className="pointer-events-none absolute hidden h-0 border-t-2 border-dashed border-lima/70 lg:block"
-              style={{ left: `${x * ESCALA_X}%`, top: `${y}%`, right: "-2.5rem" }}
-            />
-          );
-        })}
         <ul>
           {puntos.map((p) => {
             const { x, y } = proyectar(VENEZUELA, p.lat, p.lng);
