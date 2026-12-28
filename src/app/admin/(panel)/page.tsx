@@ -131,7 +131,12 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
         )}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi href={rutaGrilla({ fecha: hoy, estado: "programado" })} valor={d.partidosHoyPendientes} titulo="Series hoy pendientes" />
-          <Kpi href={rutaGrilla({ fecha: d.proximaFecha ?? undefined })} valor={d.proximaFecha ? new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d.proximaFecha}T00:00:00Z`)) : "—"} titulo="Próxima jornada" />
+          <Kpi
+            href={d.proximaJornada != null ? `${rutaGrilla()}?jornada=${d.proximaJornada}` : rutaGrilla()}
+            valor={d.proximaJornada != null ? `Jornada ${d.proximaJornada}` : "—"}
+            titulo="Próxima jornada"
+            nota={d.proximaJornada != null ? undefined : "Todo al día"}
+          />
           <Kpi href={rutaGrilla({ sinUbicar: !esCaracas })} valor={d.sinUbicar} titulo={esCaracas ? "Sin cancha" : "Sin ubicar"} nota={d.conflictos > 0 ? `${d.conflictos} en conflicto` : undefined} />
           <Kpi href={rutaHistorial()} valor={d.movimientos24h} titulo="Movimientos recientes" nota="Últimas 24 horas" />
         </div>
@@ -202,8 +207,21 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
             {d.ultimasPre.length === 0 ? <p className="text-sm text-[var(--lep-text-muted)]">No hay inscripciones nuevas.</p> : (
               <ul className="divide-y divide-[var(--lep-border)]">
                 {d.ultimasPre.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span className="min-w-0"><span className="block truncate text-sm font-bold text-[var(--lep-navy)]">{p.empresa}</span><span className="flex flex-wrap gap-1">{p.categorias.map((c) => <CategoryChip key={c}>{c}</CategoryChip>)}</span></span>
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                    <span className="flex min-w-0 items-center gap-3">
+                      {p.logoUrl && (
+                        <img
+                          src={p.logoUrl}
+                          alt={p.empresa}
+                          className="h-10 w-14 shrink-0 rounded-lg bg-white object-contain p-0.5"
+                          loading="lazy"
+                        />
+                      )}
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-bold text-[var(--lep-navy)]">{p.empresa}</span>
+                        <span className="mt-0.5 flex flex-wrap gap-1">{p.categorias.map((c) => <CategoryChip key={c}>{c}</CategoryChip>)}</span>
+                      </span>
+                    </span>
                     <Link href={rutaPreinscripciones({ estado: "nueva", id: p.id })} className={BOTON_CONTORNO}>Revisar</Link>
                   </li>
                 ))}

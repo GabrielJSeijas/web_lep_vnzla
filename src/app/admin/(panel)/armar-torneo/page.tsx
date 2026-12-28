@@ -17,7 +17,10 @@ async function Contenido({
   // Exclusivo para ADMIN: Mesa Técnica es redirigida automáticamente.
   await requirePanel(["ADMIN"]);
 
-  const { edicion } = await resolverParadaActiva(await searchParams);
+  const params = await searchParams;
+  const { edicion } = await resolverParadaActiva(params);
+  const pasoRaw = Array.isArray(params.paso) ? params.paso[0] : params.paso;
+  const pasoInicial: 1 | 2 = pasoRaw === "2" ? 2 : 1;
   if (!edicion) {
     return (
       <EmptyState
@@ -53,10 +56,10 @@ async function Contenido({
 
   return (
     <>
-      <Titulo sub="Exclusivo de Admin. Distribuye los equipos aprobados en grupos pares y arma las jornadas con horario (sin canchas).">
+      <Titulo sub="Exclusivo de Admin. Distribuye los equipos aprobados en grupos pares y arma las jornadas con horario (las canchas se asignan automáticamente al publicar).">
         Armar torneo · {estado.ciudad}
       </Titulo>
-      <ArmarTorneoView key={estado.edicionId} inicial={estado} />
+      <ArmarTorneoView key={estado.edicionId} inicial={estado} pasoInicial={pasoInicial} />
     </>
   );
 }

@@ -1,49 +1,26 @@
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { EmptyState, SkeletonCards, Titulo } from "@/components/admin/ui";
-import { EliminatoriasView } from "@/components/fase2/torneo/EliminatoriasView";
-import type { JugadorNomina } from "@/components/fase2/torneo/tipos";
-import { COOKIE_PARADA_ACTIVA } from "@/lib/admin/rutas";
-import type { TableroFase2 } from "@/lib/fase2/tipos";
+import { LlavesEliminatoriasView } from "@/components/torneo/LlavesEliminatoriasView";
+import { COOKIE_PARADA_ACTIVA, rutaGrilla } from "@/lib/admin/rutas";
 import { soloLecturaParaMesa } from "@/lib/fase2/ui";
 import { requirePanel } from "@/server/auth/guardas";
-import { db } from "@/server/db";
-import {
-  listarCategorias,
-  listarEdiciones,
-  listarSedes,
-} from "@/server/queries/admin/panel";
-import { getTableroFase2, listarBloques, modoFase2 } from "@/server/queries/fase2";
+import { listarEdiciones } from "@/server/queries/admin/panel";
+import { getLlavesEliminatorias } from "@/server/queries/eliminatorias";
 
-export const metadata = { title: "Torneo · Eliminatorias" };
-
-function strParam(v: string | string[] | undefined): string {
-  return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
-}
+export const metadata = { title: "Eliminatorias" };
 
 type SearchParamsPromise = PageProps<"/admin/fase2/eliminatorias">["searchParams"];
 
-async function EliminatoriasContenido({ searchParams }: { searchParams: SearchParamsPromise }) {
+async function EliminatoriasContenido({
+  searchParams,
+}: {
+  searchParams: SearchParamsPromise;
+}) {
   const sesion = await requirePanel();
-  const modo = modoFase2();
-
-  if (modo === "no-disponible") {
-    return (
-      <>
-        <Titulo>Torneo · Eliminatorias</Titulo>
-        <EmptyState
-          titulo="Módulo de Torneo no disponible"
-          descripcion="Esta sección se activa cuando se integre el entorno de Fase 2."
-        />
-      </>
-    );
-  }
-
-  const [q, ediciones, categorias, sedes, jar] = await Promise.all([
+  const [q, ediciones, jar] = await Promise.all([
     searchParams,
     listarEdiciones(),
-    listarCategorias(),
-    listarSedes(),
     cookies(),
   ]);
 
@@ -56,81 +33,45 @@ async function EliminatoriasContenido({ searchParams }: { searchParams: SearchPa
     ediciones.find((e) => e.situacion === "EN_JUEGO") ??
     ediciones[0];
 
-  if (!edicion || categorias.length === 0) {
+  if (!edicion) {
     return (
       <>
-        <Titulo>Torneo · Eliminatorias</Titulo>
+        <Titulo>Eliminatorias</Titulo>
         <EmptyState
-          titulo="Sin ediciones o categorías"
-          descripcion="Crea primero una parada y habilita sus categorías."
+          titulo="Sin paradas disponibles"
+          descripcion="Crea una parada para consultar sus llaves eliminatorias."
         />
       </>
     );
   }
 
-  const [tablerosRaw, bloques, jugadoresDb] = await Promise.all([
-    Promise.all(categorias.map((cat) => getTableroFase2(edicion.id, cat.id))),
-    listarBloques(edicion.id),
-    db.jugador
-      .findMany({
-        where: { equipo: { edicionId: edicion.id } },
-        select: {
-          id: true,
-          equipoId: true,
-          nombre: true,
-          cedula: true,
-          categoriaDeclaradaId: true,
-          posicion: true,
-          estado: true,
-          notaRechazo: true,
-          categoriaDeclarada: { select: { nombre: true } },
-        },
-        orderBy: { nombre: "asc" },
-      })
-      .catch(() => []),
-  ]);
-
-  const tableros = tablerosRaw.filter((t): t is TableroFase2 => t !== null);
-  const sede = sedes.find((s) => s.id === edicion.sedeId) ?? sedes[0] ?? null;
-
-  const nominaBD: JugadorNomina[] = jugadoresDb.map((j) => ({
-    id: j.id,
-    equipoId: j.equipoId,
-    nombre: j.nombre,
-    cedula: j.cedula,
-    categoriaDeclaradaId: j.categoriaDeclaradaId,
-    categoriaDeclaradaNombre: j.categoriaDeclarada?.nombre ?? null,
-    posicion: j.posicion,
-    estado: j.estado,
-    notaRechazo: j.notaRechazo,
-  }));
-
-  const catInicial = strParam(q.cat) || strParam(q.categoria);
-  const llaveInicial = strParam(q.llaveId);
+  const categorias = await getLlavesEliminatorias(edicion.id);
+  const catInicial = uno(q.cat) ?? uno(q.categoria);
 
   return (
-    <div className="-mx-4 -my-5 flex min-h-[calc(100dvh-52px)] flex-col sm:-mx-7 sm:-my-6">
-      <EliminatoriasView
-        key={edicion.id}
-        edicionId={edicion.id}
-        edicionNombre={edicion.ciudad}
-        canchasSedeDefault={sede?.canchas && sede.canchas > 0 ? sede.canchas : 4}
-        usuario={sesion.usuario}
-        soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
+    <div className="mx-auto w-full max-w-[1280px] space-y-5">
+      <Titulo sub="Semifinales, 3.º puesto y final por categoría. Se actualizan automáticamente con cada resultado.">
+        Eliminatorias · {edicion.ciudad}
+      </Titulo>
+
+      <LlavesEliminatoriasView
         categorias={categorias}
-        tableros={tableros}
-        bloquesIniciales={bloques}
-        nominaInicial={nominaBD}
-        catInicial={catInicial}
-        llaveInicial={llaveInicial}
+        categoriaInicialId={catInicial}
+        edicionNombre={edicion.ciudad}
+        soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
+        hrefHorariosBase={rutaGrilla()}
       />
     </div>
   );
 }
 
-export default function EliminatoriasFase2({ searchParams }: PageProps<"/admin/fase2/eliminatorias">) {
+export default function EliminatoriasPage({
+  searchParams,
+}: {
+  searchParams: SearchParamsPromise;
+}) {
   return (
-    <Suspense fallback={<SkeletonCards cantidad={3} />}>
+    <Suspense fallback={<SkeletonCards />}>
       <EliminatoriasContenido searchParams={searchParams} />
     </Suspense>
   );

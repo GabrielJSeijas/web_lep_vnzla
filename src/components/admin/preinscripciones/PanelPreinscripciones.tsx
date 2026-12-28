@@ -28,7 +28,7 @@ const PILDORAS: { clave: FiltroCola; texto: string }[] = [
 ];
 
 const fechaCorta = (iso: string) => new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Caracas" }).format(new Date(iso));
-const tonoSituacion = (s: PreinscripcionVista["situacion"]) => (s === "APROBADA" ? "activo" : s === "DEVUELTA" ? "borrador" : "neutro");
+const tonoSituacion = (s: PreinscripcionVista["situacion"]) => (s === "APROBADA" ? "activo" : s === "DEVUELTA" ? "borrador" : "activo");
 const textoSituacion = { NUEVA: "Nueva", DEVUELTA: "Devuelta", APROBADA: "Aprobada" } as const;
 
 type Estado = { decisiones: Decisiones; notas: Record<string, string>; empresa: string };
@@ -49,6 +49,26 @@ export function PanelPreinscripciones({
   const [texto, setTexto] = useState("");
   const [id, setId] = useState<number | null>(inicial.id && items.some((i) => i.id === inicial.id) ? inicial.id : null);
   const [ver, setVer] = useState(Boolean(inicial.id));
+  const [vistas, setVistas] = useState<Set<number>>(() => {
+    const s = new Set<number>();
+    if (inicial.id) s.add(inicial.id);
+    return s;
+  });
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("lep_pre_vistas");
+      if (!raw) return;
+      const ids = JSON.parse(raw) as number[];
+      if (!Array.isArray(ids) || ids.length === 0) return;
+      setVistas((prev) => {
+        const next = new Set(prev);
+        for (const n of ids) next.add(n);
+        if (inicial.id) next.add(inicial.id);
+        return next;
+      });
+    } catch {}
+  }, [inicial.id]);
   const [estados, setEstados] = useState<Record<number, Estado>>({});
   const [devolviendo, setDevolviendo] = useState(false);
   const [confirmandoAprobar, setConfirmandoAprobar] = useState(false);
@@ -57,8 +77,15 @@ export function PanelPreinscripciones({
   const [pendiente, empezar] = useTransition();
   const fichaRef = useRef<HTMLDivElement>(null);
 
-  const conteos = useMemo(() => contarCola(items), [items]);
-  const visibles = useMemo(() => filtrarCola(items, filtro, texto), [items, filtro, texto]);
+  const conteos = useMemo(() => {
+    const base = contarCola(items);
+    const nuevasSinVer = items.filter((i) => i.situacion === "NUEVA" && !vistas.has(i.id)).length;
+    return { ...base, nueva: nuevasSinVer };
+  }, [items, vistas]);
+  const visibles = useMemo(() => {
+    const base = filtrarCola(items, filtro, texto);
+    return filtro === "nueva" ? base.filter((i) => !vistas.has(i.id)) : base;
+  }, [items, filtro, texto, vistas]);
   const actual = items.find((i) => i.id === id) ?? null;
   const est = (actual && estados[actual.id]) || vacio;
 
@@ -83,6 +110,15 @@ export function PanelPreinscripciones({
   function elegir(preId: number) {
     setId(preId);
     setVer(true);
+    setVistas((prev) => {
+      if (prev.has(preId)) return prev;
+      const next = new Set(prev);
+      next.add(preId);
+      try {
+        window.localStorage.setItem("lep_pre_vistas", JSON.stringify([...next]));
+      } catch {}
+      return next;
+    });
     fichaRef.current?.scrollTo?.({ top: 0 });
   }
 
@@ -103,7 +139,7 @@ export function PanelPreinscripciones({
     empezar(async () => {
       const r = await aprobarConRevision({
         preinscripcionId: actual.id,
-        empresaId: eleccion,
+        empresaId: eleccion || (actual.empresaId ? String(actual.empresaId) : ""),
         aprobados: aprobadasCedulas,
         rechazados: actual.jugadores.filter((j) => est.decisiones[j.cedula] === "rechazado").map((j) => ({ nombre: j.nombre, nota: est.notas[j.cedula] ?? "" })),
         confirmarBajoMinimo: faltan > 0,
@@ -177,18 +213,45 @@ export function PanelPreinscripciones({
                       aria-current={p.id === id ? "true" : undefined}
                       className={`w-full rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lep-navy)] ${p.id === id ? "border-[var(--lep-navy)] bg-[var(--lep-surface)] shadow-sm" : "border-[var(--lep-border)] bg-[var(--lep-surface)] hover:border-[var(--lep-border-strong)]"}`}
                     >
-                      <span className="flex items-start justify-between gap-2">
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-extrabold text-[var(--lep-navy)]">{p.empresa}</span>
-                          {p.marca && <span className="block truncate text-xs text-[var(--lep-text-muted)]">{p.marca}</span>}
-                        </span>
-                        <StatusBadge tono={tonoSituacion(p.situacion)}>{textoSituacion[p.situacion]}</StatusBadge>
-                      </span>
-                      <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                        {p.categorias.map((c) => <CategoryChip key={c}>{c}</CategoryChip>)}
-                        <span className="text-xs text-[var(--lep-text-muted)]">{p.jugadores.length} jugadores · {fechaCorta(p.creadaEn)}</span>
-                        {alertas > 0 && <StatusBadge tono="alerta">! {alertas} {alertas === 1 ? "alerta" : "alertas"}</StatusBadge>}
-                      </span>
+                      <div className="flex items-center gap-3.5">
+                        {p.logoUrl && (
+                          <img
+                            src={p.logoUrl}
+                            alt={p.empresa}
+                            className="h-14 w-20 shrink-0 rounded-xl bg-white object-contain p-1"
+                            loading="lazy"
+                          />
+                        )}
+                        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-extrabold text-[var(--lep-navy)]">{p.empresa}</span>
+                              {p.marca && p.marca !== p.empresa && (
+                                <span className="block truncate text-xs text-[var(--lep-text-muted)]">{p.marca}</span>
+                              )}
+                            </span>
+                            {p.situacion === "NUEVA" ? (
+                              !vistas.has(p.id) ? (
+                                <span
+                                  title="Nueva (sin revisar)"
+                                  aria-label="Nueva (sin revisar)"
+                                  className="relative inline-flex size-3.5 shrink-0 items-center justify-center"
+                                >
+                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#c3e72e]/70" aria-hidden />
+                                  <span className="relative inline-flex size-3 rounded-full border-2 border-[#0f2147] bg-[#c3e72e]" />
+                                </span>
+                              ) : null
+                            ) : (
+                              <StatusBadge tono={tonoSituacion(p.situacion)}>{textoSituacion[p.situacion]}</StatusBadge>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {p.categorias.map((c) => <CategoryChip key={c}>{c}</CategoryChip>)}
+                            <span className="text-xs text-[var(--lep-text-muted)]">{p.jugadores.length} jugadores · {fechaCorta(p.creadaEn)}</span>
+                            {alertas > 0 && <StatusBadge tono="alerta">! {alertas} {alertas === 1 ? "alerta" : "alertas"}</StatusBadge>}
+                          </div>
+                        </div>
+                      </div>
                     </button>
                   </li>
                 );
@@ -202,23 +265,86 @@ export function PanelPreinscripciones({
               <EmptyState titulo="Elige una inscripción" descripcion="Selecciona una de la lista para revisar sus jugadores y decidir." />
             </div>
           ) : (
-            <div ref={fichaRef} className="flex min-h-full flex-col gap-4 pb-24">
+            <div ref={fichaRef} className="flex min-h-full flex-col gap-4 pb-4">
               <button type="button" onClick={() => setVer(false)} className={`${BOTON_CONTORNO} self-start lg:hidden`}>← Volver a la lista</button>
 
-              <header className="rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface)] p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-xl font-extrabold text-[var(--lep-navy)]">{actual.empresa}</h2>
-                    <p className="text-sm text-[var(--lep-text-muted)]">{actual.marca ? `${actual.marca} · ` : ""}{actual.ciudad} · {actual.fechas}</p>
-                    <p className="mt-1 text-xs text-[var(--lep-text-soft)]">Recibida el {fechaCorta(actual.creadaEn)}{actual.origen ? ` · origen: ${actual.origen}` : ""}</p>
+              <header className="rounded-2xl bg-[var(--lep-surface)] p-5 shadow-xs">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  {actual.logoUrl && (
+                    <div className="flex h-24 w-32 shrink-0 items-center justify-center rounded-2xl bg-white p-2.5 sm:h-28 sm:w-36">
+                      <img
+                        src={actual.logoUrl}
+                        alt={actual.empresa}
+                        className="h-full w-full object-contain"
+                        loading="lazy"
+                      />
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="truncate text-2xl font-black tracking-tight text-[var(--lep-navy)]">
+                            {actual.empresa}
+                          </h2>
+                          {actual.categorias.map((c) => (
+                            <CategoryChip key={c}>{c}</CategoryChip>
+                          ))}
+                        </div>
+                        <p className="mt-1 text-sm font-medium text-[var(--lep-text-muted)]">
+                          {actual.marca && actual.marca !== actual.empresa ? `${actual.marca} · ` : ""}
+                          {actual.ciudad} · {actual.fechas}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <a
+                          href={actual.urlWhatsApp}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="WhatsApp capitán"
+                          aria-label="WhatsApp capitán"
+                          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 transition hover:bg-emerald-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        >
+                          <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
+                            <path d="M12.04 2a9.94 9.94 0 0 0-8.49 15.14L2 22l5-1.48A9.94 9.94 0 1 0 12.04 2Zm0 18.1a8.16 8.16 0 0 1-4.16-1.14l-.3-.18-2.97.88.89-2.89-.2-.3a8.16 8.16 0 1 1 6.74 3.63Zm4.48-6.11c-.25-.12-1.45-.72-1.67-.8-.22-.08-.39-.12-.55.12-.17.25-.63.8-.77.96-.14.17-.28.19-.53.06a6.68 6.68 0 0 1-1.97-1.22 7.36 7.36 0 0 1-1.36-1.7c-.14-.24-.02-.38.11-.5.11-.11.24-.29.37-.43.12-.14.16-.25.24-.41.08-.17.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47c-.17 0-.43.06-.66.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.55c.12.17 1.73 2.64 4.19 3.7.59.25 1.04.4 1.4.51.59.19 1.12.16 1.54.1.47-.07 1.45-.59 1.65-1.16.21-.57.21-1.06.15-1.16-.06-.1-.22-.16-.47-.28Z" />
+                          </svg>
+                        </a>
+                        {actual.situacion === "NUEVA" ? (
+                          !vistas.has(actual.id) ? (
+                            <span
+                              title="Nueva (sin revisar)"
+                              aria-label="Nueva (sin revisar)"
+                              className="relative inline-flex size-3.5 shrink-0 items-center justify-center"
+                            >
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#c3e72e]/70" aria-hidden />
+                              <span className="relative inline-flex size-3 rounded-full border-2 border-[#0f2147] bg-[#c3e72e]" />
+                            </span>
+                          ) : null
+                        ) : (
+                          <StatusBadge tono={tonoSituacion(actual.situacion)}>{textoSituacion[actual.situacion]}</StatusBadge>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-100 pt-3 text-xs text-[var(--lep-text-soft)]">
+                      <span>
+                        <strong className="font-bold text-[var(--lep-text-muted)]">Recibida:</strong>{" "}
+                        {fechaCorta(actual.creadaEn)}
+                      </span>
+                      <span>
+                        <strong className="font-bold text-[var(--lep-text-muted)]">Jugadores:</strong>{" "}
+                        {actual.jugadores.length}
+                      </span>
+                      {actual.origen && (
+                        <span>
+                          <strong className="font-bold text-[var(--lep-text-muted)]">Origen:</strong>{" "}
+                          {actual.origen}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <StatusBadge tono={tonoSituacion(actual.situacion)}>{textoSituacion[actual.situacion]}</StatusBadge>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">{actual.categorias.map((c) => <CategoryChip key={c}>{c}</CategoryChip>)}</div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <a href={actual.urlWhatsApp} target="_blank" rel="noopener noreferrer" className={BOTON_CONTORNO}>WhatsApp capitán</a>
-                  <button type="button" onClick={() => copiar(actual.aviso)} className={BOTON_CONTORNO}><IconoCopiar size={15} /> Copiar aviso interno</button>
-                  <a href={actual.urlGrupo} target="_blank" rel="noopener noreferrer" className={BOTON_CONTORNO}>Enviar al grupo</a>
                 </div>
               </header>
 
@@ -311,7 +437,7 @@ export function PanelPreinscripciones({
               )}
 
               {/* Barra de decisión fija al fondo */}
-              <div className="sticky bottom-0 -mx-1 mt-auto rounded-xl border border-[var(--lep-border-strong)] bg-[var(--lep-surface)] p-3 shadow-[0_-4px_16px_rgb(15_33_71/0.08)]" style={{ bottom: "var(--lep-toast-offset-bottom, 0px)" }}>
+              <div className="sticky bottom-0 mt-auto rounded-xl border border-[var(--lep-border-strong)] bg-[var(--lep-surface)] p-3 shadow-[0_-4px_16px_rgb(15_33_71/0.08)]" style={{ bottom: "var(--lep-toast-offset-bottom, 0px)" }}>
                 {soloLectura ? (
                   <p className="flex items-center gap-2 text-sm font-semibold text-[var(--lep-navy)]"><IconoCandado size={16} /> Parada finalizada: solo lectura.</p>
                 ) : actual.situacion === "APROBADA" ? (

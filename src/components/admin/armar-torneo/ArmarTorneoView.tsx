@@ -20,7 +20,7 @@ import {
 } from "@/lib/jornadas/armar-torneo-tipos";
 import { horariosDeFormato } from "@/lib/jornadas/formato-torneo";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
-import { publicarArmadoAction } from "@/server/actions/admin/armar-torneo";
+import { publicarArmadoAction, reiniciarArmadoAction } from "@/server/actions/admin/armar-torneo";
 import {
   guardarProgresoLocal,
   leerProgresoLocal,
@@ -63,7 +63,13 @@ function construirOpcionesRegla(grupos: string[], equiposPorGrupo: Map<string, n
   return opciones;
 }
 
-export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
+export function ArmarTorneoView({
+  inicial,
+  pasoInicial = 1,
+}: {
+  inicial: EstadoArmadoTorneo;
+  pasoInicial?: Paso;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [ocupado, iniciar] = useTransition();
@@ -73,7 +79,17 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
   );
   const horaDefecto = opcionesHorario[0]?.value ?? "17:30";
 
-  const [paso, setPaso] = useState<Paso>(1);
+  const [paso, setPaso] = useState<Paso>(pasoInicial);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (paso === 2) {
+      url.searchParams.set("paso", "2");
+    } else {
+      url.searchParams.delete("paso");
+    }
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, [paso]);
   const [catActivaId, setCatActivaId] = useState<number>(
     inicial.categorias[0]?.id ?? 0,
   );
@@ -109,25 +125,42 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
   );
 
   const [confirmarPublicar, setConfirmarPublicar] = useState(false);
+  const [confirmarReiniciar, setConfirmarReiniciar] = useState(false);
+  const [maxJornadaPorCat, setMaxJornadaPorCat] = useState<Record<number, number>>({});
   const [restauradoDe, setRestauradoDe] = useState<string | null>(null);
   const [ultimoGuardadoLocal, setUltimoGuardadoLocal] = useState<string | null>(null);
   const hidratadoRef = useRef(false);
 
   const esPublicado = inicial.estadoJornadas === "PUBLICADAS";
 
-  // 1. Al montar en cliente, recuperar progreso local si existe (solo si aún no se publicó)
+  // 1. Al montar en cliente, recuperar progreso local solo si no pisa datos reales más avanzados de la BD
   useEffect(() => {
     if (esPublicado || hidratadoRef.current) return;
     hidratadoRef.current = true;
     const local = leerProgresoLocal(inicial.edicionId);
-    if (local) {
-      setGrupoPorEquipo(local.grupoPorEquipo);
-      setGruposPorCat(local.gruposPorCat);
-      setPartidos(local.partidos);
-      setRestauradoDe(local.actualizadoEn);
-      setUltimoGuardadoLocal(local.actualizadoEn);
+    if (!local) return;
+
+    const dbTieneMultiGrupo = inicial.equipos.some((e) => normalizarGrupo(e.grupo) !== "A");
+    const dbTienePartidos = inicial.partidos.length > 0;
+    const localTieneMultiGrupo = Object.values(local.grupoPorEquipo).some((g) => normalizarGrupo(g) !== "A");
+    const localTienePartidos = local.partidos.length > 0;
+
+    // Si la BD ya trae grupos reales o partidos y localStorage solo tiene un borrador vacío de 1 grupo, prevalece la BD.
+    const localEsObsoleto =
+      (dbTieneMultiGrupo && !localTieneMultiGrupo && !localTienePartidos) ||
+      (dbTienePartidos && !localTienePartidos);
+
+    if (localEsObsoleto) {
+      limpiarProgresoLocal(inicial.edicionId);
+      return;
     }
-  }, [esPublicado, inicial.edicionId]);
+
+    setGrupoPorEquipo(local.grupoPorEquipo);
+    setGruposPorCat(local.gruposPorCat);
+    setPartidos(local.partidos);
+    setRestauradoDe(local.actualizadoEn);
+    setUltimoGuardadoLocal(local.actualizadoEn);
+  }, [esPublicado, inicial.edicionId, inicial.equipos, inicial.partidos.length]);
 
   // 2. Autoguardado automático en el navegador ante cualquier cambio
   useEffect(() => {
@@ -144,6 +177,30 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
     }, 250);
     return () => window.clearTimeout(timer);
   }, [esPublicado, inicial.edicionId, grupoPorEquipo, gruposPorCat, partidos]);
+
+  function empezarDeCeroArmado() {
+    iniciar(async () => {
+      const r = await reiniciarArmadoAction(inicial.edicionId);
+      if (!r.ok) {
+        toast.error(r.mensaje ?? "No se pudo reiniciar el armado.");
+        return;
+      }
+      limpiarProgresoLocal(inicial.edicionId);
+      const gMap: Record<number, string> = {};
+      for (const e of inicial.equipos) gMap[e.id] = "A";
+      const cMap: Record<number, string[]> = {};
+      for (const c of inicial.categorias) cMap[c.id] = ["A"];
+      setGrupoPorEquipo(gMap);
+      setGruposPorCat(cMap);
+      setPartidos([]);
+      setMaxJornadaPorCat({});
+      setPaso(1);
+      setRestauradoDe(null);
+      setUltimoGuardadoLocal(null);
+      toast.ok(r.mensaje ?? "Armado reiniciado. Tus equipos aprobados siguen intactos.");
+      router.refresh();
+    });
+  }
 
   function descartarProgresoLocal() {
     limpiarProgresoLocal(inicial.edicionId);
@@ -231,8 +288,9 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
           grupos: asignacionesInput,
           partidos: partidos.map(({ uid: _uid, ...rest }) => rest),
         },
+        totalCanchas: inicial.totalCanchas,
       }),
-    [inicial.equipos, inicial.categorias, asignacionesInput, partidos],
+    [inicial.equipos, inicial.categorias, inicial.totalCanchas, asignacionesInput, partidos],
   );
 
   const partidosCat = useMemo(
@@ -241,10 +299,11 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
   );
 
   const numerosJornada = useMemo(() => {
-    const set = new Set<number>(partidosCat.map((p) => p.jornada));
-    if (set.size === 0) return [1];
-    return [...set].sort((a, b) => a - b);
-  }, [partidosCat]);
+    const maxPartidos = partidosCat.reduce((m, p) => Math.max(m, p.jornada), 1);
+    const maxCreada = maxJornadaPorCat[catActivaId] ?? 1;
+    const max = Math.max(maxPartidos, maxCreada);
+    return Array.from({ length: max }, (_, i) => i + 1);
+  }, [partidosCat, maxJornadaPorCat, catActivaId]);
 
   const opcionesRegla = useMemo(
     () => construirOpcionesRegla(gruposCat, conteoPorGrupoCat),
@@ -317,8 +376,11 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
   }
 
   function agregarJornada() {
-    const sig = (numerosJornada[numerosJornada.length - 1] ?? 0) + 1;
-    agregarPartido(sig);
+    const sig = (numerosJornada[numerosJornada.length - 1] ?? 1) + 1;
+    setMaxJornadaPorCat((prev) => ({
+      ...prev,
+      [catActivaId]: Math.max(prev[catActivaId] ?? 1, sig),
+    }));
   }
 
   function agregarPlantillaEliminatorias() {
@@ -484,7 +546,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
           </h2>
         </div>
         <p className="mt-2 text-sm text-[var(--lep-text-muted)]">
-          Para consultar los grupos, los enfrentamientos por jornada o asignar canchas y cargar resultados, usa las vistas del torneo:
+          Para consultar los grupos, los enfrentamientos por jornada, ajustar canchas o cargar resultados, usa las vistas del torneo:
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link
@@ -506,7 +568,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
             className="rounded-lg px-4 py-2 text-sm font-extrabold text-[var(--lep-navy)]"
             style={{ background: "var(--lep-lime)" }}
           >
-            Asignar canchas y resultados
+            Horarios y Resultados
           </Link>
         </div>
       </div>
@@ -515,33 +577,6 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
 
   return (
     <div className="space-y-5">
-      {restauradoDe && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold"
-          style={{
-            background: "#eef3fb",
-            borderColor: "#c7d5ec",
-            color: "var(--lep-navy)",
-          }}
-        >
-          <span>
-            Recuperamos tu progreso guardado automáticamente en este navegador
-            {formatearHoraGuardado(restauradoDe)
-              ? ` (${formatearHoraGuardado(restauradoDe)})`
-              : ""}
-            .
-          </span>
-          <button
-            type="button"
-            onClick={descartarProgresoLocal}
-            className="cursor-pointer font-extrabold underline underline-offset-2 hover:opacity-80"
-          >
-            Empezar de cero
-          </button>
-        </div>
-      )}
-
       {/* Stepper */}
       <div
         className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3"
@@ -595,12 +630,21 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <StatusBadge tono="neutro">
             {ultimoGuardadoLocal
               ? `Guardado automático · ${formatearHoraGuardado(ultimoGuardadoLocal)}`
               : "Autoguardado local activo"}
           </StatusBadge>
+          {!esPublicado && (
+            <button
+              type="button"
+              onClick={() => setConfirmarReiniciar(true)}
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+            >
+              Empezar de cero
+            </button>
+          )}
         </div>
       </div>
 
@@ -759,7 +803,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         </section>
       )}
 
-      {/* PASO 2: ENFRENTAMIENTOS Y HORARIOS (SIN CANCHA) */}
+      {/* PASO 2: ENFRENTAMIENTOS Y HORARIOS */}
       {paso === 2 && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -768,7 +812,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
                 Jornadas, enfrentamientos y horarios
               </h2>
               <p className="text-xs text-[var(--lep-text-muted)]">
-                No asignes canchas aquí: mesa técnica las asignará por jornada. Puedes elegir un equipo fijo o una regla por posición (ej. <em>1.º Grupo A</em>).
+                Al publicar, las canchas se asignarán automáticamente según las canchas disponibles de la sede (y podrás ajustarlas luego en <em>Horarios y Resultados</em>). Puedes elegir un equipo fijo o una regla por posición (ej. <em>1.º Grupo A</em>).
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -807,10 +851,32 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
                   }}
                 >
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <h3 className="text-sm font-black text-[var(--lep-navy)]">
                         Jornada {numJ}
                       </h3>
+                      {opcionesHorario.map((h) => {
+                        const usados = partidos.filter(
+                          (x) =>
+                            x.jornada === numJ &&
+                            (x.hora ?? horaDefecto).trim().toLowerCase() ===
+                              h.value.trim().toLowerCase(),
+                        ).length;
+                        const total = inicial.totalCanchas ?? 5;
+                        return (
+                          <span
+                            key={h.value}
+                            title={`Canchas ocupadas en Jornada ${numJ} a las ${h.label} (todas las categorías)`}
+                            className="inline-flex items-center gap-1 border-b-2 border-[#0f2147] pb-0.5 text-[11px] font-bold text-[#0f2147] tabular-nums"
+                          >
+                            <span>{h.label}</span>
+                            <span className="opacity-50">·</span>
+                            <span>
+                              {usados}/{total}
+                            </span>
+                          </span>
+                        );
+                      })}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {gruposCat.map((g) => (
@@ -849,7 +915,7 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
                         return (
                           <div
                             key={p.uid}
-                            className="grid gap-2 rounded-xl border p-2.5 md:grid-cols-[135px_1fr_auto_1fr_108px_auto] md:items-center"
+                            className="grid gap-2 rounded-xl border p-2.5 md:grid-cols-[125px_1fr_auto_1fr_185px_auto] md:items-center"
                             style={{
                               background: "var(--lep-surface-muted)",
                               borderColor: "var(--lep-border)",
@@ -963,11 +1029,22 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
                               className="rounded-md border bg-white px-2 py-1.5 text-xs font-bold text-[var(--lep-navy)]"
                               style={{ borderColor: "var(--lep-border-strong)" }}
                             >
-                              {opcionesHorario.map((h) => (
-                                <option key={h.value} value={h.value}>
-                                  {h.label}
-                                </option>
-                              ))}
+                              {opcionesHorario.map((h) => {
+                                const usados = partidos.filter(
+                                  (x) =>
+                                    x.jornada === numJ &&
+                                    (x.hora ?? horaDefecto).trim().toLowerCase() ===
+                                      h.value.trim().toLowerCase(),
+                                ).length;
+                                const total = inicial.totalCanchas ?? 5;
+                                const sufijo = usados >= total ? ` (${usados}/${total} · llena)` : ` (${usados}/${total})`;
+                                return (
+                                  <option key={h.value} value={h.value}>
+                                    {h.label}
+                                    {sufijo}
+                                  </option>
+                                );
+                              })}
                               {p.hora &&
                                 !opcionesHorario.some((h) => h.value === p.hora) && (
                                   <option value={p.hora}>{p.hora}</option>
@@ -1033,11 +1110,25 @@ export function ArmarTorneoView({ inicial }: { inicial: EstadoArmadoTorneo }) {
         abierto={confirmarPublicar}
         variante="simple"
         titulo="Publicar armado del torneo"
-        descripcion="Se publicarán los grupos, enfrentamientos y horarios definidos (sin canchas). Luego mesa técnica podrá asignar canchas y cargar resultados en cada jornada."
+        descripcion="Se publicarán los grupos, enfrentamientos y horarios definidos, y las canchas se asignarán automáticamente según las canchas disponibles de la sede. Luego mesa técnica podrá ajustarlas y cargar resultados en cada jornada."
         textoConfirmar="Sí, publicar"
         cargando={ocupado}
         onCancelar={() => setConfirmarPublicar(false)}
         onConfirmar={publicar}
+      />
+
+      <ConfirmDialog
+        abierto={confirmarReiniciar}
+        variante="simple"
+        titulo="¿Reiniciar el armado del torneo?"
+        descripcion="Se limpiarán todos los grupos (volverán a un solo Grupo A) y los enfrentamientos/horarios que estés armando aquí. Tus equipos aprobados y sus jugadores NO se borrarán."
+        textoConfirmar="Sí, empezar de cero"
+        cargando={ocupado}
+        onCancelar={() => setConfirmarReiniciar(false)}
+        onConfirmar={() => {
+          setConfirmarReiniciar(false);
+          empezarDeCeroArmado();
+        }}
       />
     </div>
   );

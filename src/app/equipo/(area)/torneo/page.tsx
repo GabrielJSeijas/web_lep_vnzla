@@ -11,6 +11,7 @@ import {
   getMiEquipo,
   getSeriesDeMiEdicion,
 } from "@/server/queries/equipo";
+import { getLlavesEliminatorias } from "@/server/queries/eliminatorias";
 
 export const metadata: Metadata = { title: "Torneo" };
 
@@ -42,15 +43,21 @@ async function TorneoEquipoContenido({
   const sesion = await requireEquipo();
   const mi = await getMiEquipo(sesion.id);
   if (!mi) return null; // el marco ya muestra el estado vacío
-  const [sp, categorias, series, grupos, detalles] = await Promise.all([
+  const [sp, categorias, series, grupos, detalles, eliminatorias] = await Promise.all([
     searchParams,
     getCategoriasDeMiEdicion(mi),
     getSeriesDeMiEdicion(mi),
     getGruposDeMiEdicion(mi),
     getDetallesSeriesDeMiEdicion(mi),
+    getLlavesEliminatorias(mi.edicionId),
   ]);
   const fixture = await getFixturePorEquipoDeMiEdicion(mi);
-  const vista = sp.vista === "grupos" ? "grupos" : "jornadas";
+  const vista =
+    sp.vista === "grupos"
+      ? "grupos"
+      : sp.vista === "eliminatorias"
+        ? "eliminatorias"
+        : "jornadas";
   return (
     <TorneoEquipoView
       miEquipoId={mi.id}
@@ -64,6 +71,7 @@ async function TorneoEquipoContenido({
       grupos={grupos}
       detalles={detalles}
       fixture={fixture}
+      eliminatorias={eliminatorias}
     />
   );
 }

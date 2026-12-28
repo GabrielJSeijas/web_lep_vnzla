@@ -121,10 +121,10 @@ function vistaActualDesdeRuta(pathname: string): string {
   if (pathname.startsWith("/admin/jornadas")) return "Jornadas";
   if (pathname.startsWith("/admin/fase2/grupos")) return "Grupos";
   if (pathname.startsWith("/admin/fase2/horarios")) return "Horarios y Resultados";
-  if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Grupos / Eliminatorias";
+  if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Eliminatorias";
   if (pathname.startsWith("/admin/resultados")) return "Grupos / Tablas de posiciones";
   if (pathname.startsWith("/admin/fase2")) return "Grupos";
-  if (pathname.startsWith("/admin/bolsa")) return "Bolsa de jugadores";
+  if (pathname.startsWith("/admin/bolsa")) return "Refuerzo de jugadores";
   if (pathname.startsWith("/admin/historial")) return "Historial de auditoría";
   if (pathname.startsWith("/admin/ediciones")) return "Ediciones";
   if (pathname.startsWith("/admin/sedes")) return "Sedes";
@@ -306,7 +306,7 @@ export function AdminShell({
       },
       {
         id: "bolsa",
-        label: "Bolsa",
+        label: "Refuerzos",
         href: "/admin/bolsa",
         icono: IconoBolsa,
         badge: badges.bolsaPorRevisar,
@@ -332,7 +332,6 @@ export function AdminShell({
         icono: IconoTorneo,
         activo: (p) =>
           p.startsWith("/admin/fase2/grupos") ||
-          p.startsWith("/admin/fase2/eliminatorias") ||
           p.startsWith("/admin/resultados"),
       },
       {
@@ -341,6 +340,13 @@ export function AdminShell({
         href: "/admin/jornadas",
         icono: IconoJornadas,
         activo: (p) => p.startsWith("/admin/jornadas"),
+      },
+      {
+        id: "eliminatorias",
+        label: "Eliminatorias",
+        href: "/admin/fase2/eliminatorias",
+        icono: IconoTorneo,
+        activo: (p) => p.startsWith("/admin/fase2/eliminatorias"),
       },
     ],
     [],
@@ -492,7 +498,7 @@ export function AdminShell({
         }
         className={`group relative mb-0.5 flex items-center rounded-[8px] text-[13px] transition-colors ${compacto
           ? "mx-auto h-10 w-10 justify-center"
-          : "justify-between px-2.5 py-1.5"
+          : "justify-between gap-2 px-2.5 py-1.5"
           } ${activo
             ? "bg-white/[0.11] font-bold text-white"
             : "font-medium text-[#cbd5e1] hover:bg-white/[0.06] hover:text-white"
@@ -503,7 +509,7 @@ export function AdminShell({
             : undefined
         }
       >
-        <span className={`flex items-center ${compacto ? "" : "gap-2.5"}`}>
+        <span className={`flex min-w-0 items-center ${compacto ? "" : "flex-1 gap-2.5"}`}>
           <Icono
             size={17}
             className={
@@ -517,7 +523,7 @@ export function AdminShell({
 
         {!compacto && tieneBadge && (
           <span
-            className="rounded-full px-1.5 py-0.5 text-[11px] font-extrabold leading-none"
+            className="shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-extrabold leading-none tabular-nums"
             style={
               item.badgeDestacado
                 ? {

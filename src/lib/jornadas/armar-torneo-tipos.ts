@@ -41,6 +41,7 @@ export interface EstadoArmadoTorneo {
   formato: "CARACAS" | "INTERIOR";
   situacion: string;
   estadoJornadas: "BORRADOR" | "PUBLICADAS";
+  totalCanchas?: number;
   publicadoEn: string | null;
   fechaInicio: string;
   fechaFin: string;
@@ -109,6 +110,7 @@ export function validarArmadoParaPublicar(params: {
   equipos: { id: number; categoriaId: number; grupo: string }[];
   categorias: { id: number; nombre: string }[];
   input: GuardarArmadoInput;
+  totalCanchas?: number;
 }): { ok: boolean; errores: string[] } {
   const errores: string[] = [];
   const equipoCat = new Map(params.equipos.map((e) => [e.id, e.categoriaId]));
@@ -175,6 +177,29 @@ export function validarArmadoParaPublicar(params: {
         } else {
           vistoEnJornada.set(key, idx);
         }
+      }
+    }
+  }
+
+  // 3. Capacidad de canchas: por cada jornada y bloque horario, partidos <= canchas disponibles.
+  if (params.totalCanchas != null && params.totalCanchas > 0) {
+    const porBloque = new Map<string, { jornada: number; hora: string; cantidad: number }>();
+    for (const p of params.input.partidos) {
+      const hora = p.hora?.trim();
+      if (!hora) continue;
+      const key = `${p.jornada}|${hora.toLowerCase()}`;
+      const prev = porBloque.get(key);
+      if (prev) {
+        prev.cantidad += 1;
+      } else {
+        porBloque.set(key, { jornada: p.jornada, hora, cantidad: 1 });
+      }
+    }
+    for (const b of porBloque.values()) {
+      if (b.cantidad > params.totalCanchas) {
+        errores.push(
+          `Jornada ${b.jornada} · ${b.hora}: hay ${b.cantidad} partidos, pero la sede solo tiene ${params.totalCanchas} ${params.totalCanchas === 1 ? "cancha disponible" : "canchas disponibles"}.`,
+        );
       }
     }
   }

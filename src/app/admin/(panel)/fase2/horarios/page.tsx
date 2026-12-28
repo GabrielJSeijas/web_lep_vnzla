@@ -318,6 +318,7 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
           soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
           partidos={[...seriesMap.values()]}
           jugadoresPorEquipo={jugadoresPorEquipo}
+          jornadaInicial={uno(q.jornada)}
         />
       </div>
     );

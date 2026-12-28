@@ -3,7 +3,7 @@ import { PanelBolsa } from "@/components/admin/globales/PanelBolsa";
 import { requirePanel } from "@/server/auth/guardas";
 import { publicacionesBolsa } from "@/server/adapters/panel/bolsa";
 
-export const metadata = { title: "Bolsa" };
+export const metadata = { title: "Refuerzos" };
 
 export default async function Bolsa({ searchParams }: PageProps<"/admin/bolsa">) {
   await requirePanel();
@@ -13,7 +13,7 @@ export default async function Bolsa({ searchParams }: PageProps<"/admin/bolsa">)
   const filas = await publicacionesBolsa();
   return (
     <>
-      <Titulo sub="Nada se publica hasta que lo apruebas. Las publicaciones caducan solas.">Bolsa de jugadores</Titulo>
+      <Titulo sub="Nada se publica hasta que lo apruebas. Las publicaciones caducan solas.">Refuerzo de jugadores</Titulo>
       <PanelBolsa filas={filas} tabInicial={tab} paradaKey="global" />
     </>
   );

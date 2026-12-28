@@ -9,6 +9,8 @@ import {
   type PartidoFixtureEquipo,
 } from "@/components/jornadas/DrawerFixtureEquipo";
 import { VerSerieModal } from "@/components/equipo/VerSerieModal";
+import { LlavesEliminatoriasView } from "@/components/torneo/LlavesEliminatoriasView";
+import type { CategoriaEliminatoria } from "@/server/queries/eliminatorias";
 import { horariosDeFormato, type FormatoTorneo } from "@/lib/jornadas/formato-torneo";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 import type {
@@ -22,7 +24,7 @@ export interface TorneoEquipoProps {
   miCategoriaId: number;
   formato: FormatoTorneo;
   publicado: boolean;
-  vista: "jornadas" | "grupos";
+  vista: "jornadas" | "grupos" | "eliminatorias";
   /** Categoría activa en la vista de grupos (ya validada en el servidor). */
   categoriaGrupos: number;
   categorias: { id: number; nombre: string }[];
@@ -30,6 +32,7 @@ export interface TorneoEquipoProps {
   grupos: CategoriaConGruposEquipo[];
   detalles: Record<number, SerieDetalleEquipo>;
   fixture: Record<number, PartidoFixtureEquipo[]>;
+  eliminatorias: CategoriaEliminatoria[];
 }
 
 const NAVY = "#16296e";
@@ -87,15 +90,22 @@ export function TorneoEquipoView(props: TorneoEquipoProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <SubPestana href="/equipo/torneo?vista=jornadas" activa={vista === "jornadas"} texto="Jornadas" />
         <SubPestana href={`/equipo/torneo?vista=grupos&cat=${props.categoriaGrupos}`} activa={vista === "grupos"} texto="Grupos" />
+        <SubPestana href="/equipo/torneo?vista=eliminatorias" activa={vista === "eliminatorias"} texto="Eliminatorias" />
       </div>
 
       {!publicado ? (
         <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm font-semibold text-slate-600">
           Los horarios y grupos de esta parada aún no se han publicado.
         </p>
+      ) : vista === "eliminatorias" ? (
+        <LlavesEliminatoriasView
+          categorias={props.eliminatorias}
+          categoriaInicialId={props.miCategoriaId}
+          soloLectura
+        />
       ) : vista === "jornadas" ? (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">

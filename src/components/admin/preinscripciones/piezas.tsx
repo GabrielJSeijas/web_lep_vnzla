@@ -82,9 +82,9 @@ export function Decision({ valor, onCambio, nombre, deshabilitado }: { valor: "p
 /** Contenedor Master-Detail: cola a la izquierda y ficha a la derecha; en móvil, dos pasos. */
 export function MasterDetail({ lista, ficha, mostrarFicha }: { lista: ReactNode; ficha: ReactNode; mostrarFicha: boolean }) {
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-8.5rem)] lg:flex-row lg:gap-5">
-      <aside className={`${mostrarFicha ? "hidden lg:flex" : "flex"} min-h-0 w-full flex-col gap-3 lg:w-[32%] lg:min-w-[300px]`}>{lista}</aside>
-      <div className={`${mostrarFicha ? "block" : "hidden lg:block"} min-h-0 min-w-0 flex-1 lg:overflow-y-auto`}>{ficha}</div>
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-5.5rem)] lg:flex-row lg:gap-5">
+      <aside className={`${mostrarFicha ? "hidden lg:flex" : "flex"} min-h-0 w-full flex-col gap-3 lg:w-[33%] lg:min-w-[320px]`}>{lista}</aside>
+      <div className={`${mostrarFicha ? "block" : "hidden lg:block"} min-h-0 min-w-0 flex-1 lg:overflow-x-hidden lg:overflow-y-auto lg:pr-1`}>{ficha}</div>
     </div>
   );
 }
