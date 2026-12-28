@@ -121,7 +121,7 @@ function vistaActualDesdeRuta(pathname: string): string {
   if (pathname.startsWith("/admin/jornadas")) return "Jornadas";
   if (pathname.startsWith("/admin/fase2/grupos")) return "Grupos";
   if (pathname.startsWith("/admin/fase2/horarios")) return "Horarios y Resultados";
-  if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Grupos / Eliminatorias";
+  if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Eliminatorias";
   if (pathname.startsWith("/admin/resultados")) return "Grupos / Tablas de posiciones";
   if (pathname.startsWith("/admin/fase2")) return "Grupos";
   if (pathname.startsWith("/admin/bolsa")) return "Refuerzo de jugadores";
@@ -332,7 +332,6 @@ export function AdminShell({
         icono: IconoTorneo,
         activo: (p) =>
           p.startsWith("/admin/fase2/grupos") ||
-          p.startsWith("/admin/fase2/eliminatorias") ||
           p.startsWith("/admin/resultados"),
       },
       {
@@ -341,6 +340,13 @@ export function AdminShell({
         href: "/admin/jornadas",
         icono: IconoJornadas,
         activo: (p) => p.startsWith("/admin/jornadas"),
+      },
+      {
+        id: "eliminatorias",
+        label: "Eliminatorias",
+        href: "/admin/fase2/eliminatorias",
+        icono: IconoTorneo,
+        activo: (p) => p.startsWith("/admin/fase2/eliminatorias"),
       },
     ],
     [],

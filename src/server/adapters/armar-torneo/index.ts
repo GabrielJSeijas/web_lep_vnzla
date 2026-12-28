@@ -256,7 +256,7 @@ export async function publicarArmadoTorneo(
           categoriaId: p.categoriaId,
           grupo: normalizarGrupo(p.grupo),
           serieId: claveSerieDePartido(p, idxPartido, semiIdx),
-          ordenEnSerie: p.ronda === "SEMIFINAL" ? semiIdx : 1,
+          ordenEnSerie: 1,
           jornada: Math.max(1, Math.floor(p.jornada)),
           fecha: parsearFechaIso(p.fecha),
           hora: p.hora?.trim() || null,
