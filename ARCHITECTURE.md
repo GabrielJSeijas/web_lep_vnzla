@@ -1,5 +1,5 @@
 # Architecture: LEP · Liga Empresarial de Pádel de Venezuela
-> Última sincronización: 2026-12-26 | Agente: Antigravity | Modelo: Monolito modular (Tier 1) | Rama: `feat/f2-armar-torneo-caracas`
+> Última sincronización: 2026-12-27 | Agente: Antigravity | Modelo: Monolito modular (Tier 1) | Rama: `f2-Preproduccion` (PR #27 y #28 mergeados desde `refactor/equipo-unificar-vistas`)
 
 ## 1. Visión General & Topología
 - **Estilo:** Monolito modular full-stack con Next.js App Router, Server Components, Server Actions y capa de servicios de dominio en TypeScript.
@@ -8,21 +8,21 @@
   - Framework UI/SSR: Next.js `16.5.1` (Turbopack, **Cache Components** + Partial Prefetching), React `19.3.1`, Tailwind CSS `4.3.3`
   - Base de Datos & ORM: PostgreSQL 16 + Prisma `6.19.3` (10 migraciones; última: `20261226142000_reglas_posicion_partido`)
   - Validación, Auth y Correo: Zod `4.6.7`, `jose` (JWT cookie), `bcryptjs`, Resend (`6.45.0`, fallback a consola en dev)
-  - Testing: Vitest `5.1.2` (`28` suites / `244` tests) + verificación E2E en navegador real
-- **Métrica del grafo (`codebase-memory-mcp`):** `288` archivos indexados, `2,473` nodos, `9,013` aristas (excluye `docs/` por `.gitignore`).
+  - Testing: Vitest `5.1.2` (`42` suites / `423` tests, incl. `145` de privacidad y `19` de `equipo.test.ts`) + verificación E2E en navegador real
+- **Métrica del grafo (`codebase-memory-mcp`):** `357` archivos indexados, `3,070` nodos, `11,675` aristas (excluye `docs/` por `.gitignore`).
 
 ## 2. Mapa del Sistema & Responsabilidades
 - **`src/proxy.ts`**: primera barrera de redirección/protección para `/admin` y `/equipo`.
 - **`src/app/`** (*entry* · `128` nodos):
   - `(publico)/`: sitio público (`/`, `/bases`, `/bolsa`, `/inscripcion`, `/patrocinio`, `/resultados`, `/[estado]`, `/[estado]/[sede]`).
-  - `equipo/`: portal privado de equipos (`/equipo/login`, `/equipo`, `/equipo/tabla`, `/equipo/calendario`, `/equipo/nomina`).
+  - `equipo/`: portal privado de equipos unificado (`/equipo/login`, `/equipo` Mi Equipo, `/equipo/rivales` Mis Rivales, `/equipo/torneo` Torneo; rutas heredadas redirigidas; envuelto en `<Suspense>`).
   - `admin/(panel)/`: panel operativo por parada y global (`W-02` shell, `W-03` resumen, `W-04` preinscripciones, `W-05` equipos, `W-06` bolsa, `W-11` historial, `W-12..W-17` circuito global), **`armar-torneo/`** (solo `ADMIN`, formato `CARACAS`), **`jornadas/`** (draw limpio Caracas / tablero Regiones) y núcleo deportivo **Torneo** (`fase2/page.tsx` redirect inteligente, `5A` `fase2/grupos`, `5B` `fase2/horarios`, `5C` `resultados`, `5D` `fase2/eliminatorias`).
   - `api/cron/caducar-bolsa/`: job HTTP protegido con `CRON_SECRET`.
 - **`src/components/`** (*core* · `454` nodos):
   - `admin/`: shell unificado (`AdminShell`, `SelectorParada`, `Iconos`, `ToastProvider`, `UnsavedChangesProvider`, `ConfirmDialog`, `CredentialsModal`, `ui`) y módulos `armar-torneo/` (`ArmarTorneoView`), `preinscripciones/`, `equipos/`, `historial/`, `globales/`, `resumen/`.
   - `fase2/torneo/`: núcleo deportivo (`TorneoTabs`, `SerieCard`, `StandingsTable`, `useArrastreSerie`, `MatchDrawer` unificado `5B`/`5D`, `QuickRegisterPlayerModal`, `ModalConfigurarHorarios`, `GruposLimpioCaracasView`, `CanchasPorJornadaPanel`, `GruposView`, `GrillaView`, `ResultadosView`, `EliminatoriasView`, `adaptador.ts`, `utilidades.ts`).
   - `jornadas/`: `JornadasDrawCaracasView` (vista limpia tipo draw para Caracas), `TableroJornadasView` (flujo Regiones).
-  - `equipo/`, `formularios/`, `portada/`: UI pública, formularios tipados y portal del equipo.
+  - `equipo/`, `auth/`, `formularios/`, `portada/`: portal unificado del equipo (`EquipoShell` con auto-refresh, `MiEquipoView`, `MisRivalesView`, `TorneoEquipoView`, `VerSerieModal`), `PantallaLogin` compartida (`/equipo/login`, `/admin/login`), `MarcoFormulario` reutilizable (`/inscripcion`, `/patrocinio`, `/bolsa`) y `EdicionesPreviasPodio` (carrusel de ediciones `FINALIZADA` de más vieja a más nueva).
 - **`src/server/`** (*core* · `427` nodos):
   - `auth/`: sesión JWT, cookies, verificación `activo` + `tokenVersion` (`requireRol`, `requirePanel`, `requireEquipo`).
   - `actions/`:
@@ -77,3 +77,4 @@ flowchart LR
 - **DEC-09 (2026-12-26):** Flujo **Armar torneo** separado de las vistas limpias (`Grupos`, `Jornadas`, `Horarios y Resultados`). `/admin/armar-torneo` (exclusivo `ADMIN`, exige grupos **pares**, arma jornadas con equipo fijo o regla por posición `POS:<grupo>:<pos>` / `GANADOR:<clave>` / `PERDEDOR:<clave>` **sin cancha**). En `Horarios y Resultados` (`/admin/fase2/horarios`) se auto-asignan canchas por bloque horario, se maneja cada serie con alineaciones sin repetir jugadores (`ManejarSerieModal` + `guardarSerieCompletaAction`) y se resuelven automáticamente rondas por posición (`resolverReglasPorPosicion`). Al aprobar preinscripciones por debajo del mínimo (`10` Caracas / `4` Regiones), pide confirmación explícita y deja registro en auditoría.
 - **DEC-10 (2026-12-26):** Unificación **`CARACAS` vs `INTERIOR` (Regiones)** parametrizada por `src/lib/jornadas/formato-torneo.ts`: ambos formatos usan las mismas pantallas (`Armar torneo`, `Horarios y Resultados`, `Grupos`, `Jornadas`, `Resumen`). Caracas juega **3 partidos/serie** (6 jugadores, horarios `10:30 am`, `2:00 pm`, `5:30 pm`; puntos `6–0` / `5–1`). Regiones juega **2 partidos/serie** (4 jugadores, horarios `5:30 pm`, `8:00 pm`; puntos `5–0` si `2–0`) y, en empate `1–1`, la **Pareja 2** juega un **supertie de desempate** guardado con `etiqueta: "TIEBREAK_DESEMPATE"` y `superTiebreak: true` que en `standings.ts` **NO suma partido (`PJ/PG/PP`), NO suma set (`SF/SC`) ni juegos** — solo define quién gana la serie (`+3 pts` → `4–1`). Los partidos individuales siguen siendo a 2 sets + supertie.
 - **Aprobación atómica (`W-04`):** `aprobarPreinscripcionConRevisionYCredenciales` crea empresa, equipos, jugadores (`APROBADO`/`RECHAZADO`) y usuarios `EQUIPO` en una sola `$transaction` (rollback total si falla cualquier paso).
+- **DEC-11 (2026-12-27):** Unificación del portal `/equipo` sobre `src/server/queries/equipo.ts`, `EquipoShell.tsx` (auto-refresh automático en focus/visibility cada 45s sin botón manual), `VerSerieModal.tsx` y `TorneoEquipoView.tsx`; eliminación de `equipo-vista.ts`, `DetalleSerieEquipoModal.tsx` y `Piezas.tsx`. En `AdminShell` se agrupa el menú desplegable `Pre-torneo`, y en `ManejarSerieModal` el campo `ST` (supertie) permanece bloqueado hasta detectar empate `1–1` en sets. En portada, `EdicionesPreviasPodio` muestra siempre la edición más reciente a la derecha (`edicionesPrevias()` devuelve `[...conocidas, ...cargadas.reverse()]`). Se unifican `PantallaLogin` y `MarcoFormulario` como shells reutilizables.
