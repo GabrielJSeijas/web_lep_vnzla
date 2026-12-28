@@ -10,6 +10,7 @@ import {
   type GuardarArmadoInput,
   type PartidoArmado,
 } from "@/lib/jornadas/armar-torneo-tipos";
+import { asignarCanchasAutomatico } from "@/lib/jornadas/auto-canchas";
 import { parsearReglaPosicion } from "@/lib/jornadas/reglas-posicion";
 import { db } from "../../db";
 import { registrar } from "../../services/auditoria";
@@ -54,6 +55,7 @@ export async function obtenerEstadoArmadoTorneo(
       jornadasPublicadasEn: true,
       fechaInicio: true,
       fechaFin: true,
+      sede: { select: { canchas: true } },
       categorias: {
         select: {
           categoria: {
@@ -145,6 +147,7 @@ export async function obtenerEstadoArmadoTorneo(
     formato: ed.formato === "CARACAS" ? "CARACAS" : "INTERIOR",
     situacion: ed.situacion,
     estadoJornadas: ed.estadoJornadas,
+    totalCanchas: ed.sede?.canchas && ed.sede.canchas > 0 ? ed.sede.canchas : 5,
     publicadoEn: ed.jornadasPublicadasEn ? ed.jornadasPublicadasEn.toISOString() : null,
     fechaInicio: ed.fechaInicio.toISOString().slice(0, 10),
     fechaFin: ed.fechaFin.toISOString().slice(0, 10),
@@ -158,7 +161,14 @@ async function cargarContextoEdicion(edicionId: number, actor: ActorArmarTorneo)
   exigirAdmin(actor);
   const ed = await db.edicion.findUnique({
     where: { id: edicionId },
-    select: { id: true, ciudad: true, formato: true, situacion: true, estadoJornadas: true },
+    select: {
+      id: true,
+      ciudad: true,
+      formato: true,
+      situacion: true,
+      estadoJornadas: true,
+      sede: { select: { canchas: true } },
+    },
   });
   if (!ed) throw new Error("La parada no existe.");
   if (ed.situacion === "FINALIZADA") {
@@ -190,7 +200,8 @@ export async function publicarArmadoTorneo(
   input: GuardarArmadoInput,
   actor: ActorArmarTorneo,
 ): Promise<void> {
-  const { equipos, categorias } = await cargarContextoEdicion(edicionId, actor);
+  const { ed, equipos, categorias } = await cargarContextoEdicion(edicionId, actor);
+  const totalCanchas = ed.sede?.canchas && ed.sede.canchas > 0 ? ed.sede.canchas : 5;
 
   const validacion = validarArmadoParaPublicar({
     equipos: equipos.map((e) => ({
@@ -200,6 +211,7 @@ export async function publicarArmadoTorneo(
     })),
     categorias,
     input,
+    totalCanchas,
   });
   if (!validacion.ok) {
     throw new Error(validacion.errores[0] ?? "Revisa los datos antes de publicar.");
@@ -217,11 +229,12 @@ export async function publicarArmadoTorneo(
       });
     }
 
-    // 2. Limpiar cualquier partido no oficial previo antes de publicar los oficiales (siempre sin cancha)
+    // 2. Limpiar cualquier partido no oficial previo antes de publicar los oficiales
     await tx.partido.deleteMany({
       where: { edicionId, esVigente: true, estadoLlave: "BORRADOR" },
     });
 
+    const creados: { id: number; jornada: number; hora: string | null; cancha: string | null }[] = [];
     const semiCountPorCat = new Map<number, number>();
     for (let idxPartido = 0; idxPartido < input.partidos.length; idxPartido++) {
       const p = input.partidos[idxPartido]!;
@@ -237,7 +250,7 @@ export async function publicarArmadoTorneo(
         semiCountPorCat.set(p.categoriaId, semiIdx);
       }
 
-      await tx.partido.create({
+      const nuevo = await tx.partido.create({
         data: {
           edicionId,
           categoriaId: p.categoriaId,
@@ -259,12 +272,24 @@ export async function publicarArmadoTorneo(
           estadoLlave: "OFICIAL",
           esVigente: true,
         },
+        select: { id: true, jornada: true, hora: true, cancha: true },
+      });
+      creados.push(nuevo);
+    }
+
+    // 3. Auto-asignar canchas según las canchas disponibles de la sede
+    const { cambios } = asignarCanchasAutomatico(creados, totalCanchas);
+    for (const c of cambios) {
+      await tx.partido.update({
+        where: { id: c.id },
+        data: { cancha: c.cancha },
       });
     }
 
     await tx.edicion.update({
       where: { id: edicionId },
       data: {
+        situacion: "EN_JUEGO",
         estadoJornadas: "PUBLICADAS",
         jornadasPublicadasEn: new Date(),
         jornadasPublicadasPor: actor.usuario,

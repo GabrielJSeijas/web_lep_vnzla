@@ -56,6 +56,7 @@ export interface HorariosGrillaCaracasViewProps {
   soloLectura: boolean;
   partidos: PartidoHorarioCaracas[];
   jugadoresPorEquipo: Record<number, JugadorOpcion[]>;
+  jornadaInicial?: number;
 }
 
 const BLOQUES_ORDEN = [
@@ -80,6 +81,7 @@ export function HorariosGrillaCaracasView({
   soloLectura,
   partidos,
   jugadoresPorEquipo,
+  jornadaInicial,
 }: HorariosGrillaCaracasViewProps) {
   const router = useRouter();
   const toast = useToast();
@@ -94,7 +96,11 @@ export function HorariosGrillaCaracasView({
     () => [...new Set(partidos.map((p) => p.jornada))].sort((a, b) => a - b),
     [partidos],
   );
-  const [jornadaSel, setJornadaSel] = useState<number>(numerosJornada[0] ?? 1);
+  const [jornadaSel, setJornadaSel] = useState<number>(() =>
+    jornadaInicial && numerosJornada.includes(jornadaInicial)
+      ? jornadaInicial
+      : (numerosJornada[0] ?? 1),
+  );
   const [serieAbierta, setSerieAbierta] = useState<SerieParaManejar | null>(null);
 
   const canchas = useMemo(
@@ -307,17 +313,13 @@ export function HorariosGrillaCaracasView({
         </div>
 
         <div
-          className="flex items-center justify-center border-t pt-2"
-          style={{ borderTopColor: "var(--lep-border)" }}
+          className="flex items-center justify-center border-t border-slate-100 pt-2"
         >
           <button
             type="button"
             disabled={!listoParaJugar}
             onClick={() => abrirSerie(p)}
-            className="w-full cursor-pointer rounded-md px-2 py-1.5 text-[11px] font-extrabold text-[var(--lep-navy)] disabled:cursor-not-allowed disabled:opacity-40"
-            style={{
-              background: res.completa ? "#eef2f6" : "var(--lep-lime)",
-            }}
+            className="w-full cursor-pointer rounded-lg bg-[#f1f5f9] px-2 py-1.5 text-[11px] font-extrabold text-[#0f2147] transition hover:bg-[#c3e72e] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Manejar serie
           </button>
@@ -360,17 +362,6 @@ export function HorariosGrillaCaracasView({
           >
             Ver Grupos
           </Link>
-          {!soloLectura && (
-            <button
-              type="button"
-              disabled={ocupado || sinCanchaTotal === 0}
-              onClick={() => autoAsignar(false)}
-              className="cursor-pointer rounded-lg px-3.5 py-2 text-xs font-extrabold text-[var(--lep-navy)] disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ background: "var(--lep-lime)" }}
-            >
-              Asignar canchas automáticamente
-            </button>
-          )}
         </div>
       </div>
 
@@ -384,7 +375,12 @@ export function HorariosGrillaCaracasView({
               <button
                 key={j}
                 type="button"
-                onClick={() => setJornadaSel(j)}
+                onClick={() => {
+                  setJornadaSel(j);
+                  const url = new URL(window.location.href);
+                  url.searchParams.set("jornada", String(j));
+                  window.history.replaceState(null, "", url.pathname + url.search);
+                }}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-bold transition-colors"
                 style={
                   sel
@@ -418,11 +414,6 @@ export function HorariosGrillaCaracasView({
           })}
         </div>
 
-        <StatusBadge tono={sinCanchaJornada === 0 ? "activo" : "neutro"}>
-          {sinCanchaJornada === 0
-            ? `Jornada ${jornadaSel}: todas en cancha`
-            : `Jornada ${jornadaSel}: ${sinCanchaJornada} sin cancha`}
-        </StatusBadge>
       </div>
 
       {/* Bloques horarios × Canchas */}
@@ -433,27 +424,31 @@ export function HorariosGrillaCaracasView({
           return (
             <section
               key={claveBloqueHorario(jornadaSel, bloque.key)}
-              className="overflow-hidden rounded-2xl border"
-              style={{
-                background: "var(--lep-surface)",
-                borderColor: "var(--lep-border)",
-              }}
+              className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a1736] via-[#12265c] to-[#1a3b96] p-6 text-white shadow-[0_18px_40px_rgb(10_23_54/0.18)]"
             >
-              <header
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-                style={{ background: "var(--lep-navy)" }}
-              >
-                <div className="flex items-center gap-2.5">
-                  <h2 className="text-sm font-black uppercase tracking-wider text-white">
-                    Bloque {bloque.label}
+              <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+                <div
+                  className="absolute inset-0 opacity-[0.06]"
+                  style={{
+                    backgroundImage: "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)",
+                    backgroundSize: "24px 24px",
+                  }}
+                />
+                <span
+                  className="pointer-events-none absolute -top-4 right-6 font-display text-[96px] leading-none font-black tracking-[-0.05em] text-transparent select-none md:text-[120px]"
+                  style={{ WebkitTextStroke: "1.5px rgba(195, 231, 46, 0.14)" }}
+                >
+                  {bloque.label}
+                </span>
+              </div>
+
+              <header className="relative mb-5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <span className="h-6 w-1 rounded-full bg-[#c3e72e]" aria-hidden />
+                  <h2 className="font-display text-xl font-black tracking-tight text-white uppercase">
+                    {bloque.label}
                   </h2>
-                  <span
-                    className="rounded-full px-2 py-0.5 text-[10.5px] font-black"
-                    style={{
-                      background: "var(--lep-lime)",
-                      color: "var(--lep-navy)",
-                    }}
-                  >
+                  <span className="text-xs font-semibold text-white/65">
                     {bloque.items.length} series
                   </span>
                 </div>
@@ -469,34 +464,67 @@ export function HorariosGrillaCaracasView({
                 )}
               </header>
 
-              <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                {canchas.map((c) => {
-                  const partidoEnCancha = bloque.items.find(
-                    (p) => (p.cancha?.trim() || null) === c,
-                  );
-                  if (partidoEnCancha) {
-                    return renderCard(partidoEnCancha, `Cancha ${c}`);
-                  }
-                  return (
-                    <div
-                      key={c}
-                      className="flex min-h-[152px] flex-col justify-between rounded-xl border border-dashed p-3.5"
-                      style={{
-                        background: "var(--lep-surface-muted)",
-                        borderColor: "var(--lep-border-strong)",
-                      }}
-                    >
-                      <span className="text-[11px] font-black uppercase tracking-wide text-[var(--lep-navy)]">
-                        Cancha {c}
-                      </span>
-                      <span className="text-center text-xs font-semibold text-[var(--lep-text-muted)]">
-                        Libre
-                      </span>
-                      <span aria-hidden />
-                    </div>
-                  );
-                })}
-              </div>
+              <div className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {canchas.map((c) => {
+                    const p = bloque.items.find((x) => (x.cancha?.trim() || null) === c);
+                    if (!p) {
+                      return (
+                        <div key={c} className="flex min-h-[168px] flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.06] p-4 text-white/60">
+                          <span className="text-[10px] font-black tracking-[0.16em] uppercase">Cancha {c}</span>
+                          <span className="text-center text-xs font-semibold">Libre</span>
+                          <span aria-hidden />
+                        </div>
+                      );
+                    }
+                    const localLabel = p.localNombre ?? etiquetaReglaPosicion(p.reglaLocal, { multiplesGrupos: p.multiplesGrupos });
+                    const visLabel = p.visitanteNombre ?? etiquetaReglaPosicion(p.reglaVisitante, { multiplesGrupos: p.multiplesGrupos });
+                    const listoParaJugar = p.localId != null && p.visitanteId != null;
+                    const res = resumenSerie(p);
+                    return (
+                      <div key={c} className="flex min-h-[168px] flex-col justify-between rounded-2xl border-t-[3px] border-t-[#c3e72e] bg-white p-3.5 text-[#0f2147] shadow-lg">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-black tracking-[0.14em] text-slate-500 uppercase">Cancha {c}</span>
+                          <Link
+                            href={`${rutaGrupos(edicionId)}${rutaGrupos(edicionId).includes("?") ? "&" : "?"}cat=${p.categoriaId}`}
+                            className="text-[10px] font-black tracking-[0.06em] text-[#1e45ae] uppercase hover:underline"
+                          >
+                            {p.categoriaNombre}
+                          </Link>
+                        </div>
+
+                        <div className="my-2 grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-1.5">
+                          {p.localId ? (
+                            <LogoEquipoEquilibrado nombre={localLabel} logoUrl={p.localLogo} tamano="cancha" sinBorde />
+                          ) : (
+                            <span className="text-center text-[10px] font-bold italic text-slate-400">{localLabel}</span>
+                          )}
+                          <div className="flex flex-col items-center">
+                            <span className="text-[9px] font-black text-slate-400 uppercase">vs</span>
+                            {res.texto && (
+                              <span className="mt-0.5 rounded-full bg-[#eef3fb] px-1.5 text-[9px] font-black text-[#0f2147] tabular-nums">
+                                {res.texto}
+                              </span>
+                            )}
+                          </div>
+                          {p.visitanteId ? (
+                            <LogoEquipoEquilibrado nombre={visLabel} logoUrl={p.visitanteLogo} tamano="cancha" sinBorde />
+                          ) : (
+                            <span className="text-center text-[10px] font-bold italic text-slate-400">{visLabel}</span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={!listoParaJugar}
+                          onClick={() => abrirSerie(p)}
+                          className="w-full cursor-pointer rounded-xl bg-[#0f2147] py-1.5 text-[11px] font-extrabold text-white transition hover:bg-[#1e45ae] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Manejar serie
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
 
               {sinCancha.length > 0 && (
                 <div

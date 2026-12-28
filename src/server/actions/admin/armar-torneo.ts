@@ -12,6 +12,43 @@ import { accion, invalidar } from "./base";
 const SOLO_ADMIN = ["ADMIN"] as const;
 const PANEL = ["ADMIN", "MESA_TECNICA"] as const;
 
+export async function reiniciarArmadoAction(edicionId: number): Promise<Resultado> {
+  return accion(SOLO_ADMIN, async (sesion) => {
+    const ed = await db.edicion.findUnique({
+      where: { id: edicionId },
+      select: { id: true, situacion: true, estadoJornadas: true },
+    });
+    if (!ed) return { ok: false, mensaje: "La parada no existe." };
+    if (ed.situacion === "FINALIZADA") {
+      return { ok: false, mensaje: "La parada está finalizada." };
+    }
+    if (ed.estadoJornadas === "PUBLICADAS") {
+      return { ok: false, mensaje: "No puedes reiniciar un torneo ya publicado." };
+    }
+
+    const borrados = await db.$transaction(async (tx) => {
+      const del = await tx.partido.deleteMany({
+        where: { edicionId: ed.id, estadoLlave: "BORRADOR" },
+      });
+      await tx.equipo.updateMany({
+        where: { edicionId: ed.id, situacion: "APROBADO" },
+        data: { grupo: "A" },
+      });
+      return del.count;
+    });
+
+    await registrar(sesion, "ARMADO_REINICIAR", "Edicion", ed.id, {
+      partidosBorradorEliminados: borrados,
+    });
+
+    invalidar(TAGS.partidos, TAGS.tabla(edicionId), TAGS.edicion(edicionId));
+    return {
+      ok: true,
+      mensaje: "Armado reiniciado. Tus equipos aprobados siguen intactos.",
+    };
+  });
+}
+
 export async function publicarArmadoAction(
   edicionId: number,
   input: GuardarArmadoInput,
