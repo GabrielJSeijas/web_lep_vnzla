@@ -20,7 +20,9 @@ export type PreinscripcionVista = {
   id: number;
   edicionId: number;
   empresa: string;
+  empresaId: number | null;
   marca: string | null;
+  logoUrl: string | null;
   sector: string;
   categorias: string[];
   contacto: string;
@@ -60,13 +62,14 @@ export async function colaPreinscripciones(edicionId: number): Promise<Preinscri
   const [filas, edicion, empresas, equiposEdicion] = await Promise.all([
     db.preinscripcion.findMany({ where: { edicionId }, orderBy: { creadaEn: "desc" }, take: 300 }),
     db.edicion.findUnique({ where: { id: edicionId }, select: { ciudad: true, fechaInicio: true, fechaFin: true } }),
-    db.empresa.findMany({ select: { id: true, nombre: true, marca: true } }),
+    db.empresa.findMany({ select: { id: true, nombre: true, marca: true, logoUrl: true } }),
     db.equipo.findMany({
       where: { edicionId, situacion: { not: "RETIRADO" } },
       select: { id: true, empresaId: true, categoria: { select: { codigo: true } } },
     }),
   ]);
   if (!edicion) return [];
+  const logosPorEmpresa = new Map(empresas.map((e) => [e.id, e.logoUrl]));
 
   const cedulas = [...new Set(filas.flatMap((p) => jugadoresDe(p.jugadores).map((j) => j.cedula)))];
   const enOtros = cedulas.length
@@ -97,7 +100,9 @@ export async function colaPreinscripciones(edicionId: number): Promise<Preinscri
       id: p.id,
       edicionId: p.edicionId,
       empresa: p.empresa,
+      empresaId: p.empresaId,
       marca: p.marca,
+      logoUrl: p.empresaId ? (logosPorEmpresa.get(p.empresaId) ?? null) : null,
       sector: p.sector,
       categorias: p.categorias,
       contacto: p.contacto,
@@ -112,7 +117,7 @@ export async function colaPreinscripciones(edicionId: number): Promise<Preinscri
       ciudad: edicion.ciudad,
       fechas,
       jugadores: jugadores.map((j) => ({ ...j, alertas: alertasDe(j.nombre) })),
-      parecidas,
+      parecidas: p.empresaId ? [] : parecidas,
       equipoId: aprobada && p.empresaId ? (equiposEdicion.find((q) => q.empresaId === p.empresaId)?.id ?? null) : null,
       aviso,
       urlWhatsApp: `https://wa.me/${p.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(mensajeWa)}`,

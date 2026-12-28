@@ -118,18 +118,31 @@ export function PanelEquipos({
                 <li key={e.id}>
                   <button type="button" onClick={() => elegir(e.id)} aria-current={e.id === id ? "true" : undefined}
                     className={`w-full rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lep-navy)] ${e.id === id ? "border-[var(--lep-navy)] bg-[var(--lep-surface)] shadow-sm" : "border-[var(--lep-border)] bg-[var(--lep-surface)] hover:border-[var(--lep-border-strong)]"}`}>
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <LogoEquipoEquilibrado nombre={e.nombre} logoUrl={e.logoUrl} tamano="sm" />
-                        <span className="truncate text-sm font-extrabold text-[var(--lep-navy)]">{e.nombre}</span>
-                      </span>
-                      <StatusBadge tono={e.situacion === "APROBADO" ? "activo" : "neutro"}>{textoSituacion[e.situacion]}</StatusBadge>
-                    </span>
-                    <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <CategoryChip>{e.categoria}</CategoryChip>
-                      <span className="text-xs text-[var(--lep-text-muted)]">{e.jugadores.filter((j) => j.estado === "APROBADO").length} jugadores</span>
-                      {e.pendientes > 0 && <StatusBadge tono="alerta">{e.pendientes} por revisar</StatusBadge>}
-                    </span>
+                    <div className="flex items-center gap-3.5">
+                      {e.logoUrl ? (
+                        <img
+                          src={e.logoUrl}
+                          alt={e.nombre}
+                          className="h-14 w-20 shrink-0 rounded-xl bg-white object-contain p-1"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="inline-flex h-14 w-20 shrink-0 items-center justify-center rounded-xl bg-[var(--lep-navy)] text-sm font-black text-white">
+                          {e.nombre.slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-extrabold text-[var(--lep-navy)]">{e.nombre}</span>
+                          <StatusBadge tono={e.situacion === "APROBADO" ? "activo" : "neutro"}>{textoSituacion[e.situacion]}</StatusBadge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <CategoryChip>{e.categoria}</CategoryChip>
+                          <span className="text-xs text-[var(--lep-text-muted)]">{e.jugadores.filter((j) => j.estado === "APROBADO").length} jugadores</span>
+                          {e.pendientes > 0 && <StatusBadge tono="alerta">{e.pendientes} por revisar</StatusBadge>}
+                        </div>
+                      </div>
+                    </div>
                   </button>
                 </li>
               ))}

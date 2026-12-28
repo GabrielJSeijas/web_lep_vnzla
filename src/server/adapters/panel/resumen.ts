@@ -6,7 +6,7 @@ import { jugadoresPorRevisar } from "./equipos";
 
 export type DatosResumen = {
   preNuevas: number;
-  ultimasPre: { id: number; empresa: string; categorias: string[]; creadaEn: string }[];
+  ultimasPre: { id: number; empresa: string; logoUrl: string | null; categorias: string[]; creadaEn: string }[];
   equiposAprobados: number;
   cupo: number | null;
   jugadoresPorRevisar: number;
@@ -15,6 +15,7 @@ export type DatosResumen = {
   /** Series distintas con al menos un duelo pendiente hoy. */
   partidosHoyPendientes: number;
   proximaFecha: string | null;
+  proximaJornada: number | null;
   /** Series distintas oficiales sin bloque horario asignado. */
   sinUbicar: number;
   /** Series distintas con conflicto pendiente (`CONFLICTO_PENDIENTE`). */
@@ -65,9 +66,10 @@ export async function datosResumen(edicion: {
     posiciones,
     porRevisar,
     equiposParticipantes,
+    todosOficiales,
   ] = await Promise.all([
     db.preinscripcion.count({ where: { edicionId: id, situacion: "NUEVA" } }),
-    db.preinscripcion.findMany({ where: { edicionId: id, situacion: "NUEVA" }, orderBy: { creadaEn: "desc" }, take: 5, select: { id: true, empresa: true, categorias: true, creadaEn: true } }),
+    db.preinscripcion.findMany({ where: { edicionId: id, situacion: "NUEVA" }, orderBy: { creadaEn: "desc" }, take: 5, select: { id: true, empresa: true, categorias: true, creadaEn: true, empresaRef: { select: { logoUrl: true } } } }),
     db.equipo.count({ where: { edicionId: id, situacion: "APROBADO" } }),
     db.publicacionBolsa.count({
       where: {
@@ -96,6 +98,10 @@ export async function datosResumen(edicion: {
     db.equipo.findMany({ where: { edicionId: id, posicionFinal: { in: [1, 2] } }, select: { posicionFinal: true, sufijo: true, empresa: { select: { nombre: true, marca: true } }, categoria: { select: { nombre: true, orden: true } } } }),
     jugadoresPorRevisar(id),
     db.equipo.count({ where: { edicionId: id, situacion: { not: "RETIRADO" } } }),
+    db.partido.findMany({
+      where: oficiales,
+      select: { id: true, jornada: true, serieId: true, situacion: true },
+    }),
   ]);
 
   const hace24h = Date.now() - 24 * 3600_000;
@@ -108,9 +114,30 @@ export async function datosResumen(edicion: {
     porCat.set(p.categoria.nombre, fila);
   }
 
+  const requeridosPorSerie = edicion.formato === "CARACAS" ? 3 : 2;
+  const seriesPorJornada = new Map<number, Map<string, { cerrados: number; programados: number }>>();
+  for (const p of todosOficiales) {
+    const mapaJ = seriesPorJornada.get(p.jornada) ?? new Map<string, { cerrados: number; programados: number }>();
+    const claveS = p.serieId ?? `p:${p.id}`;
+    const est = mapaJ.get(claveS) ?? { cerrados: 0, programados: 0 };
+    if (p.situacion === "JUGADO" || p.situacion === "WO") est.cerrados += 1;
+    else if (p.situacion === "PROGRAMADO") est.programados += 1;
+    mapaJ.set(claveS, est);
+    seriesPorJornada.set(p.jornada, mapaJ);
+  }
+  const jornadasOrdenadas = [...seriesPorJornada.keys()].sort((a, b) => a - b);
+  const proximaJornada =
+    jornadasOrdenadas.find((j) => {
+      const mapaJ = seriesPorJornada.get(j)!;
+      for (const est of mapaJ.values()) {
+        if (est.programados > 0 || est.cerrados < requeridosPorSerie) return true;
+      }
+      return false;
+    }) ?? null;
+
   return {
     preNuevas,
-    ultimasPre: ultimas.map((p) => ({ id: p.id, empresa: p.empresa, categorias: p.categorias, creadaEn: p.creadaEn.toISOString() })),
+    ultimasPre: ultimas.map((p) => ({ id: p.id, empresa: p.empresa, logoUrl: p.empresaRef?.logoUrl ?? null, categorias: p.categorias, creadaEn: p.creadaEn.toISOString() })),
     equiposAprobados: aprobados,
     cupo: edicion.cupoEquipos,
     jugadoresPorRevisar: porRevisar,
@@ -118,6 +145,7 @@ export async function datosResumen(edicion: {
     hayGrilla: edicion.estadoJornadas === "PUBLICADAS" || programados > 0,
     partidosHoyPendientes: contarSeries(hoyPendFilas),
     proximaFecha: proxima?.fecha ? proxima.fecha.toISOString().slice(0, 10) : null,
+    proximaJornada,
     sinUbicar: contarSeries(sinUbicarFilas),
     conflictos: contarSeries(conflictoFilas),
     partidosWO,
