@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Encabezado } from "@/components/Encabezado";
 import { FormBolsa } from "@/components/formularios/FormBolsa";
+import { MarcoFormulario } from "@/components/formularios/MarcoFormulario";
 import { PREGUNTA_REFUERZOS } from "@/lib/constantes";
 import { etiquetaEdicion } from "@/lib/formato";
 import { getCategorias } from "@/server/queries/catalogos";
@@ -31,21 +31,17 @@ async function Formularios({ searchParams }: { searchParams: PageProps<"/bolsa">
 
 export default function PaginaBolsa({ searchParams }: PageProps<"/bolsa">) {
   return (
-    <>
-      <Encabezado titulo="Refuerzos">
-        <p className="t-texto max-w-2xl text-blanco/85">{PREGUNTA_REFUERZOS}</p>
-      </Encabezado>
-      {/* El listado público sale en la página de cada estado. */}
-      <section className="sobre-claro px-6 py-16">
-        <div className="mx-auto max-w-[760px]">
-          <p className="mb-6 text-center text-[17px] text-texto">
-            Elige tu caso, completa tus datos y publica.
-          </p>
-          <Suspense>
-            <Formularios searchParams={searchParams} />
-          </Suspense>
-        </div>
-      </section>
-    </>
+    <MarcoFormulario
+      antetitulo="Bolsa de jugadores"
+      titulo="Refuerzos"
+      descripcion={PREGUNTA_REFUERZOS}
+    >
+      <p className="mb-6 text-center text-[15px] font-medium text-[#5b677c]">
+        Elige tu caso, completa tus datos y publica.
+      </p>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-slate-100" />}>
+        <Formularios searchParams={searchParams} />
+      </Suspense>
+    </MarcoFormulario>
   );
 }

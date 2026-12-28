@@ -1,30 +1,33 @@
 import { Suspense } from "react";
 import { CIUDADES } from "@/data/ciudades";
 import { FOTOS } from "@/data/fotos";
-import { TITULAR_PORTADA } from "@/lib/constantes";
-import { rangoCorto, rangoFechas } from "@/lib/formato";
+import { etiquetaParada, rangoCorto, rangoFechas } from "@/lib/formato";
+import { obtenerParadaDestacada } from "@/server/adapters/publico/parada-destacada";
 import { getEstadosConEdiciones } from "@/server/queries/ediciones";
-import { Boton } from "@/components/Boton";
 import { FotoFondo } from "@/components/FotoFondo";
 import { MapaVenezuela, type PuntoMapa } from "@/components/portada/MapaVenezuela";
+import { ParadaDestacada } from "@/components/portada/ParadaDestacada";
 
 async function Mapa() {
-  const estados = await getEstadosConEdiciones();
+  const [estados, destacada] = await Promise.all([getEstadosConEdiciones(), obtenerParadaDestacada()]);
   const puntos: PuntoMapa[] = estados.flatMap((e) => {
     const ciudad = CIUDADES[e.slug];
-    const [primera] = e.ediciones;
-    if (!ciudad || !primera) return [];
+    // La etiqueta muestra la parada que sigue: la primera que no ha terminado.
+    const vigente = e.ediciones.find((ed) => ed.situacion !== "FINALIZADA") ?? e.ediciones[0];
+    if (!ciudad || !vigente) return [];
+    // Caracas tiene dos ediciones: cada una lleva su ciudad con el ordinal y su fecha.
+    const lineas =
+      e.slug === "caracas" && e.ediciones.length > 1
+        ? e.ediciones.map((ed) => ({ ciudad: etiquetaParada(ed), fecha: rangoCorto(ed.fechaInicio, ed.fechaFin) }))
+        : [{ ciudad: vigente.ciudad, fecha: rangoCorto(vigente.fechaInicio, vigente.fechaFin) }];
     return {
       slug: e.slug,
       estado: e.nombre,
-      ciudad: primera.ciudad,
+      ciudad: vigente.ciudad,
       ...ciudad,
-      resumen:
-        e.ediciones.length > 1
-          ? `${e.ediciones.length} ediciones`
-          : rangoCorto(primera.fechaInicio, primera.fechaFin),
+      lineas,
       detalle: e.ediciones.map((ed) => rangoFechas(ed.fechaInicio, ed.fechaFin)),
-      destacado: e.ediciones.length > 1,
+      activo: destacada?.estado.slug === e.slug,
     };
   });
   return <MapaVenezuela puntos={puntos} />;
@@ -32,31 +35,55 @@ async function Mapa() {
 
 export function Heroe() {
   return (
-    <section id="temporada" className="relative isolate flex min-h-[calc(100svh-74px)] flex-col text-blanco">
+    <section id="temporada" className="relative isolate flex min-h-[calc(100svh-76px)] flex-col text-blanco">
       <FotoFondo src={FOTOS.heroe} preload />
-      <div className="contenedor grid flex-1 content-center items-center gap-14 pt-16 pb-10 lg:grid-cols-[minmax(0,1fr)_534px] lg:gap-8">
-        <div>
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5] overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e]">
+        {/* Planos geométricos diagonales de profundidad (sin líneas verdes) */}
+        <svg viewBox="0 0 1440 860" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" fill="none">
+          <polygon points="820,0 1440,0 1440,860 540,860" fill="#1e45ae" fillOpacity="0.28" />
+          <polygon points="1060,0 1440,0 1440,860 790,860" fill="#091530" fillOpacity="0.48" />
+          <polygon points="0,620 420,860 0,860" fill="#071026" fillOpacity="0.55" />
+          <polygon points="0,0 320,0 0,480" fill="#1e45ae" fillOpacity="0.2" />
+          {/* Líneas sutiles blancas de separación */}
+          <line x1="818" y1="0" x2="538" y2="860" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="1.5" />
+          <line x1="1060" y1="0" x2="790" y2="860" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="1.2" />
+          <path d="M-20 200 L370 -20" stroke="#ffffff" strokeOpacity="0.08" strokeWidth="1" />
+          {/* Malla de puntos sutil en la esquina superior derecha */}
+          <defs>
+            <pattern id="puntosHero" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.3" fill="#ffffff" fillOpacity="0.14" />
+            </pattern>
+          </defs>
+          <polygon points="980,0 1440,0 1440,520 820,520" fill="url(#puntosHero)" />
+        </svg>
+        <div className="absolute right-[18%] -bottom-24 h-[340px] w-[520px] -rotate-12 rounded-full bg-[#1e45ae]/30 blur-[110px]" />
+      </div>
+      <div className="contenedor grid flex-1 items-center gap-6 pt-3 pb-12 lg:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] lg:gap-8">
+        {/* Móvil: primero la parada y sus botones; en escritorio el mapa va a la izquierda. */}
+        <div className="order-2 lg:order-1">
           <p className="t-antetitulo text-lima">Temporada 2027</p>
-          <h1 className="t-titular mt-5 max-w-[590px]">{TITULAR_PORTADA}</h1>
-          <p className="t-texto mt-7 max-w-[480px] text-blanco/85 md:text-lg">
-            Siete ciudades, ocho torneos y un intercambio internacional. Elige dónde
-            juega tu empresa.
-          </p>
-          <div className="mt-9 flex flex-col items-start gap-4 sm:flex-row">
-            <Boton href="/inscripcion">Inscribe a tu equipo</Boton>
-            <Boton href="/patrocinio" variante="secundario">Quiero patrocinar</Boton>
+          {/* Misma fuente que «Temporada 2027», un poco más grande, para que el mapa y la parada entren en la primera pantalla. */}
+          <h1 className="mt-1.5 max-w-[590px] text-[18px] leading-snug font-bold tracking-[4px] uppercase sm:text-[22px] sm:tracking-[5px] lg:text-[24px]">
+            Elige dónde juega tu empresa
+          </h1>
+          <div className="w-full max-w-[700px] xl:max-w-[740px]">
+            <Suspense fallback={<div className="aspect-[6/5]" />}>
+              <Mapa />
+            </Suspense>
           </div>
         </div>
 
-        <div className="lg:min-h-[455px]">
-          <h2 className="text-center text-xs font-bold tracking-[5px] text-lima uppercase">Elige tu estado</h2>
-          <Suspense fallback={<div className="aspect-[6/5]" />}>
-            <Mapa />
+        <div className="order-1 lg:order-2 lg:flex lg:justify-end">
+          <Suspense fallback={<div className="min-h-[300px] rounded-2xl bg-blanco/10" />}>
+            <ParadaDestacada />
           </Suspense>
         </div>
       </div>
 
-      <a href="#intercambio" className="mx-auto mb-5 flex flex-col items-center gap-1 text-sm font-semibold text-blanco/85">
+      <a
+        href="#intercambio"
+        className="absolute inset-x-0 bottom-2.5 z-10 mx-auto flex w-fit flex-col items-center gap-0.5 text-sm font-semibold text-blanco/85"
+      >
         La temporada 2027
         <svg viewBox="0 0 24 24" className="size-5 motion-safe:animate-bounce" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M6 9l6 6 6-6" />

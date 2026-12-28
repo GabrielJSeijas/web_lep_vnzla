@@ -1,34 +1,41 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
-import { cerrarSesionEquipo } from "@/server/actions/admin/acceso";
+import { Suspense, type ReactNode } from "react";
+import { EquipoShell } from "@/components/equipo/EquipoShell";
 import { requireEquipo } from "@/server/auth/guardas";
+import { getMiEquipo } from "@/server/queries/equipo";
 
-const ENLACES = [
-  ["/equipo", "Resumen"],
-  ["/equipo/tabla", "Tabla"],
-  ["/equipo/calendario", "Calendario"],
-  ["/equipo/nomina", "Mi nómina"],
-] as const;
+function formatearEdicion(numero: number): string {
+  if (numero === 1) return "1era edición";
+  if (numero === 2) return "2da edición";
+  if (numero === 3) return "3era edición";
+  return `${numero}ta edición`;
+}
 
-export default async function AreaEquipo({ children }: { children: ReactNode }) {
-  const sesion = await requireEquipo();
+export default function AreaEquipo({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-gris text-texto">
-      <header className="bg-marino text-blanco">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/equipo" className="text-lg font-extrabold">LEP · Mi equipo</Link>
-          <form action={cerrarSesionEquipo} className="flex items-center gap-3 text-sm">
-            <span className="hidden sm:inline">{sesion.usuario}</span>
-            <button className="min-h-11 rounded-lg border border-blanco/40 px-3 font-bold hover:bg-blanco/10">Salir</button>
-          </form>
-        </div>
-        <nav aria-label="Mi equipo" className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-4 pb-3 text-sm font-bold">
-          {ENLACES.map(([href, texto]) => (
-            <Link key={href} href={href} className="shrink-0 rounded-lg px-3 py-3 hover:bg-blanco/15">{texto}</Link>
-          ))}
-        </nav>
-      </header>
-      <div className="mx-auto max-w-4xl px-4 py-6 pb-24">{children}</div>
-    </div>
+    <Suspense fallback={<div className="min-h-dvh bg-[#f2f4f9]" />}>
+      <AreaEquipoContenido>{children}</AreaEquipoContenido>
+    </Suspense>
+  );
+}
+
+async function AreaEquipoContenido({ children }: { children: ReactNode }) {
+  const sesion = await requireEquipo();
+  const mi = await getMiEquipo(sesion.id);
+  return (
+    <EquipoShell
+      usuario={sesion.usuario}
+      mi={
+        mi
+          ? {
+              nombre: mi.nombre,
+              logoUrl: mi.logoUrl,
+              categoria: mi.categoria.nombre,
+              parada: `${mi.edicion.ciudad} · ${formatearEdicion(mi.edicion.numero)} · ${mi.edicion.temporada}`,
+            }
+          : null
+      }
+    >
+      {children}
+    </EquipoShell>
   );
 }

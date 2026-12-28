@@ -81,7 +81,6 @@ export const esquemaPatrocinante = z.object({
   nivel: z.enum(["CIRCUITO", "REGIONAL", "ALIADO"], { error: "Elige el nivel" }),
   logoUrl: opcional(300),
   orden: entero("Falta el orden", 0),
-  ediciones: z.array(z.coerce.number().int().positive()),
 });
 
 export const esquemaCifra = z.object({
@@ -99,4 +98,8 @@ export const esquemaUsuario = z.object({
   clave: z.string().min(10, { error: "La clave necesita al menos 10 caracteres" }),
   rol: z.enum(["ADMIN", "MESA_TECNICA", "EQUIPO", "PATROCINANTE"], { error: "Elige el rol" }),
   correo: opcional(),
+});
+
+export const esquemaMinJugadores = z.object({
+  minJugadoresParaAprobar: entero("El mínimo debe ser un número entero desde 0", 0),
 });

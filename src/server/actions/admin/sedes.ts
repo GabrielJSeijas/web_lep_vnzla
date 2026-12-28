@@ -8,7 +8,7 @@ import { db } from "../../db";
 import { registrar } from "../../services/auditoria";
 import { accion, formAObjeto, invalidar, MENSAJE_GUARDADO, validar } from "./base";
 
-const PANEL = ["ADMIN", "MESA_TECNICA"] as const;
+const PANEL = ["ADMIN"] as const; // Circuito global: solo administrador.
 
 /** id = 0 crea una sede. Asignarla a una edición (en Ediciones) quita «Sede por confirmar». */
 export async function guardarSede(id: number, _prev: Resultado | null, fd: FormData) {

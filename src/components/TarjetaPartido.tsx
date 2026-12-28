@@ -21,12 +21,12 @@ export function TarjetaPartido({ partido }: { partido: PartidoPublico }) {
         {partido.situacion === "WO" && <span>W.O.</span>}
       </div>
       <div className={anulado ? "line-through" : ""}>
-        {lados.map(({ equipo, juegos, rival }) => {
-          const ganador = partido.ganadorId === equipo.id;
+        {lados.map(({ equipo, juegos, rival }, idx) => {
+          const ganador = equipo !== null && partido.ganadorId === equipo.id;
           const sets = juegos.filter((j, i) => j > rival[i]).length;
           return (
-            <p key={equipo.id} className={`flex justify-between gap-3 font-bold ${ganador ? "" : "text-texto/60"}`}>
-              <span>{nombreEquipo(equipo)}</span>
+            <p key={equipo?.id ?? `slot-${idx}`} className={`flex justify-between gap-3 font-bold ${ganador ? "" : "text-texto/60"}`}>
+              <span>{equipo ? nombreEquipo(equipo) : "Por definir"}</span>
               <span>{partido.sets.length ? sets : "–"}</span>
             </p>
           );

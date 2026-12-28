@@ -17,6 +17,30 @@
   --font-sans: var(--font-montserrat), system-ui, sans-serif;
 }
 
+/* ── Tokens oficiales Panel /admin (LEP Fase 2.1 · sin arcoíris) ── */
+:root {
+  --lep-navy: #0f2147;
+  --lep-navy-dark: #091530;
+  --lep-lime: #c4f200;
+  --lep-bg: #f5f7fa;
+  --lep-surface: #ffffff;
+  --lep-surface-muted: #f8fafc;
+  --lep-border: #e2e8f0;
+  --lep-border-strong: #cbd5e1;
+  --lep-text: #0f172a;
+  --lep-text-muted: #5b677c;
+  --lep-text-soft: #8592a6;
+  --lep-danger: #c81e1e;
+  --lep-danger-bg: #fef2f2;
+  --lep-danger-border: #f5c2c2;
+  --lep-toast-offset-bottom: 0px;
+  --lep-toast-offset-right: 0px;
+}
+
+@utility lep-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 74px;

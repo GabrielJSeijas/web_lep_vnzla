@@ -134,6 +134,62 @@ describe("computeStandings", () => {
     const t = computeStandings([eq(1, "Acme A"), eq(2, "Acme B")], [jugado(1, 2, [[6, 1], [6, 1]])]);
     expect(t.map((f) => f.equipo)).toEqual(["Acme A", "Acme B"]);
   });
+
+  describe("reglas oficiales por serie y W.O. SETS_2_0", () => {
+    const jugadoSerie = (
+      jornada: number, localId: number, visitanteId: number, sets: [number, number][],
+    ): PartidoTabla => ({ ...jugado(localId, visitanteId, sets), jornada });
+
+    it("W.O. por defecto (SETS_2_0) suma 2-0 en sets y 0 juegos", () => {
+      const wo: PartidoTabla = { localId: 1, visitanteId: 2, situacion: "WO", ganadorId: 2, sets: [] };
+      const t = computeStandings([eq(1), eq(2)], [wo]);
+      expect(t[0]).toMatchObject({ equipoId: 2, setsFavor: 2, setsContra: 0, juegosFavor: 0, juegosContra: 0 });
+      expect(t[1]).toMatchObject({ equipoId: 1, setsFavor: 0, setsContra: 2, juegosFavor: 0, juegosContra: 0 });
+    });
+
+    it("serie 6-0 (3 partidos) y serie 5-1 (2 partidos vs 1)", () => {
+      const t6 = computeStandings(
+        [eq(1, "Alfa"), eq(2, "Beta")],
+        [
+          jugadoSerie(1, 1, 2, [[6, 3], [6, 4]]),
+          jugadoSerie(1, 1, 2, [[6, 2], [6, 1]]),
+          jugadoSerie(1, 1, 2, [[6, 4], [7, 5]]),
+        ],
+      );
+      expect(t6[0]).toMatchObject({ equipoId: 1, puntos: 6, seriesGanadas: 1, ganados: 3, perdidos: 0 });
+      expect(t6[1]).toMatchObject({ equipoId: 2, puntos: 0, seriesGanadas: 0, ganados: 0, perdidos: 3 });
+
+      const t5 = computeStandings(
+        [eq(1, "Alfa"), eq(2, "Beta")],
+        [
+          jugadoSerie(1, 1, 2, [[6, 3], [6, 4]]),
+          jugadoSerie(1, 1, 2, [[6, 2], [6, 1]]),
+          jugadoSerie(1, 1, 2, [[4, 6], [5, 7]]),
+        ],
+      );
+      expect(t5[0]).toMatchObject({ equipoId: 1, puntos: 5, seriesGanadas: 1, ganados: 2, perdidos: 1 });
+      expect(t5[1]).toMatchObject({ equipoId: 2, puntos: 1, seriesGanadas: 0, ganados: 1, perdidos: 2 });
+    });
+
+    it("enfrentamiento directo: 1.º series ganadas entre empatados, 2.º partidos ganados", () => {
+      // Dos series entre Alfa y Zeta (1-1 en series), pero Zeta ganó más partidos entre ellos (4 vs 2).
+      const t = computeStandings(
+        [eq(1, "Alfa"), eq(2, "Zeta")],
+        [
+          // Serie 1: gana Alfa 2-1 (5-1)
+          jugadoSerie(1, 1, 2, [[6, 4], [6, 4]]),
+          jugadoSerie(1, 1, 2, [[6, 4], [6, 4]]),
+          jugadoSerie(1, 1, 2, [[4, 6], [4, 6]]),
+          // Serie 2: gana Zeta 3-0 (6-0) -> 7-5 en puntos, pero Zeta queda arriba por puntos y series/partidos
+          jugadoSerie(2, 1, 2, [[4, 6], [4, 6]]),
+          jugadoSerie(2, 1, 2, [[4, 6], [4, 6]]),
+          jugadoSerie(2, 1, 2, [[4, 6], [4, 6]]),
+        ],
+      );
+      expect(t[0].equipo).toBe("Zeta");
+      expect(t[1].equipo).toBe("Alfa");
+    });
+  });
 });
 
 describe("cuadroDeHonor", () => {
@@ -148,5 +204,51 @@ describe("cuadroDeHonor", () => {
   });
   it("sin final jugada, queda vacío", () => {
     expect(cuadroDeHonor(equipos, [])).toEqual({ campeon: null, segundo: null, tercero: "Tres" });
+  });
+});
+
+describe("Regiones · supertie de desempate de serie (2 partidos 1–1)", () => {
+  it("NO cuenta como partido ni como set ganado; solo decide la serie (+3 pts → 4–1)", () => {
+    const t = computeStandings(
+      [eq(1, "Alfa"), eq(2, "Beta")],
+      [
+        { ...jugado(1, 2, [[6, 4], [6, 4]]), serieId: "REG-1" },
+        { ...jugado(2, 1, [[6, 2], [6, 2]]), serieId: "REG-1" },
+        {
+          serieId: "REG-1",
+          localId: 1,
+          visitanteId: 2,
+          situacion: "JUGADO",
+          ganadorId: 1,
+          sets: [{ juegosLocal: 10, juegosVisitante: 7 }],
+          esTiebreakDesempate: true,
+        },
+      ],
+    );
+
+    const alfa = t.find((f) => f.equipoId === 1)!;
+    const beta = t.find((f) => f.equipoId === 2)!;
+
+    // 2 partidos reales cada uno (1–1 en partidos)
+    expect(alfa.jugados).toBe(2);
+    expect(alfa.ganados).toBe(1);
+    expect(alfa.perdidos).toBe(1);
+    expect(beta.jugados).toBe(2);
+    expect(beta.ganados).toBe(1);
+    expect(beta.perdidos).toBe(1);
+
+    // NO suma set ganado ni perdido ni juegos (se mantienen los sets de P1 y P2)
+    expect(alfa.setsFavor).toBe(2);
+    expect(alfa.setsContra).toBe(2);
+    expect(beta.setsFavor).toBe(2);
+    expect(beta.setsContra).toBe(2);
+    expect(alfa.juegosFavor).toBe(16);
+    expect(alfa.juegosContra).toBe(20);
+
+    // Solo decide la serie (+3 pts para Alfa -> 4–1)
+    expect(alfa.seriesGanadas).toBe(1);
+    expect(alfa.puntos).toBe(4);
+    expect(beta.seriesGanadas).toBe(0);
+    expect(beta.puntos).toBe(1);
   });
 });

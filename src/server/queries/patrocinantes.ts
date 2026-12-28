@@ -1,26 +1,23 @@
 import "server-only";
 import type { NivelPatrocinio } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
-import { TEMPORADA } from "@/lib/constantes";
 import { TAGS } from "@/lib/tags";
 import { db } from "../db";
 import { logo } from "./compartido";
 
+/** Patrocinantes globales (sin filtro por edición ni sede, acuerdo Sprint 2 / E9). */
 export async function getPatrocinantes(
   nivel?: NivelPatrocinio,
-  estadoId?: number,
-  edicionId?: number,
+  _estadoId?: number,
+  _edicionId?: number,
 ) {
   "use cache";
   cacheLife("hours");
   cacheTag(TAGS.patrocinantes, TAGS.portada);
+  void _estadoId;
+  void _edicionId;
   const filas = await db.patrocinante.findMany({
-    where: {
-      nivel,
-      ediciones: estadoId
-        ? { some: { edicionId, edicion: { estadoId, temporada: TEMPORADA } } }
-        : undefined,
-    },
+    where: nivel ? { nivel } : undefined,
     orderBy: [{ nivel: "asc" }, { orden: "asc" }],
     select: {
       id: true,

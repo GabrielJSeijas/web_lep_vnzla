@@ -11,7 +11,7 @@ export async function hayPartidosJugados() {
   cacheLife("hours");
   cacheTag(TAGS.partidos, TAGS.portada);
   const partido = await db.partido.findFirst({
-    where: { situacion: { in: ["JUGADO", "WO"] } },
+    where: { esVigente: true, estadoLlave: "OFICIAL", situacion: { in: ["JUGADO", "WO"] } },
     select: { id: true },
   });
   return partido !== null;
@@ -22,7 +22,7 @@ export async function getUltimosResultados(cuantos = 3) {
   cacheLife("hours");
   cacheTag(TAGS.partidos, TAGS.portada);
   return db.partido.findMany({
-    where: { situacion: { in: ["JUGADO", "WO"] } },
+    where: { esVigente: true, estadoLlave: "OFICIAL", situacion: { in: ["JUGADO", "WO"] } },
     orderBy: [{ fecha: "desc" }, { actualizadoEn: "desc" }],
     take: cuantos,
     select: selectPartido,
@@ -35,7 +35,7 @@ export async function getPartidosDeEdicion(edicionId: number) {
   cacheLife("hours");
   cacheTag(TAGS.partidos, TAGS.edicion(edicionId));
   return db.partido.findMany({
-    where: { edicionId, situacion: { in: ["JUGADO", "WO", "ANULADO"] } },
+    where: { edicionId, esVigente: true, estadoLlave: "OFICIAL", situacion: { in: ["JUGADO", "WO", "ANULADO"] } },
     orderBy: [{ fecha: "desc" }, { hora: "desc" }],
     select: selectPartido,
   });
@@ -53,6 +53,8 @@ export async function getCartelera(edicionId: number, desde: string) {
   return db.partido.findMany({
     where: {
       edicionId,
+      esVigente: true,
+      estadoLlave: "OFICIAL",
       situacion: "PROGRAMADO",
       fecha: { gte: new Date(`${desde}T00:00:00.000Z`) },
     },
@@ -67,7 +69,12 @@ export async function getProximosPartidos(desde: string, cuantos = 9) {
   cacheLife("hours");
   cacheTag(TAGS.partidos, TAGS.portada);
   return db.partido.findMany({
-    where: { situacion: "PROGRAMADO", fecha: { gte: new Date(`${desde}T00:00:00.000Z`) } },
+    where: {
+      esVigente: true,
+      estadoLlave: "OFICIAL",
+      situacion: "PROGRAMADO",
+      fecha: { gte: new Date(`${desde}T00:00:00.000Z`) },
+    },
     orderBy: [{ fecha: "asc" }, { hora: "asc" }],
     take: cuantos,
     select: selectPartido,

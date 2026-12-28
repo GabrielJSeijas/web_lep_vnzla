@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PaginaBases() {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<div className="min-h-[70vh] bg-[#f2f4f9]" />}>
       <BasesCompeticion titulo="h1" />
     </Suspense>
   );

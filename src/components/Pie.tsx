@@ -11,45 +11,90 @@ import { Boton } from "./Boton";
 import { Logo } from "./Logo";
 
 // Dos columnas como en el mockup: se reparten alternando.
-const enlaces = [...NAVEGACION, { href: "/#como-funciona", texto: "Cómo funciona" }, { href: "/equipo/login", texto: "Acceso equipos" }];
+const enlaces = [...NAVEGACION, { href: "/#como-funciona", texto: "Cómo funciona" }];
 const columnas = [0, 1].map((c) => enlaces.filter((_, i) => i % 2 === c));
 
 export function Pie() {
   return (
-    <footer className="bg-pie text-blanco/70">
-      <div className="contenedor pt-16 pb-12">
-        <div className="grid gap-12 lg:grid-cols-[1fr_587px]">
-          <div className="flex flex-col items-start gap-3 text-[15px]">
-            <Logo className="mb-4 h-[54px] w-auto" />
-            <p className="font-bold text-blanco">Liga Empresarial de Pádel de Venezuela</p>
-            <p>Avalada por la Federación Venezolana de Pádel</p>
-            <p>
-              <a href={`mailto:${CORREO}`} className="hover:text-blanco">{CORREO}</a>
-              {" · "}
-              <a href={`tel:+58${TELEFONO.replace(/\D/g, "").slice(1)}`} className="hover:text-blanco">{TELEFONO}</a>
+    <footer className="relative isolate overflow-hidden border-t-[3px] border-[#c3e72e] bg-gradient-to-b from-[#0b193c] to-[#060f24] text-white/75">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06]"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)",
+          backgroundSize: "28px 28px",
+        }}
+      />
+
+      <div className="contenedor py-14">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <Logo className="h-[50px] w-auto" />
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
+              <strong className="text-white">Liga Empresarial de Pádel de Venezuela.</strong>{" "}
+              Conectamos empresas reales dentro y fuera de la cancha en todo el país.
             </p>
-            <p>
-              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="hover:text-blanco">
-                Síguenos en Instagram: {INSTAGRAM_USUARIO}
-              </a>
-            </p>
-            <Boton href={WHATSAPP_URL} className="mt-4">Escríbenos por WhatsApp</Boton>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Boton href={WHATSAPP_URL}>Escríbenos por WhatsApp</Boton>
+            </div>
           </div>
 
-          <nav aria-label="Secciones" className="grid grid-cols-2 content-start gap-x-8 text-[15px]">
-            {columnas.map((col, i) => (
-              <ul key={i} className="flex flex-col gap-3">
-                {col.map((e) => (
-                  <li key={e.href}>
-                    <Link href={e.href} className="hover:text-blanco">{e.texto}</Link>
-                  </li>
-                ))}
-              </ul>
-            ))}
+          <nav aria-label="Secciones" className="md:col-span-4">
+            <p className="text-[11px] font-black tracking-[0.22em] text-[#c3e72e] uppercase">
+              Secciones
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
+              {columnas.map((col, i) => (
+                <ul key={i} className="flex flex-col gap-2.5">
+                  {col.map((e) => (
+                    <li key={e.href}>
+                      <Link href={e.href} className="transition hover:text-[#c3e72e]">
+                        {e.texto}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
           </nav>
+
+          <div className="md:col-span-3">
+            <p className="text-[11px] font-black tracking-[0.22em] text-[#c3e72e] uppercase">
+              Contacto
+            </p>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <a href={`mailto:${CORREO}`} className="transition hover:text-white">
+                  {CORREO}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`tel:+58${TELEFONO.replace(/\D/g, "").slice(1)}`}
+                  className="transition hover:text-white"
+                >
+                  {TELEFONO}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition hover:text-[#c3e72e]"
+                >
+                  Instagram: {INSTAGRAM_USUARIO}
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        <p className="mt-12 text-right text-xs text-blanco/50">RIF: {RIF}</p>
+        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/50 sm:flex-row">
+          <p>Avalada por la Federación Venezolana de Pádel</p>
+          {RIF && <p>RIF: {RIF}</p>}
+        </div>
       </div>
     </footer>
   );

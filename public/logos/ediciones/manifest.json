@@ -1,0 +1,532 @@
+[
+  {
+    "edicion": 1,
+    "nombre": "Movistar Empresas",
+    "archivo": "/logos/ediciones/movistar-empresas.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Agua Vip",
+    "archivo": "/logos/ediciones/agua-vip.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Alianza Patrimonial",
+    "archivo": "/logos/ediciones/alianza-patrimonial.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Aras Shipping",
+    "archivo": "/logos/ediciones/aras-shipping.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Automercado Santa Rosa",
+    "archivo": "/logos/ediciones/automercado-santa-rosa.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Banco Plaza",
+    "archivo": "/logos/ediciones/banco-plaza.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Empresas Polar",
+    "archivo": "/logos/ediciones/empresas-polar.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "FVDP",
+    "archivo": "/logos/ediciones/fvdp.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "La Parada",
+    "archivo": "/logos/ediciones/la-parada.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Tu Viaje en Primera Clase",
+    "archivo": "/logos/ediciones/tu-viaje-en-primera-clase.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "La Rosaleda",
+    "archivo": "/logos/ediciones/la-rosaleda.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Las Mercedes Padel Club",
+    "archivo": "/logos/ediciones/las-mercedes-padel-club.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Laser",
+    "archivo": "/logos/ediciones/laser.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Mega Licor",
+    "archivo": "/logos/ediciones/mega-licor.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Neuro Day",
+    "archivo": "/logos/ediciones/neuro-day.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Paddeo",
+    "archivo": "/logos/ediciones/paddeo.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Padel Panas",
+    "archivo": "/logos/ediciones/padel-panas.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Padel West",
+    "archivo": "/logos/ediciones/padel-west.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Perfect Smile",
+    "archivo": "/logos/ediciones/perfect-smile.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Pixel Pinturas",
+    "archivo": "/logos/ediciones/pixel-pinturas.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Portus Bakery",
+    "archivo": "/logos/ediciones/portus-bakery.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Raabta",
+    "archivo": "/logos/ediciones/raabta.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Ronava",
+    "archivo": "/logos/ediciones/ronava.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "SA",
+    "archivo": "/logos/ediciones/sa.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Sky Sport Club",
+    "archivo": "/logos/ediciones/sky-sport-club.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Skyclean",
+    "archivo": "/logos/ediciones/skyclean.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Sonho Meu",
+    "archivo": "/logos/ediciones/sonho-meu.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Telerastreo",
+    "archivo": "/logos/ediciones/telerastreo.webp"
+  },
+  {
+    "edicion": 1,
+    "nombre": "Victoria Padel",
+    "archivo": "/logos/ediciones/victoria-padel.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Abside",
+    "archivo": "/logos/ediciones/abside.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Aras Shipping",
+    "archivo": "/logos/ediciones/aras-shipping.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Automercado Santa Rosa",
+    "archivo": "/logos/ediciones/automercado-santa-rosa.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Banco Plaza",
+    "archivo": "/logos/ediciones/banco-plaza.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Barra by Mesa",
+    "archivo": "/logos/ediciones/barra-by-mesa.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Bistró Café",
+    "archivo": "/logos/ediciones/bistro-cafe.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "CACR",
+    "archivo": "/logos/ediciones/cacr.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Cima",
+    "archivo": "/logos/ediciones/cima.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Clínica Santiago de León",
+    "archivo": "/logos/ediciones/clinica-santiago-de-leon-01.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Dey Donuts",
+    "archivo": "/logos/ediciones/dey-donuts.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Digitel",
+    "archivo": "/logos/ediciones/digitel.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Doctor Imagen",
+    "archivo": "/logos/ediciones/doctor-imagen.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "FVDP",
+    "archivo": "/logos/ediciones/fvdp.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Farmatodo",
+    "archivo": "/logos/ediciones/farmatodo.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "G-Network",
+    "archivo": "/logos/ediciones/g-network.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Krill Energy",
+    "archivo": "/logos/ediciones/krill-energy.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Laser",
+    "archivo": "/logos/ediciones/laser.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Liberty Express",
+    "archivo": "/logos/ediciones/liberty-express.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Lubvenca",
+    "archivo": "/logos/ediciones/lubvenca.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Magnum City Club",
+    "archivo": "/logos/ediciones/magnum-city-club.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Parawa",
+    "archivo": "/logos/ediciones/parawa.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Portus Bakery",
+    "archivo": "/logos/ediciones/portus-bakery.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Punto Pádel",
+    "archivo": "/logos/ediciones/punto-padel.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Purolomo",
+    "archivo": "/logos/ediciones/purolomo.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Replay",
+    "archivo": "/logos/ediciones/replay.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Ronava",
+    "archivo": "/logos/ediciones/ronava.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "SPS",
+    "archivo": "/logos/ediciones/sps.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Soutec",
+    "archivo": "/logos/ediciones/soutec.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Telerastreo",
+    "archivo": "/logos/ediciones/telerastreo.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Traki",
+    "archivo": "/logos/ediciones/traki.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Unidad Médica Integral El Bosque",
+    "archivo": "/logos/ediciones/unidad-medica-integral-el-bosque.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Vuuela",
+    "archivo": "/logos/ediciones/vuuela.webp"
+  },
+  {
+    "edicion": 2,
+    "nombre": "Wise",
+    "archivo": "/logos/ediciones/wise.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Abside",
+    "archivo": "/logos/ediciones/abside.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Altamira Village",
+    "archivo": "/logos/ediciones/altamira-village.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Automercado Santa Rosa",
+    "archivo": "/logos/ediciones/automercado-santa-rosa.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Baic",
+    "archivo": "/logos/ediciones/baic.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "CACR",
+    "archivo": "/logos/ediciones/cacr.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Cima",
+    "archivo": "/logos/ediciones/cima.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Digitel",
+    "archivo": "/logos/ediciones/digitel.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Doctor Imagen",
+    "archivo": "/logos/ediciones/doctor-imagen.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Dunlop",
+    "archivo": "/logos/ediciones/dunlop.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "FVDP",
+    "archivo": "/logos/ediciones/fvdp.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Farmatodo",
+    "archivo": "/logos/ediciones/farmatodo.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "G-Network",
+    "archivo": "/logos/ediciones/g-network.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Gourmet",
+    "archivo": "/logos/ediciones/gourmet.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Hacknoid",
+    "archivo": "/logos/ediciones/hacknoid.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Impordiesel",
+    "archivo": "/logos/ediciones/impordiesel.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "JMC",
+    "archivo": "/logos/ediciones/jmc.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Krill Energy",
+    "archivo": "/logos/ediciones/krill-energy.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Mykonos",
+    "archivo": "/logos/ediciones/mykonos.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "A07 Pádel",
+    "archivo": "/logos/ediciones/a07-padel.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Divella",
+    "archivo": "/logos/ediciones/divella.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Laser",
+    "archivo": "/logos/ediciones/laser.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Liberty Express",
+    "archivo": "/logos/ediciones/liberty-express.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Uno más4",
+    "archivo": "/logos/ediciones/uno-mas4.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Lubvenca",
+    "archivo": "/logos/ediciones/lubvenca.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Maxi Autos",
+    "archivo": "/logos/ediciones/maxi-autos.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Ocean Air",
+    "archivo": "/logos/ediciones/ocean-air.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Ocumare",
+    "archivo": "/logos/ediciones/ocumare.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Parawa",
+    "archivo": "/logos/ediciones/parawa.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Perfect Smile",
+    "archivo": "/logos/ediciones/perfect-smile.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Punto Pádel",
+    "archivo": "/logos/ediciones/punto-padel.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Replay",
+    "archivo": "/logos/ediciones/replay.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Ronava",
+    "archivo": "/logos/ediciones/ronava.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Scalto Arturos",
+    "archivo": "/logos/ediciones/scalto-arturos.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "SPS",
+    "archivo": "/logos/ediciones/sps.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Skyclean",
+    "archivo": "/logos/ediciones/skyclean.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Soutec",
+    "archivo": "/logos/ediciones/soutec.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Telerastreo",
+    "archivo": "/logos/ediciones/telerastreo.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Torondoy",
+    "archivo": "/logos/ediciones/torondoy.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Traki",
+    "archivo": "/logos/ediciones/traki.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Unidad Médica Integral El Bosque",
+    "archivo": "/logos/ediciones/unidad-medica-integral-el-bosque.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Valent",
+    "archivo": "/logos/ediciones/valent.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Vuuela",
+    "archivo": "/logos/ediciones/vuuela.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Wise",
+    "archivo": "/logos/ediciones/wise.webp"
+  },
+  {
+    "edicion": 3,
+    "nombre": "Zetta",
+    "archivo": "/logos/ediciones/zetta.webp"
+  }
+]

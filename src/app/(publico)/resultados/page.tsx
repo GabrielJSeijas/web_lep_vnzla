@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 async function Contenido() {
-  const { resultadosPublicos, etapa } = await obtenerConfigWeb();
+  const { resultadosPublicos } = await obtenerConfigWeb();
   if (resultadosPublicos) await connection(); // «hoy» cambia cada día
   // Modo privado: ni se consultan ni se renderizan partidos, tablas ni canchas.
   const [estados, partidos, proximos, inscritas] = await Promise.all([
@@ -63,14 +63,14 @@ async function Contenido() {
             {inscritas.length > 0 ? (
               <div className="mt-8"><CarruselLogos logos={inscritas} version="participantes" /></div>
             ) : (
-              <p className="t-texto mt-4 text-center">Muy pronto verás aquí a las empresas que ya están dentro.</p>
+              <p className="t-texto mx-auto mt-4 text-center">Muy pronto verás aquí a las empresas que ya están dentro.</p>
             )}
             <div className="mx-auto mt-12 max-w-xl"><AccesoEquipos /></div>
           </div>
         </section>
       )}
-      {etapa === "POST_LEP" && <CuadroDeHonorPublico />}
-      {etapa === "POST_LEP" && <Agradecimiento />}
+      {paradas.some((p) => p.parada.situacion === "FINALIZADA") && <CuadroDeHonorPublico />}
+      {paradas.length > 0 && paradas.every((p) => p.parada.situacion === "FINALIZADA") && <Agradecimiento />}
 
       {proximos.length > 0 && (
         <section className="sobre-claro py-16">

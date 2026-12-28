@@ -1,9 +1,12 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { TEMPORADA } from "@/lib/constantes";
 import {
-  CALENDARIO_FORMATO, fechaLarga, microcopyInscripcion, rangoFechas, textoJuego, textoPrecio,
+  CALENDARIO_FORMATO, etiquetaParada, fechaLarga, microcopyInscripcion, rangoFechas,
 } from "@/lib/formato";
+import { lineaHorario } from "@/server/adapters/publico/bloques-horarios";
 import { getSiguienteParada, type getEstadoBySlug } from "@/server/queries/ediciones";
+import { PARTIDOS_POR_JORNADA_CARACAS } from "@/lib/formatos";
 import { Boton } from "@/components/Boton";
 import { Encabezado } from "@/components/Encabezado";
 import { EtiquetaSituacion } from "@/components/EtiquetaSituacion";
@@ -20,9 +23,9 @@ export function EncabezadoParada({ estado, parada, primera }: { estado: Estado; 
       antetitulo={`Temporada ${TEMPORADA} · Parada ${parada.orden} de ${estado.totalParadas}`}
       titulo={`LEP ${estado.nombre}`}
       subtitulo={[
-        estado.ediciones.length > 1 ? `${parada.ciudad}, ${parada.numero}.ª edición` : parada.ciudad,
+        estado.ediciones.length > 1 ? etiquetaParada(parada) : parada.ciudad,
         rangoFechas(parada.fechaInicio, parada.fechaFin),
-        parada.sede?.nombre ?? "Sede por confirmar",
+        parada.formato === "CARACAS" && !parada.sede ? "Solo los sábados · Sede por confirmar" : (parada.sede?.nombre ?? "Sede por confirmar"),
       ].join(" · ")}
       foto={estado.fotoUrl}
       nivel={primera ? "h1" : "h2"}
@@ -60,7 +63,14 @@ export async function DatosParada({ estado, parada }: { estado: Estado; parada: 
       ),
     ],
     ["Fechas", rangoFechas(parada.fechaInicio, parada.fechaFin)],
-    ["Horario", calendario.horario],
+    ["Días", parada.formato === "CARACAS" ? "Solo los sábados" : calendario.dias],
+    ["Horario", lineaHorario(parada.formato)],
+    [
+      "Partidos",
+      parada.formato === "CARACAS"
+        ? `${PARTIDOS_POR_JORNADA_CARACAS} por equipo cada sábado`
+        : `${parada.partidosGarantizados} garantizados por equipo`,
+    ],
     ["Categorías", parada.categorias.map((c) => c.nombre).join(" · ")],
     ...(parada.cierreInscripciones ? [["Cierre", fechaLarga(parada.cierreInscripciones)] as [string, ReactNode]] : []),
   ];
@@ -69,13 +79,19 @@ export async function DatosParada({ estado, parada }: { estado: Estado; parada: 
     <section className="sobre-claro py-16">
       <div className="contenedor-estado grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_449px] lg:gap-14">
         <div>
-          <p className="t-antetitulo text-lima-oscuro">Cómo se juega aquí</p>
-          <h2 className="mt-3 text-[28px] leading-tight font-extrabold uppercase">{calendario.nombre}</h2>
-          <p className="mt-5 text-[17px] leading-[1.7] text-texto md:text-lg">{textoJuego(parada)}</p>
-          <p className="mt-4 text-[17px] leading-[1.7] font-bold text-texto md:text-lg">{textoPrecio(parada)}</p>
+          {/* Título por fecha con número de edición. TODO(confirmar): D-6, fechas de Caracas 2027. */}
+          <h2 className="text-[28px] leading-tight font-extrabold uppercase">
+            {fechaLarga(parada.fechaInicio)} · {parada.numero}.ª edición
+          </h2>
+          <p className="mt-2 text-sm font-bold text-texto/80">{calendario.nombre}</p>
           {parada.cierreInscripciones && (
             <p className="mt-4 text-texto">Las inscripciones cierran el {fechaLarga(parada.cierreInscripciones)}</p>
           )}
+          <p className="mt-5">
+            <Link href="/bases" className="font-bold text-real underline underline-offset-2">
+              {parada.formato === "CARACAS" ? "¿Cómo se juega en Caracas?" : "¿Cómo se juega en las regiones?"}
+            </Link>
+          </p>
         </div>
 
         <div className="rounded-2xl bg-blanco p-5 shadow-[0_10px_40px_rgb(22_41_110/0.1)] sm:p-7">
