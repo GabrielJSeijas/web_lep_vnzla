@@ -200,7 +200,7 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
           <Kpi href={rutaPreinscripciones({ estado: "nueva" })} valor={d.preNuevas} titulo="Preinscripciones pendientes" />
           <Kpi href={rutaEquipos()} valor={d.cupo ? `${d.equiposAprobados} / ${d.cupo}` : d.equiposAprobados} titulo="Equipos aprobados" />
           <Kpi href={rutaEquipos({ filtro: "pendientes" })} valor={d.jugadoresPorRevisar} titulo="Jugadores por revisar" />
-          <Kpi href={rutaBolsa({ tab: "revisar" })} valor={d.bolsaPendiente} titulo="Bolsa pendiente" />
+          <Kpi href={rutaBolsa({ tab: "revisar" })} valor={d.bolsaPendiente} titulo="Refuerzos pendientes" />
         </div>
         <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
           <Bloque titulo="Últimas preinscripciones">
