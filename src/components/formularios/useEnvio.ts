@@ -21,14 +21,16 @@ function leerOrigen() {
  * a validar con el mismo esquema. `leer` convierte el FormData en el objeto
  * que espera el esquema.
  */
-export function useEnvio<S extends z.ZodType>(
+export function useEnvio<S extends z.ZodType, R extends Resultado = Resultado>(
   esquema: (datos: Record<string, unknown>) => S,
   leer: (form: FormData) => Record<string, unknown>,
-  enviar: (datos: Record<string, unknown>) => Promise<Resultado>,
+  enviar: (datos: Record<string, unknown>) => Promise<R>,
 ) {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [estado, setEstado] = useState<"editando" | "enviando" | "listo" | "fallo">("editando");
   const [respuesta, setRespuesta] = useState<Extract<Resultado, { ok: false }> | null>(null);
+  /** Lo que respondió el servidor cuando salió bien (por ejemplo, las credenciales de la inscripción). */
+  const [exito, setExito] = useState<Extract<R, { ok: true }> | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,8 +52,11 @@ export function useEnvio<S extends z.ZodType>(
     setEstado("enviando");
     try {
       const res = await enviar({ ...datos, origen: leerOrigen() });
-      if (res.ok) return setEstado("listo");
-      setRespuesta(res);
+      if (res.ok) {
+        setExito(res as Extract<R, { ok: true }>);
+        return setEstado("listo");
+      }
+      setRespuesta(res as Extract<Resultado, { ok: false }>);
       if (res.errores) {
         setErrores(res.errores);
         setEstado("editando");
@@ -66,7 +71,7 @@ export function useEnvio<S extends z.ZodType>(
     }
   }
 
-  return { errores, estado, respuesta, onSubmit };
+  return { errores, estado, respuesta, exito, onSubmit };
 }
 
 export const campo = (form: FormData, nombre: string) => String(form.get(nombre) ?? "");

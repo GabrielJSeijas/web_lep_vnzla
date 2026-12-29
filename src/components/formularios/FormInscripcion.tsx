@@ -5,11 +5,14 @@ import type * as z from "zod";
 import { INSTAGRAM_JUGADOR, LOGO_VECTORIZADO, MAX_JUGADORES } from "@/lib/constantes";
 import { WHATSAPP_URL } from "@/lib/contacto";
 import { CALENDARIO_FORMATO, microcopyInscripcion, etiquetaEdicion, type DatosFormato } from "@/lib/formato";
+import { NIVELES_CATEGORIA_PADEL } from "@/lib/equipo/preinscripcion";
 import { PH } from "@/lib/placeholders";
 import { esquemaPreinscripcionV2 } from "@/lib/schemas";
 import { preinscribir } from "@/server/actions/inscripcion";
+import { subirLogoMiEquipo } from "@/server/actions/mi-inscripcion";
 import { Boton } from "../Boton";
 import { AvisoApertura } from "./AvisoApertura";
+import { CredencialesInscripcion } from "./CredencialesInscripcion";
 import {
   guardarBorrador,
   leerBorrador,
@@ -51,6 +54,7 @@ export function FormInscripcion({
   const parada = paradas.find((p) => String(p.id) === edicionId);
 
   const [errorLogo, setErrorLogo] = useState("");
+  const [avisoLogo, setAvisoLogo] = useState("");
   const [capitanEsDelegado, setCapitanEsDelegado] = useState(false);
   const [borradorRetomado, setBorradorRetomado] = useState(false);
   const [guardado, setGuardado] = useState(false);
@@ -115,7 +119,32 @@ export function FormInscripcion({
     formRef.current?.reset();
   }
 
-  const { errores, estado, respuesta, onSubmit } = useEnvio(
+  /**
+   * Primero se guarda la inscripción (que abre la sesión del equipo) y después se sube el logo con esa
+   * sesión: así no hay una subida pública de archivos y no se guarda nada si la inscripción falla.
+   */
+  async function enviarConLogo(datos: Record<string, unknown>) {
+    const res = await preinscribir(datos);
+    setAvisoLogo("");
+    const archivo = (formRef.current?.elements.namedItem("logo") as HTMLInputElement | null)?.files?.[0];
+    if (res.ok && archivo) {
+      if (!res.sesionIniciada) {
+        setAvisoLogo("El logo no se subió porque hay otra sesión abierta en este navegador. Súbelo desde el panel del equipo.");
+      } else {
+        try {
+          const fd = new FormData();
+          fd.set("logo", archivo);
+          const r = await subirLogoMiEquipo(fd);
+          if (!r.ok) setAvisoLogo(`No pudimos subir el logo: ${r.mensaje ?? "inténtalo de nuevo"}. Súbelo desde tu panel.`);
+        } catch {
+          setAvisoLogo("No pudimos subir el logo. Súbelo desde tu panel.");
+        }
+      }
+    }
+    return res;
+  }
+
+  const { errores, estado, respuesta, exito, onSubmit } = useEnvio(
     () => esquemaPreinscripcionV2() as z.ZodType,
     (f) => ({
       ...leerPlanilla(f),
@@ -132,13 +161,13 @@ export function FormInscripcion({
           cedula: campo(f, `jugador-${n}-cedula`),
           categoria: campo(f, "categorias"),
           fechaNacimiento: campo(f, `jugador-${n}-nacimiento`),
+          categoriaFederacion: campo(f, `jugador-${n}-categoriaFederacion`) || null,
           celular: campo(f, `jugador-${n}-celular`),
-          correo: campo(f, `jugador-${n}-correo`),
           instagram: campo(f, `jugador-${n}-instagram`),
         }))
         .filter((j) => j.nombre.trim() || j.cedula.trim()),
     }),
-    preinscribir,
+    enviarConLogo,
   );
 
   /** El logo se revisa aparte: un archivo no viaja en el objeto que valida el esquema. */
@@ -160,6 +189,19 @@ export function FormInscripcion({
     }
   }, [estado]);
 
+  if (estado === "listo" && exito?.credenciales) {
+    return (
+      <CredencialesInscripcion
+        equipo={exito.credenciales.equipo}
+        categoria={exito.credenciales.categoria}
+        usuario={exito.credenciales.usuario}
+        clave={exito.credenciales.clave}
+        sesionIniciada={Boolean(exito.sesionIniciada)}
+        avisoLogo={avisoLogo}
+      />
+    );
+  }
+
   if (estado === "listo") {
     return (
       <Exito titulo="Listo. Tu equipo quedó inscrito.">
@@ -171,6 +213,10 @@ export function FormInscripcion({
       </Exito>
     );
   }
+
+  /** Si el capitán es el delegado, lo que falte del capitán se marca en los campos del delegado (los únicos visibles). */
+  const errDelegado = (k: "Nombre" | "Correo" | "Telefono") =>
+    errores[`delegado${k}`] ?? (capitanEsDelegado ? errores[`capitan${k}`] : undefined);
 
   const opcionesCategoria = categorias.map((c) => ({ valor: c.codigo, etiqueta: c.nombre }));
 
@@ -191,6 +237,10 @@ export function FormInscripcion({
         </div>
       )}
       <Honeypot />
+      <p className="rounded-lg bg-gris p-4 text-sm font-semibold text-texto">
+        Para enviar solo necesitamos la empresa, el equipo, la categoría y los datos del capitán. El resto lo puedes
+        completar después desde tu panel, pero te recomendamos llenar todo ahora para que aprobemos tu inscripción más rápido.
+      </p>
       {/* El borrador queda en este navegador, sin cédula ni fecha de nacimiento. TODO(back): guardarBorradorInscripcion en el servidor. */}
       <div className="-mb-2 flex min-h-11 flex-wrap items-center justify-end gap-x-4 text-xs font-semibold text-texto/60">
         <span aria-live="polite">{guardado || borradorRetomado ? "Borrador guardado en este navegador por 7 días" : ""}</span>
@@ -243,18 +293,18 @@ export function FormInscripcion({
         error={errores.categorias}
       />
 
-      <Texto etiqueta="Instagram del equipo (opcional)" nombre="instagramEmpresa" placeholder={PH.instagram} ayuda="Algunos equipos no usan el mismo nombre que su empresa" error={errores.instagramEmpresa} />
+      <Texto etiqueta="Instagram del equipo" nombre="instagramEmpresa" placeholder={PH.instagram} ayuda="Algunos equipos no usan el mismo nombre que su empresa" error={errores.instagramEmpresa} />
       <div>
-        <label htmlFor="logo" className="mb-1.5 block text-sm font-bold">Logo de la empresa (opcional)</label>
+        <label htmlFor="logo" className="mb-1.5 block text-sm font-bold">Logo de la empresa</label>
         <input
           id="logo" name="logo" type="file" accept={LOGO_VECTORIZADO.extensiones.join(",")}
           aria-invalid={errorLogo ? true : undefined} aria-describedby="logo-ayuda logo-error"
           className="min-h-13 w-full rounded-lg border border-marino/15 bg-blanco p-3 text-base aria-invalid:border-error"
         />
         <p id="logo-ayuda" className="mt-1.5 text-[13px] text-texto/80">
-          Sube el logo de tu empresa vectorizado (AI, EPS, SVG o PDF). Lo usamos para el backing, y así se ve nítido en grande.
+          Sube el logo de tu empresa, de preferencia en PDF, o en PNG, JPG o WebP de buena calidad (hasta {LOGO_VECTORIZADO.maxMB} MB). Lo usamos para el backing, y así se ve nítido en grande.
         </p>
-        {/* TODO(back): BLOQUEA EL MERGE A main. El archivo del logo no viaja al servidor ni se guarda (Stefano, E5); hoy solo se valida el tipo y el tamaño. */}
+        {/* El logo se sube justo después de guardar la inscripción (ver `enviarConLogo`). TODO(decisión: formatos): la guía pide vectorizado (AI, EPS, SVG). */}
         {errorLogo && <p id="logo-error" className="mt-1.5 text-[13px] font-semibold text-error">{errorLogo}</p>}
       </div>
 
@@ -266,11 +316,11 @@ export function FormInscripcion({
           Representa a la empresa en el torneo, puede ser el mismo capitán y es el interlocutor oficial con la LEP.
         </p>
         <div className="sm:col-span-2">
-          <Texto etiqueta="Nombre y apellido" nombre="delegadoNombre" autoComplete="off" placeholder={PH.tuNombre} error={errores.delegadoNombre} />
+          <Texto etiqueta="Nombre y apellido" nombre="delegadoNombre" autoComplete="off" placeholder={PH.tuNombre} error={errDelegado("Nombre")} />
         </div>
-        <Texto etiqueta="Correo" nombre="delegadoCorreo" type="email" autoComplete="off" placeholder={PH.correo} error={errores.delegadoCorreo} />
-        <Texto etiqueta="Celular" nombre="delegadoTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errores.delegadoTelefono} />
-        <Texto etiqueta="Cargo (opcional)" nombre="delegadoCargo" autoComplete="off" placeholder={PH.cargo} error={errores.delegadoCargo} />
+        <Texto etiqueta="Correo" nombre="delegadoCorreo" type="email" autoComplete="off" placeholder={PH.correo} error={errDelegado("Correo")} />
+        <Texto etiqueta="Celular" nombre="delegadoTelefono" filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={errDelegado("Telefono")} />
+        <Texto etiqueta="Cargo" nombre="delegadoCargo" autoComplete="off" placeholder={PH.cargo} error={errores.delegadoCargo} />
       </fieldset>
 
       <fieldset className="grid gap-5 sm:grid-cols-2">
@@ -292,7 +342,7 @@ export function FormInscripcion({
             </div>
             <Texto etiqueta="Correo" nombre="capitanCorreo" type="email" autoComplete="email" placeholder={PH.correo} error={errores.capitanCorreo ?? errores.correo} />
             <Texto etiqueta="Celular" nombre="capitanTelefono" filtro="telefono" autoComplete="tel" placeholder={PH.whatsapp} ayuda="Por aquí te escribimos" error={errores.capitanTelefono ?? errores.whatsapp} />
-            <Texto etiqueta="Cargo (opcional)" nombre="cargo" autoComplete="organization-title" placeholder={PH.cargo} error={errores.cargo} />
+            <Texto etiqueta="Cargo" nombre="cargo" autoComplete="organization-title" placeholder={PH.cargo} error={errores.cargo} />
           </>
         )}
       </fieldset>
@@ -325,9 +375,15 @@ export function FormInscripcion({
                 </div>
                 <Texto etiqueta="Cédula" nombre={`jugador-${n}-cedula`} filtro="cedula" placeholder={PH.cedula} ayuda="Solo números. Si no eres venezolano, escribe E al inicio" error={e("cedula")} />
                 <Texto etiqueta="Fecha de nacimiento" nombre={`jugador-${n}-nacimiento`} type="date" autoComplete="off" error={e("fechaNacimiento")} />
-                <Texto etiqueta="Correo electrónico" nombre={`jugador-${n}-correo`} type="email" autoComplete="off" placeholder={PH.correo} error={e("correo")} />
                 <Texto etiqueta="Número de contacto / móvil" nombre={`jugador-${n}-celular`} filtro="telefono" autoComplete="off" placeholder={PH.whatsapp} error={e("celular")} />
-                {INSTAGRAM_JUGADOR && <Texto etiqueta="Instagram (opcional)" nombre={`jugador-${n}-instagram`} placeholder={PH.instagram} error={e("instagram")} />}
+                <Lista
+                  etiqueta="Categoría de federación"
+                  nombre={`jugador-${n}-categoriaFederacion`}
+                  vacio="Elige la categoría"
+                  opciones={NIVELES_CATEGORIA_PADEL.map((c) => ({ valor: c.valor, etiqueta: c.etiqueta }))}
+                  error={e("categoriaFederacion")}
+                />
+                {INSTAGRAM_JUGADOR && <Texto etiqueta="Instagram" nombre={`jugador-${n}-instagram`} placeholder={PH.instagram} error={e("instagram")} />}
                 <button type="button" onClick={() => setFilas(filas.filter((x) => x !== n))} className="justify-self-start text-sm font-bold text-real underline sm:col-span-2">
                   Quitar jugador {i + 1}
                 </button>
