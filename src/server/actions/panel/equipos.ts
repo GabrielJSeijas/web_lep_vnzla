@@ -33,13 +33,14 @@ async function equipoDe(id: number) {
   });
 }
 
-export async function guardarDatosEquipo(equipoId: number, d: { capitan: string; sufijo: string; posicionFinal: string }): Promise<Resultado> {
+export async function guardarDatosEquipo(equipoId: number, d: { marca?: string; capitan: string; sufijo: string; posicionFinal: string }): Promise<Resultado> {
   const r = await accion(PANEL, async (sesion) => {
     const eq = await equipoDe(equipoId);
     if (!eq) return { ok: false, mensaje: "No encontramos ese equipo." };
     const bloqueo = await soloLectura(sesion, eq.edicionId);
     if (bloqueo) return bloqueo;
     const fd = new FormData();
+    if (d.marca !== undefined) fd.set("marca", d.marca);
     fd.set("capitan", d.capitan);
     fd.set("sufijo", d.sufijo);
     fd.set("posicionFinal", d.posicionFinal);

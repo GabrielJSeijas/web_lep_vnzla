@@ -160,7 +160,19 @@ export function PanelEquipos({
               <button type="button" onClick={() => setVer(false)} className={`${BOTON_CONTORNO} self-start lg:hidden`}>← Volver a la lista</button>
               <header className="flex items-stretch gap-3">
                 <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface)] p-4">
-                  <h2 className="truncate text-xl font-extrabold text-[var(--lep-navy)]">{actual.nombre}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate text-xl font-extrabold text-[var(--lep-navy)]">{actual.nombre}</h2>
+                    {!soloLectura && !editando && (
+                      <button
+                        type="button"
+                        onClick={() => setEditando(true)}
+                        title="Editar nombre y datos del equipo"
+                        className="rounded-md border border-[var(--lep-border-strong)] px-2 py-0.5 text-[11px] font-bold text-[var(--lep-navy)] hover:bg-[var(--lep-surface-muted)]"
+                      >
+                        Editar nombre
+                      </button>
+                    )}
+                  </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <CategoryChip>{actual.categoria}</CategoryChip>
                     <StatusBadge tono={actual.situacion === "APROBADO" ? "activo" : "neutro"}>{textoSituacion[actual.situacion]}</StatusBadge>
@@ -400,16 +412,24 @@ export function PanelEquipos({
 
 const BOTON_NAVY_LOCAL = `${BOTON_CONTORNO} border-[var(--lep-navy)]`;
 
-function FormDatos({ equipo, pendiente, onGuardar, onCancelar }: { equipo: EquipoVista; pendiente: boolean; onGuardar: (d: { capitan: string; sufijo: string; posicionFinal: string }) => void; onCancelar: () => void }) {
+function FormDatos({ equipo, pendiente, onGuardar, onCancelar }: { equipo: EquipoVista; pendiente: boolean; onGuardar: (d: { marca: string; capitan: string; sufijo: string; posicionFinal: string }) => void; onCancelar: () => void }) {
+  const [marca, setMarca] = useState(equipo.marca ?? equipo.empresaNombre);
   const [capitan, setCapitan] = useState(equipo.capitan ?? "");
   const [sufijo, setSufijo] = useState(equipo.sufijo);
   const [puesto, setPuesto] = useState(equipo.posicionFinal ? String(equipo.posicionFinal) : "");
   return (
-    <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); onGuardar({ capitan, sufijo, posicionFinal: puesto }); }}>
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onGuardar({ marca, capitan, sufijo, posicionFinal: puesto }); }}>
+      <label className="sm:col-span-2">
+        <span className="text-xs font-bold text-[var(--lep-text-muted)]">Nombre visible del equipo (marca)</span>
+        <input className={INPUT} value={marca} maxLength={120} placeholder={equipo.empresaNombre} onChange={(e) => setMarca(e.target.value)} />
+        <span className="mt-1 block text-[11px] text-[var(--lep-text-soft)]">Si lo dejas vacío, se usa el nombre legal de la empresa ({equipo.empresaNombre}).</span>
+      </label>
       <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Capitán</span><input className={INPUT} value={capitan} placeholder="Nombre y apellido del capitán" onChange={(e) => setCapitan(e.target.value)} /></label>
-      <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Letra (A, B, C…)</span><input className={INPUT} value={sufijo} maxLength={1} placeholder="A" onChange={(e) => setSufijo(e.target.value.replace(/[^a-hA-H]/g, "").toUpperCase())} /></label>
-      <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Puesto final (1, 2 o 3)</span><input className={INPUT} inputMode="numeric" value={puesto} maxLength={1} placeholder="1, 2 o 3" onChange={(e) => setPuesto(e.target.value.replace(/\D/g, ""))} /></label>
-      <div className="flex flex-wrap gap-2 sm:col-span-3"><button type="submit" disabled={pendiente} className={BOTON_LIMA}>Guardar</button><button type="button" className={BOTON_CONTORNO} onClick={onCancelar}>Cancelar</button></div>
+      <div className="grid grid-cols-2 gap-3">
+        <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Letra (A, B, C…)</span><input className={INPUT} value={sufijo} maxLength={1} placeholder="A" onChange={(e) => setSufijo(e.target.value.replace(/[^a-hA-H]/g, "").toUpperCase())} /></label>
+        <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Puesto final (1–3)</span><input className={INPUT} inputMode="numeric" value={puesto} maxLength={1} placeholder="1, 2 o 3" onChange={(e) => setPuesto(e.target.value.replace(/\D/g, ""))} /></label>
+      </div>
+      <div className="flex flex-wrap gap-2 sm:col-span-2"><button type="submit" disabled={pendiente} className={BOTON_LIMA}>Guardar</button><button type="button" className={BOTON_CONTORNO} onClick={onCancelar}>Cancelar</button></div>
     </form>
   );
 }
