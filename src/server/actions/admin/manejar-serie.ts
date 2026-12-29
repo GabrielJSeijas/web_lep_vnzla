@@ -108,20 +108,44 @@ export async function guardarSerieCompletaAction(params: {
       return { ok: false, mensaje: valAlineacion.error };
     }
 
-    // 2. Validar pertenencia y estado APROBADO de los jugadores seleccionados
+    // 2. Validar pertenencia y estado APROBADO (o que ya estuviera asignado en esta serie)
     const todosLocalIds = duelosFiltrados.flatMap((d) => d.localJugadoresIds);
     const todosVisIds = duelosFiltrados.flatMap((d) => d.visitanteJugadoresIds);
     const todosIds = [...new Set([...todosLocalIds, ...todosVisIds])];
 
     if (todosIds.length > 0) {
-      const jugadoresDb = await db.jugador.findMany({
-        where: { id: { in: todosIds } },
-        select: { id: true, equipoId: true, estado: true },
-      });
+      const [jugadoresDb, alineacionPrevia] = await Promise.all([
+        db.jugador.findMany({
+          where: { id: { in: todosIds } },
+          select: { id: true, equipoId: true, estado: true },
+        }),
+        db.partidoJugador.findMany({
+          where: {
+            partido: {
+              edicionId: base.edicionId,
+              esVigente: true,
+              OR: [
+                { id: base.id },
+                ...(base.serieId
+                  ? [{ serieId: base.serieId, localId: base.localId, visitanteId: base.visitanteId }]
+                  : []),
+              ],
+            },
+          },
+          select: { jugadorId: true, lado: true },
+        }),
+      ]);
+      const yaAsignadosLocal = new Set(
+        alineacionPrevia.filter((a) => a.lado === "LOCAL").map((a) => a.jugadorId),
+      );
+      const yaAsignadosVis = new Set(
+        alineacionPrevia.filter((a) => a.lado === "VISITANTE").map((a) => a.jugadorId),
+      );
       const porId = new Map(jugadoresDb.map((j) => [j.id, j]));
       for (const jId of todosLocalIds) {
         const j = porId.get(jId);
-        if (!j || j.equipoId !== base.localId || j.estado !== "APROBADO") {
+        const permitido = j && j.equipoId === base.localId && (j.estado === "APROBADO" || yaAsignadosLocal.has(jId));
+        if (!permitido) {
           return {
             ok: false,
             mensaje: "Todos los jugadores locales seleccionados deben estar aprobados en ese equipo.",
@@ -130,7 +154,8 @@ export async function guardarSerieCompletaAction(params: {
       }
       for (const jId of todosVisIds) {
         const j = porId.get(jId);
-        if (!j || j.equipoId !== base.visitanteId || j.estado !== "APROBADO") {
+        const permitido = j && j.equipoId === base.visitanteId && (j.estado === "APROBADO" || yaAsignadosVis.has(jId));
+        if (!permitido) {
           return {
             ok: false,
             mensaje: "Todos los jugadores visitantes seleccionados deben estar aprobados en ese equipo.",

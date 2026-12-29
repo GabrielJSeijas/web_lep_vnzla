@@ -58,4 +58,25 @@ describe("esquemaJugadorAdmin (S1)", () => {
       expect(/\bcategoriaLep\s*:/.test(bloque)).toBe(false);
     }
   });
+
+  it("eliminarJugadorAdmin conserva partidos previos pasando a RECHAZADO si ya tiene alineaciones", () => {
+    const codigo = readFileSync(
+      join(process.cwd(), "src/server/actions/panel/equipos.ts"),
+      "utf8",
+    );
+    const idx = codigo.indexOf("export async function eliminarJugadorAdmin");
+    expect(idx).toBeGreaterThan(-1);
+    const bloque = codigo.slice(idx, codigo.indexOf("export async function subirLogoEquipoAdmin", idx));
+    expect(bloque).toContain("db.partidoJugador.count");
+    expect(bloque).toContain('estado: "RECHAZADO"');
+  });
+
+  it("guardarSerieCompletaAction permite conservar jugadores ya asignados aunque ya no estén APROBADO", () => {
+    const codigo = readFileSync(
+      join(process.cwd(), "src/server/actions/admin/manejar-serie.ts"),
+      "utf8",
+    );
+    expect(codigo).toContain("yaAsignadosLocal");
+    expect(codigo).toContain("yaAsignadosVis");
+  });
 });

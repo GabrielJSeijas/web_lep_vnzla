@@ -204,7 +204,11 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
             select: { juegosLocal: true, juegosVisitante: true },
           },
           alineacion: {
-            select: { jugadorId: true, lado: true },
+            select: {
+              jugadorId: true,
+              lado: true,
+              jugador: { select: { nombre: true, apellido: true } },
+            },
           },
         },
       }),
@@ -291,9 +295,16 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
         })),
       };
 
+      const nombresSerie: Record<number, string> = {};
+      for (const a of r.alineacion) {
+        const nom = a.jugador.apellido ? `${a.jugador.nombre} ${a.jugador.apellido}` : a.jugador.nombre;
+        nombresSerie[a.jugadorId] = nom;
+      }
+
       const existente = seriesMap.get(clave);
       if (existente) {
         existente.duelos.push(duelo);
+        existente.nombresHistoricos = { ...existente.nombresHistoricos, ...nombresSerie };
         if (!existente.cancha && r.cancha) existente.cancha = r.cancha;
       } else {
         seriesMap.set(clave, {
@@ -320,6 +331,7 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
           reglaVisitante: r.reglaVisitante,
           ganadorId: r.ganadorId,
           duelos: [duelo],
+          nombresHistoricos: nombresSerie,
         });
       }
     }
