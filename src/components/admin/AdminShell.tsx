@@ -298,6 +298,20 @@ export function AdminShell({
           ]
         : []),
       {
+        id: "bolsa",
+        label: "Refuerzos",
+        href: "/admin/bolsa",
+        icono: IconoBolsa,
+        badge: badges.bolsaPorRevisar,
+        activo: (p) => p.startsWith("/admin/bolsa"),
+      },
+    ],
+    [badges.preinscripcionesNuevas, badges.bolsaPorRevisar, rol],
+  );
+
+  const navParticipantes = useMemo<NavItemDef[]>(
+    () => [
+      {
         id: "equipos",
         label: "Equipos",
         href: "/admin/equipos",
@@ -312,16 +326,8 @@ export function AdminShell({
         icono: IconoUsuarios,
         activo: (p) => p.startsWith("/admin/jugadores"),
       },
-      {
-        id: "bolsa",
-        label: "Refuerzos",
-        href: "/admin/bolsa",
-        icono: IconoBolsa,
-        badge: badges.bolsaPorRevisar,
-        activo: (p) => p.startsWith("/admin/bolsa"),
-      },
     ],
-    [badges, rol],
+    [badges.jugadoresPendientes],
   );
 
   const navCompetencia = useMemo<NavItemDef[]>(
@@ -375,8 +381,7 @@ export function AdminShell({
     () => navPreTorneo.some((i) => i.activo(pathname)),
     [navPreTorneo, pathname],
   );
-  const badgePreTorneo =
-    badges.preinscripcionesNuevas + badges.jugadoresPendientes + badges.bolsaPorRevisar;
+  const badgePreTorneo = badges.preinscripcionesNuevas + badges.bolsaPorRevisar;
   const [preTorneoAbierto, setPreTorneoAbierto] = useState<boolean>(enPreTorneo);
   useEffect(() => {
     if (enPreTorneo) setPreTorneoAbierto(true);
@@ -627,7 +632,11 @@ export function AdminShell({
           {navCompetencia.map((item) => renderNavLink(item, compacto))}
         </div>
 
-        <div className="mt-4 border-t border-white/10 pt-2">
+        <div className="mt-3 border-t border-white/10 pt-2">
+          {navParticipantes.map((item) => renderNavLink(item, compacto))}
+        </div>
+
+        <div className="mt-3 border-t border-white/10 pt-2">
           {renderNavLink(itemHistorial, compacto)}
         </div>
       </>
