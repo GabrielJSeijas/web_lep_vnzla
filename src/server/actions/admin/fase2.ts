@@ -1,6 +1,6 @@
 "use server";
 
-import type { Posicion, RondaEliminatoria, SituacionEdicion } from "@prisma/client";
+import type { RondaEliminatoria, SituacionEdicion } from "@prisma/client";
 import type { Resultado } from "@/lib/resultado";
 import { TAGS } from "@/lib/tags";
 import { db } from "../../db";
@@ -355,7 +355,6 @@ export async function registrarJugadorExpressAction(params: {
   equipoId: number;
   nombre: string;
   cedula: string;
-  posicion?: Posicion | null;
   categoriaDeclaradaId?: number | null;
 }): Promise<Resultado & { jugadorId?: number; alertas?: string[] }> {
   const res = await accion(ROLES_OPERATIVOS, async (sesion): Promise<Resultado> => {
@@ -407,11 +406,10 @@ export async function registrarJugadorExpressAction(params: {
           equipoId: equipo.id,
           nombre,
           cedula,
-          posicion: params.posicion ?? null,
           categoriaDeclaradaId: params.categoriaDeclaradaId ?? equipo.categoriaId,
           estado: "APROBADO",
         },
-        select: { id: true, nombre: true, posicion: true, estado: true },
+        select: { id: true, nombre: true, estado: true },
       });
 
       await registrarEventoPartido(tx, {

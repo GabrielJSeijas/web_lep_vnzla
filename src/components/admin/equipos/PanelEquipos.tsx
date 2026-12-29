@@ -202,7 +202,7 @@ export function PanelEquipos({
                     {pendientes.map((j) => (
                       <li key={j.id} className="py-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div><p className="font-bold">{j.nombre}</p><p className="text-xs text-[var(--lep-text-muted)]">{j.cedula} · {j.categoria ?? "—"} · {j.posicion ?? "Sin posición"}</p></div>
+                          <div><p className="font-bold">{j.nombre}</p><p className="text-xs text-[var(--lep-text-muted)]">{j.cedula ?? "Sin cédula"} · {j.categoria ?? "—"}</p></div>
                           {!soloLectura && (
                             <Decision nombre={j.nombre} valor="pendiente" deshabilitado={!revisionJugadores || pendiente}
                               onCambio={(v) => v === "aprobado" ? correr(() => resolverJugador({ equipoId: actual.id, jugadorId: j.id, estado: "APROBADO", nota: "", esAprobado: false })) : (setRechazando(j.id), setNotaRechazo(""))} />
@@ -230,7 +230,7 @@ export function PanelEquipos({
                   <ul className="divide-y divide-[var(--lep-border)]">
                     {aprobados.map((j) => (
                       <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                        <div><p className="font-bold">{j.nombre}</p><p className="text-xs text-[var(--lep-text-muted)]">{j.cedula} · {j.categoria ?? "—"} · {j.posicion ?? "Sin posición"}</p></div>
+                        <div><p className="font-bold">{j.nombre}</p><p className="text-xs text-[var(--lep-text-muted)]">{j.cedula ?? "Sin cédula"} · {j.categoria ?? "—"}</p></div>
                         {!soloLectura && (
                           <button type="button" disabled={!revisionJugadores} title={!revisionJugadores ? NO_DISPONIBLE : undefined} onClick={() => setConfirmar({ tipo: "rechazarAprobado", jugador: j })}
                             className="min-h-10 rounded-md px-2 text-[12px] font-semibold text-[var(--lep-text-muted)] underline underline-offset-2 hover:text-[var(--lep-danger)] disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50">

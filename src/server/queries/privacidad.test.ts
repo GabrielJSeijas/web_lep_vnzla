@@ -14,6 +14,7 @@ const archivos = readdirSync(carpeta).filter((f) => f.endsWith(".ts") && !f.ends
 
 const PRIVADOS = [
   "cedula",
+  "categoriaLep",
   "whatsapp",
   "correo",
   "contacto",

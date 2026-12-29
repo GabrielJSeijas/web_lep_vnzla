@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconoAlerta, IconoCerrar } from "@/components/admin/Iconos";
 import { ejecutarRegistrarJugadorExpress } from "./adaptador";
-import type { JugadorNomina, PosicionJugador } from "./tipos";
+import type { JugadorNomina } from "./tipos";
 
 export interface CategoriaOption {
   id: number;
@@ -56,7 +56,6 @@ function QuickRegisterPlayerModalInner({
   const [categoriaDeclaradaId, setCategoriaDeclaradaId] = useState<string>(
     String(categoriaSerieId),
   );
-  const [posicion, setPosicion] = useState<PosicionJugador>("INDISTINTO");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,7 +76,7 @@ function QuickRegisterPlayerModalInner({
 
     if (cedNorm.length >= 5) {
       const duplicado = nominaExistente.find(
-        (j) => normalizarCedula(j.cedula) === cedNorm,
+        (j) => j.cedula && normalizarCedula(j.cedula) === cedNorm,
       );
       if (duplicado) {
         const mismoEquipo = duplicado.equipoId === equipoId;
@@ -135,7 +134,6 @@ function QuickRegisterPlayerModalInner({
         cedula: ced,
         categoriaDeclaradaId: catId,
         categoriaDeclaradaNombre: catNombre,
-        posicion,
         alertaChoque,
         usuario,
       });
@@ -277,30 +275,6 @@ function QuickRegisterPlayerModalInner({
                     {c.nombre}
                   </option>
                 ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="qr-posicion"
-                className="text-[11px] font-extrabold uppercase tracking-[0.04em]"
-                style={{ color: "var(--lep-navy, #0f2147)" }}
-              >
-                Posición
-              </label>
-              <select
-                id="qr-posicion"
-                value={posicion}
-                onChange={(e) => setPosicion(e.target.value as PosicionJugador)}
-                className="h-10 rounded-[8px] border bg-white px-2.5 text-[13px] outline-none"
-                style={{
-                  borderColor: "var(--lep-border-strong, #cbd5e1)",
-                  color: "var(--lep-navy, #0f2147)",
-                }}
-              >
-                <option value="DRIVE">Drive</option>
-                <option value="REVES">Revés</option>
-                <option value="INDISTINTO">Indistinto</option>
               </select>
             </div>
           </div>

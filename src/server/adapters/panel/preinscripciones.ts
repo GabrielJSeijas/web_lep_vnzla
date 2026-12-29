@@ -78,8 +78,10 @@ export async function colaPreinscripciones(edicionId: number): Promise<Preinscri
         select: { cedula: true, equipo: { select: { sufijo: true, empresa: { select: { nombre: true, marca: true } } } } },
       })
     : [];
-  const otras = new Map(
-    enOtros.map((r) => [r.cedula, `${r.equipo.empresa.marca || r.equipo.empresa.nombre}${r.equipo.sufijo ? ` ${r.equipo.sufijo}` : ""}`]),
+  const otras = new Map<string, string>(
+    enOtros
+      .filter((r): r is typeof r & { cedula: string } => Boolean(r.cedula))
+      .map((r) => [r.cedula, `${r.equipo.empresa.marca || r.equipo.empresa.nombre}${r.equipo.sufijo ? ` ${r.equipo.sufijo}` : ""}`]),
   );
   const fechas = rangoFechas(edicion.fechaInicio, edicion.fechaFin);
 

@@ -26,7 +26,6 @@ import type {
   EstadoConflictoSerie,
   GrupoBorrador,
   JugadorNomina,
-  PosicionJugador,
   SerieTorneo,
   SetMarcador,
 } from "./tipos";
@@ -369,7 +368,6 @@ export async function ejecutarRegistrarJugadorExpress(params: {
   cedula: string;
   categoriaDeclaradaId: number | null;
   categoriaDeclaradaNombre: string | null;
-  posicion: PosicionJugador;
   alertaChoque?: string | null;
   usuario?: string;
 }): Promise<{ ok: true; jugador: JugadorNomina; alertas: string[] } | { ok: false; error: string }> {
@@ -378,7 +376,6 @@ export async function ejecutarRegistrarJugadorExpress(params: {
     equipoId: params.equipoId,
     nombre: params.nombre,
     cedula: params.cedula,
-    posicion: params.posicion,
     categoriaDeclaradaId: params.categoriaDeclaradaId,
   });
 
@@ -395,7 +392,6 @@ export async function ejecutarRegistrarJugadorExpress(params: {
       cedula: params.cedula.trim(),
       categoriaDeclaradaId: params.categoriaDeclaradaId,
       categoriaDeclaradaNombre: params.categoriaDeclaradaNombre,
-      posicion: params.posicion,
       estado: "APROBADO",
       altaExpress: true,
     },
