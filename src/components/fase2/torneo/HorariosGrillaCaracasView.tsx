@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/admin/ui";
 import { rutaGrupos, rutaJornadas } from "@/lib/admin/rutas";
 import { claveBloqueHorario } from "@/lib/jornadas/auto-canchas";
 import {
-  horariosDeFormato,
+  opcionesHorarioDeEdicion,
   partidosPorSerieDe,
   type FormatoTorneo,
 } from "@/lib/jornadas/formato-torneo";
@@ -21,6 +21,10 @@ import {
   type JugadorOpcion,
   type SerieParaManejar,
 } from "./ManejarSerieModal";
+import {
+  ModalEditarSeriePublicada,
+  type EquipoOpcionCategoria,
+} from "./ModalEditarSeriePublicada";
 
 export interface PartidoHorarioCaracas {
   id: number;
@@ -51,11 +55,13 @@ export interface HorariosGrillaCaracasViewProps {
   edicionId: number;
   edicionNombre: string;
   formato?: FormatoTorneo;
+  horasBloques?: string[];
   sedeNombre: string;
   totalCanchas: number;
   soloLectura: boolean;
   partidos: PartidoHorarioCaracas[];
   jugadoresPorEquipo: Record<number, JugadorOpcion[]>;
+  equiposPorCategoria?: Record<number, EquipoOpcionCategoria[]>;
   jornadaInicial?: number;
 }
 
@@ -76,19 +82,25 @@ export function HorariosGrillaCaracasView({
   edicionId,
   edicionNombre,
   formato = "CARACAS",
+  horasBloques,
   sedeNombre,
   totalCanchas,
   soloLectura,
   partidos,
   jugadoresPorEquipo,
+  equiposPorCategoria = {},
   jornadaInicial,
 }: HorariosGrillaCaracasViewProps) {
   const router = useRouter();
   const toast = useToast();
   const [ocupado, iniciar] = useTransition();
+  const opcionesHorario = useMemo(
+    () => opcionesHorarioDeEdicion(formato, horasBloques),
+    [formato, horasBloques],
+  );
   const bloquesOrden = useMemo(
-    () => horariosDeFormato(formato).map((h) => ({ key: h.value, label: h.label })),
-    [formato],
+    () => opcionesHorario.map((h) => ({ key: h.value, label: h.label })),
+    [opcionesHorario],
   );
   const partidosPorSerie = partidosPorSerieDe(formato);
 
@@ -102,6 +114,7 @@ export function HorariosGrillaCaracasView({
       : (numerosJornada[0] ?? 1),
   );
   const [serieAbierta, setSerieAbierta] = useState<SerieParaManejar | null>(null);
+  const [serieEditando, setSerieEditando] = useState<PartidoHorarioCaracas | null>(null);
 
   const canchas = useMemo(
     () => Array.from({ length: Math.max(1, totalCanchas) }, (_, i) => String(i + 1)),
@@ -290,7 +303,7 @@ export function HorariosGrillaCaracasView({
               </span>
               {res.texto && (
                 <span
-                  className="mt-0.5 rounded-full px-1.5 py-0 text-[9.5px] font-black tabular-nums"
+                  className="mt-1 rounded-lg border border-[#0f2147]/20 px-2.5 py-0.5 text-sm font-black leading-tight tabular-nums sm:text-base"
                   style={{ background: "#eef3fb", color: "var(--lep-navy, #0f2147)" }}
                 >
                   {res.texto}
@@ -313,16 +326,26 @@ export function HorariosGrillaCaracasView({
         </div>
 
         <div
-          className="flex items-center justify-center border-t border-slate-100 pt-2"
+          className="flex items-center justify-center gap-1.5 border-t border-slate-100 pt-2"
         >
           <button
             type="button"
             disabled={!listoParaJugar}
             onClick={() => abrirSerie(p)}
-            className="w-full cursor-pointer rounded-lg bg-[#f1f5f9] px-2 py-1.5 text-[11px] font-extrabold text-[#0f2147] transition hover:bg-[#c3e72e] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex-1 cursor-pointer rounded-lg bg-[#f1f5f9] px-2 py-1.5 text-[11px] font-extrabold text-[#0f2147] transition hover:bg-[#c3e72e] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Manejar serie
           </button>
+          {!soloLectura && (
+            <button
+              type="button"
+              onClick={() => setSerieEditando(p)}
+              title="Editar jornada, hora, cancha o rival sin perder resultados"
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0f2147] transition hover:bg-slate-50"
+            >
+              Editar
+            </button>
+          )}
         </div>
       </div>
     );
@@ -552,6 +575,17 @@ export function HorariosGrillaCaracasView({
           jugadoresVisitante={jugadoresPorEquipo[serieAbierta.visitanteId] ?? []}
           soloLectura={soloLectura}
           onCerrar={() => setSerieAbierta(null)}
+        />
+      )}
+
+      {serieEditando && (
+        <ModalEditarSeriePublicada
+          serie={serieEditando}
+          numerosJornada={numerosJornada}
+          opcionesHorario={opcionesHorario}
+          totalCanchas={totalCanchas}
+          equiposCategoria={equiposPorCategoria[serieEditando.categoriaId] ?? []}
+          onCerrar={() => setSerieEditando(null)}
         />
       )}
     </div>
