@@ -18,7 +18,6 @@ import { guardarSerieCompletaAction } from "@/server/actions/admin/manejar-serie
 export interface JugadorOpcion {
   id: number;
   nombre: string;
-  posicion: string | null;
 }
 
 export interface DueloSerieVista {

@@ -52,7 +52,6 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
         id: j.id,
         nombre: j.nombre,
         cedula: j.cedula,
-        posicion: j.posicion,
         categoria: j.categoriaDeclarada?.codigo ?? null,
         estado: sobre?.estado ?? j.estado,
         notaRechazo: sobre?.notaRechazo ?? j.notaRechazo ?? null,
@@ -60,7 +59,7 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
       };
     });
     const extras: JugadorEquipoVista[] = pruebas
-      ? a.extras.filter((x) => x.equipoId === f.id).map((x) => ({ id: x.id, nombre: x.nombre, cedula: x.cedula, posicion: x.posicion, categoria: x.categoria, estado: x.estado, notaRechazo: x.notaRechazo, alertas: x.alertas }))
+      ? a.extras.filter((x) => x.equipoId === f.id).map((x) => ({ id: x.id, nombre: x.nombre, cedula: x.cedula, categoria: x.categoria, estado: x.estado, notaRechazo: x.notaRechazo, alertas: x.alertas }))
       : [];
     const jugadores = [...reales, ...extras];
     return {

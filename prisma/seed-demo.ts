@@ -96,7 +96,6 @@ async function sembrar() {
         },
       });
       ids.push(e.id);
-      const posiciones = ["DRIVE", "REVES", "DRIVE", "REVES"] as const;
       for (let n = 1; n <= 4; n++) {
         await prisma.jugador.create({
           data: {
@@ -104,7 +103,6 @@ async function sembrar() {
             nombre: `Jugador ${n} Demo ${e.id}`,
             cedula: `V9${String(e.id).padStart(4, "0")}${String(n).padStart(2, "0")}`,
             categoriaDeclaradaId: targetCatId,
-            posicion: posiciones[n - 1],
             estado: "APROBADO",
           },
         });
@@ -116,7 +114,6 @@ async function sembrar() {
             nombre: "Postulante Demo Pendiente",
             cedula: `V9${String(e.id).padStart(4, "0")}99`,
             categoriaDeclaradaId: cat.id,
-            posicion: "INDISTINTO",
             estado: "PENDIENTE" as EstadoJugador,
           },
         });

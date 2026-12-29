@@ -90,7 +90,6 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
           nombre: true,
           cedula: true,
           categoriaDeclaradaId: true,
-          posicion: true,
           estado: true,
           notaRechazo: true,
           categoriaDeclarada: { select: { nombre: true } },
@@ -110,7 +109,6 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
     cedula: j.cedula,
     categoriaDeclaradaId: j.categoriaDeclaradaId,
     categoriaDeclaradaNombre: j.categoriaDeclarada?.nombre ?? null,
-    posicion: j.posicion,
     estado: j.estado,
     notaRechazo: j.notaRechazo,
   }));
@@ -213,7 +211,7 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
       db.jugador.findMany({
         where: { equipo: { edicionId: edicion.id }, estado: "APROBADO" },
         orderBy: { nombre: "asc" },
-        select: { id: true, equipoId: true, nombre: true, apellido: true, posicion: true },
+        select: { id: true, equipoId: true, nombre: true, apellido: true },
       }),
     ]);
 
@@ -223,7 +221,6 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
       lista.push({
         id: j.id,
         nombre: j.apellido ? `${j.nombre} ${j.apellido}` : j.nombre,
-        posicion: j.posicion,
       });
     }
 

@@ -12,8 +12,7 @@ export type JugadorPrueba = {
   id: number;
   equipoId: number;
   nombre: string;
-  cedula: string;
-  posicion: string | null;
+  cedula: string | null;
   categoria: string | null;
   estado: EstadoJugador;
   notaRechazo: string | null;
@@ -44,11 +43,11 @@ export function sembrarPendientes(edicionId: number, equipo: { id: number; categ
   const a = almacenPrueba();
   if (!equipo || a.sembrados.has(edicionId)) return;
   a.sembrados.add(edicionId);
-  const nuevo = (nombre: string, cedula: string, posicion: string, alertas: string[]): JugadorPrueba => ({
-    id: a.siguienteId--, equipoId: equipo.id, nombre, cedula, posicion, categoria: equipo.categoria, estado: "PENDIENTE", notaRechazo: null, alertas,
+  const nuevo = (nombre: string, cedula: string, alertas: string[]): JugadorPrueba => ({
+    id: a.siguienteId--, equipoId: equipo.id, nombre, cedula, categoria: equipo.categoria, estado: "PENDIENTE", notaRechazo: null, alertas,
   });
   a.extras.push(
-    nuevo("Carlos Prueba", "V90000001", "DRIVE", []),
-    nuevo("Luisa Ejemplo", "V90000002", "REVES", ["Ya está inscrito en otro equipo de esta parada"]),
+    nuevo("Carlos Prueba", "V90000001", []),
+    nuevo("Luisa Ejemplo", "V90000002", ["Ya está inscrito en otro equipo de esta parada"]),
   );
 }

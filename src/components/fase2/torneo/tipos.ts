@@ -6,7 +6,6 @@ import type {
   SlotSiguiente,
 } from "@/lib/fase2/tipos";
 
-export type PosicionJugador = "DRIVE" | "REVES" | "INDISTINTO";
 export type EstadoJugadorNomina = "PENDIENTE" | "APROBADO" | "RECHAZADO";
 export type SituacionDuelo = "PROGRAMADO" | "JUGADO" | "WO" | "ANULADO";
 export type EstadoSerie = "PENDIENTE" | "EN_CURSO" | "COMPLETADA";
@@ -19,10 +18,9 @@ export interface JugadorNomina {
   id: number;
   equipoId: number;
   nombre: string;
-  cedula: string;
+  cedula: string | null;
   categoriaDeclaradaId: number | null;
   categoriaDeclaradaNombre?: string | null;
-  posicion: PosicionJugador | null;
   estado: EstadoJugadorNomina;
   notaRechazo?: string | null;
   altaExpress?: boolean;
