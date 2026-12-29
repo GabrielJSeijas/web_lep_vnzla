@@ -32,8 +32,17 @@ export async function guardarSede(id: number, _prev: Resultado | null, fd: FormD
     const sede = id
       ? await db.sede.update({ where: { id }, data: datos })
       : await db.sede.create({ data: datos });
-    await registrar(sesion, id ? "sede.editar" : "sede.crear", "Sede", sede.id, { nombre: sede.nombre });
-    invalidar(TAGS.sedes, TAGS.ediciones);
+    const edicionesAfectadas = await db.edicion.findMany({
+      where: { sedeId: sede.id },
+      select: { id: true },
+    });
+    await registrar(sesion, id ? "sede.editar" : "sede.crear", "Sede", sede.id, { nombre: sede.nombre, canchas: sede.canchas });
+    invalidar(
+      TAGS.sedes,
+      TAGS.ediciones,
+      TAGS.partidos,
+      ...edicionesAfectadas.map((e) => TAGS.edicion(e.id)),
+    );
     return MENSAJE_GUARDADO;
   });
 }

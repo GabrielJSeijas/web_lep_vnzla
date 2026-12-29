@@ -59,7 +59,11 @@ async function Contenido({
       <Titulo sub="Exclusivo de Admin. Distribuye los equipos aprobados en grupos pares y arma las jornadas con horario (las canchas se asignan automáticamente al publicar).">
         Armar torneo · {estado.ciudad}
       </Titulo>
-      <ArmarTorneoView key={estado.edicionId} inicial={estado} pasoInicial={pasoInicial} />
+      <ArmarTorneoView
+        key={`${estado.edicionId}-${estado.totalCanchas ?? 5}-${(estado.horasBloques ?? []).join(",")}`}
+        inicial={estado}
+        pasoInicial={pasoInicial}
+      />
     </>
   );
 }

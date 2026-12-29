@@ -42,6 +42,7 @@ export interface EstadoArmadoTorneo {
   situacion: string;
   estadoJornadas: "BORRADOR" | "PUBLICADAS";
   totalCanchas?: number;
+  horasBloques?: string[];
   publicadoEn: string | null;
   fechaInicio: string;
   fechaFin: string;
