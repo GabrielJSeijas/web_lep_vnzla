@@ -4,12 +4,15 @@ import "server-only";
 import { nombreEquipo } from "@/lib/formato";
 import type { Resultado } from "@/lib/resultado";
 import { claveAleatoria } from "@/lib/admin/credenciales";
+import { esquemaJugadorAdmin } from "@/lib/schemas/admin-equipo";
+import { TAGS } from "@/lib/tags";
 import { db } from "../../db";
 import { crearCredencialEquipo, regenerarClaveEquipo } from "../../adapters/panel/credenciales";
 import { cambiarEstadoJugador } from "../../adapters/panel/equipos";
 import type { EstadoJugador, ResultadoConClaves } from "../../adapters/panel/tipos";
 import { registrar } from "../../services/auditoria";
-import { accion } from "../admin/base";
+import { ErrorAlmacenamiento, guardarArchivo } from "../../storage";
+import { accion, invalidar } from "../admin/base";
 import { asignarEquipoManual, editarEquipo, retirarEquipo } from "../admin/equipos";
 import { alternarUsuarioActivo } from "../admin/usuarios";
 import type { Sesion } from "../../auth/guardas";
@@ -153,4 +156,179 @@ export async function asignarSinInscripcion(e: EntradaAsignar): Promise<Resultad
 /** Clave sugerida para el modo manual. */
 export async function sugerirClave(): Promise<string> {
   return claveAleatoria();
+}
+
+function invalidarEquipo(edicionId: number) {
+  invalidar(TAGS.ediciones, TAGS.empresas, TAGS.portada, TAGS.partidos, TAGS.edicion(edicionId), TAGS.tabla(edicionId));
+}
+
+function erroresDeZod(issues: { path: PropertyKey[]; message: string }[]) {
+  const out: Record<string, string> = {};
+  for (const i of issues) out[i.path.join(".")] ??= i.message;
+  return out;
+}
+
+/** Alta de jugador desde el panel Admin/Mesa técnica (permite datos incompletos como cédula faltante). */
+export async function crearJugadorAdmin(equipoId: number, datos: unknown): Promise<Resultado> {
+  return accion(PANEL, async (sesion) => {
+    const eq = await equipoDe(equipoId);
+    if (!eq) return { ok: false, mensaje: "No encontramos ese equipo." };
+    const bloqueo = await soloLectura(sesion, eq.edicionId);
+    if (bloqueo) return bloqueo;
+
+    const v = esquemaJugadorAdmin.safeParse(datos);
+    if (!v.success) {
+      return { ok: false, errores: erroresDeZod(v.error.issues), mensaje: "Revisa los datos del jugador." };
+    }
+    const d = v.data;
+
+    const creado = await db.jugador.create({
+      data: {
+        equipoId: eq.id,
+        nombre: d.nombre,
+        apellido: d.apellido,
+        cedula: d.cedula,
+        fechaNacimiento: d.fechaNacimiento ? new Date(`${d.fechaNacimiento}T00:00:00.000Z`) : null,
+        celular: d.celular,
+        correo: d.correo,
+        instagram: d.instagram,
+        categoriaDeclaradaId: d.categoriaDeclaradaId ?? null,
+        categoriaFederacion: d.categoriaFederacion,
+        categoriaLep: d.categoriaLep,
+        estado: d.estado,
+        notaRechazo: d.estado === "RECHAZADO" ? d.notaRechazo : null,
+      },
+      select: { id: true },
+    });
+
+    // Nunca guardar `cedula` ni `categoriaLep` en el JSON de auditoría.
+    await registrar(sesion, "jugador.crearAdmin", "Equipo", eq.id, {
+      jugadorId: creado.id,
+      estado: d.estado,
+      tieneCedula: Boolean(d.cedula),
+      tieneCategoriaLep: Boolean(d.categoriaLep),
+    });
+    invalidarEquipo(eq.edicionId);
+    return { ok: true, mensaje: "Jugador agregado al equipo." };
+  });
+}
+
+/** Edición completa de jugador desde Admin/Mesa técnica (incluye cambiar de equipo dentro de la parada y categoriaLep). */
+export async function editarJugadorAdmin(equipoId: number, jugadorId: number, datos: unknown): Promise<Resultado> {
+  return accion(PANEL, async (sesion) => {
+    const eq = await equipoDe(equipoId);
+    if (!eq) return { ok: false, mensaje: "No encontramos ese equipo." };
+    const bloqueo = await soloLectura(sesion, eq.edicionId);
+    if (bloqueo) return bloqueo;
+
+    const actual = await db.jugador.findFirst({
+      where: { id: jugadorId, equipoId: eq.id },
+      select: { id: true, equipoId: true },
+    });
+    if (!actual) return { ok: false, mensaje: "No encontramos ese jugador en el equipo." };
+
+    const v = esquemaJugadorAdmin.safeParse(datos);
+    if (!v.success) {
+      return { ok: false, errores: erroresDeZod(v.error.issues), mensaje: "Revisa los datos del jugador." };
+    }
+    const d = v.data;
+
+    let nuevoEquipoId = eq.id;
+    if (d.equipoDestinoId && d.equipoDestinoId !== eq.id) {
+      const destino = await db.equipo.findFirst({
+        where: { id: d.equipoDestinoId, edicionId: eq.edicionId },
+        select: { id: true },
+      });
+      if (!destino) return { ok: false, mensaje: "El equipo destino no pertenece a esta parada." };
+      nuevoEquipoId = destino.id;
+    }
+
+    await db.jugador.update({
+      where: { id: actual.id },
+      data: {
+        equipoId: nuevoEquipoId,
+        nombre: d.nombre,
+        apellido: d.apellido,
+        cedula: d.cedula,
+        fechaNacimiento: d.fechaNacimiento ? new Date(`${d.fechaNacimiento}T00:00:00.000Z`) : null,
+        celular: d.celular,
+        correo: d.correo,
+        instagram: d.instagram,
+        categoriaDeclaradaId: d.categoriaDeclaradaId ?? null,
+        categoriaFederacion: d.categoriaFederacion,
+        categoriaLep: d.categoriaLep,
+        estado: d.estado,
+        notaRechazo: d.estado === "RECHAZADO" ? d.notaRechazo : null,
+      },
+    });
+
+    // Nunca guardar `cedula` ni `categoriaLep` en el JSON de auditoría.
+    await registrar(sesion, "jugador.editarAdmin", "Equipo", nuevoEquipoId, {
+      jugadorId: actual.id,
+      cambioEquipo: nuevoEquipoId !== eq.id,
+      equipoAnteriorId: nuevoEquipoId !== eq.id ? eq.id : undefined,
+      estado: d.estado,
+      tieneCedula: Boolean(d.cedula),
+      tieneCategoriaLep: Boolean(d.categoriaLep),
+    });
+    invalidarEquipo(eq.edicionId);
+    return {
+      ok: true,
+      mensaje: nuevoEquipoId !== eq.id ? "Jugador actualizado y movido de equipo." : "Jugador actualizado.",
+    };
+  });
+}
+
+/** Elimina un jugador del equipo desde el panel Admin/Mesa técnica (con auditoría). */
+export async function eliminarJugadorAdmin(equipoId: number, jugadorId: number): Promise<Resultado> {
+  return accion(PANEL, async (sesion) => {
+    const eq = await equipoDe(equipoId);
+    if (!eq) return { ok: false, mensaje: "No encontramos ese equipo." };
+    const bloqueo = await soloLectura(sesion, eq.edicionId);
+    if (bloqueo) return bloqueo;
+
+    const borrado = await db.jugador.deleteMany({
+      where: { id: jugadorId, equipoId: eq.id },
+    });
+    if (borrado.count === 0) return { ok: false, mensaje: "No encontramos ese jugador en el equipo." };
+
+    await registrar(sesion, "jugador.eliminarAdmin", "Equipo", eq.id, { jugadorId });
+    invalidarEquipo(eq.edicionId);
+    return { ok: true, mensaje: "Jugador eliminado de la nómina." };
+  });
+}
+
+/** Sube o reemplaza el logo de un equipo usando el helper compartido de S0. */
+export async function subirLogoEquipoAdmin(equipoId: number, fd: FormData): Promise<Resultado & { logoUrl?: string }> {
+  const r = await accion(PANEL, async (sesion) => {
+    const eq = await equipoDe(equipoId);
+    if (!eq) return { ok: false, mensaje: "No encontramos ese equipo." };
+    const bloqueo = await soloLectura(sesion, eq.edicionId);
+    if (bloqueo) return bloqueo;
+
+    const archivo = fd.get("logo");
+    if (!(archivo instanceof File) || archivo.size === 0) {
+      return { ok: false, mensaje: "Selecciona un archivo PNG, JPG, WebP o PDF." };
+    }
+
+    try {
+      const guardado = await guardarArchivo(archivo, { carpeta: "logos/equipos" });
+      await db.equipo.update({
+        where: { id: eq.id },
+        data: { logoUrl: guardado.url, logoOriginalUrl: guardado.url },
+      });
+      await registrar(sesion, "equipo.subirLogo", "Equipo", eq.id, {
+        proveedor: guardado.proveedor,
+        contentType: guardado.contentType,
+        bytes: guardado.bytes,
+      });
+      invalidarEquipo(eq.edicionId);
+      return { ok: true, mensaje: "Logo actualizado.", logoUrl: guardado.url } as Resultado;
+    } catch (e) {
+      const msg =
+        e instanceof ErrorAlmacenamiento ? e.message : "No pudimos subir el archivo. Intenta de nuevo.";
+      return { ok: false, mensaje: msg };
+    }
+  });
+  return r as Resultado & { logoUrl?: string };
 }

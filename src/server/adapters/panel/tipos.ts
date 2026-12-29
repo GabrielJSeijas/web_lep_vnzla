@@ -8,9 +8,18 @@ export type EstadoJugador = "PENDIENTE" | "APROBADO" | "RECHAZADO";
 export type JugadorEquipoVista = {
   id: number;
   nombre: string;
+  apellido?: string | null;
   /** Privada: solo panel. Nunca llega a una vista pública. Opcional en preinscripciones incompletas. */
   cedula: string | null;
+  fechaNacimiento?: string | null;
+  celular?: string | null;
+  correo?: string | null;
+  instagram?: string | null;
+  categoriaDeclaradaId?: number | null;
   categoria: string | null;
+  categoriaFederacion?: string | null;
+  /** PRIVADA: solo ADMIN y MESA_TECNICA. Nunca exponer fuera del panel. */
+  categoriaLep?: string | null;
   estado: EstadoJugador;
   /** Jugador.notaRechazo (propuesto). */
   notaRechazo: string | null;
