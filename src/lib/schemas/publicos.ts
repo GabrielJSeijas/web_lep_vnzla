@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { COMO_SUPO, MAX_JUGADORES, NIVELES_PATROCINIO, SECTORES } from "../constantes";
+import { VALORES_NIVEL_PADEL } from "../equipo/preinscripcion";
 import {
   casilla, cedulaVE, CODIGOS_CATEGORIA, correo, honeypot, lista, opcional, telefonoVE, texto,
 } from "./comunes";
@@ -12,6 +13,13 @@ const vacioAviso = <O>(esquema: z.ZodType<O, string>) =>
   z.string({ error: FALTA_DATO }).min(1, { error: FALTA_DATO }).pipe(esquema);
 const telefonoPlanilla = vacioAviso(telefonoVE);
 const correoPlanilla = vacioAviso(correo);
+
+/**
+ * Dato que se puede dejar en blanco y completar después desde el panel del equipo: vacío → no
+ * existe; con texto → se valida con las reglas propias de ese campo.
+ */
+const sinVacio = <O>(esquema: z.ZodType<O>) =>
+  z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), esquema.optional());
 
 /** Fecha de nacimiento (AAAA-MM-DD): pasada y de alguien de 14 años o más. */
 const fechaNacimiento = z
@@ -36,31 +44,36 @@ const rif = z
   .pipe(z.string().regex(/^[JGVEPC]\d{8,9}$/, { error: "Revisa el RIF, por ejemplo J-12345678-9" }));
 
 /**
- * Jugador de la planilla oficial: «Nombre y apellidos» (una sola casilla), cédula, correo,
- * fecha de nacimiento y celular. La categoría se copia sola de la del equipo (un formulario por
- * categoría). `apellido` e `instagram` quedan opcionales: la planilla no los pide, pero el panel
- * de aprobación (`admin/preinscripciones.ts`) lee este mismo esquema.
+ * Jugador: «Nombre y apellidos» en una sola casilla es lo único que se pide para que cuente la fila.
+ * Cédula, fecha de nacimiento, celular y categoría de federación se pueden completar después desde
+ * el panel del equipo; si se escriben, se validan. La categoría LEP del jugador es privada del
+ * panel y nunca viaja en este formulario. `apellido`, `correo` e `instagram` los lee el panel de
+ * aprobación (`admin/preinscripciones.ts`), por eso siguen en el esquema.
  */
 export const esquemaJugadorV2 = z.object({
   nombre: texto(FALTA_DATO, 2),
   apellido: opcional(),
-  cedula: vacioAviso(cedulaVE),
-  categoria: lista(CODIGOS_CATEGORIA, "Elige la categoría"),
-  fechaNacimiento,
-  celular: telefonoPlanilla,
-  correo: correoPlanilla,
+  cedula: sinVacio(cedulaVE),
+  categoria: sinVacio(lista(CODIGOS_CATEGORIA, "Elige la categoría")),
+  categoriaFederacion: z.preprocess(
+    (v) => (v === "" ? null : v),
+    z.enum(VALORES_NIVEL_PADEL, { error: "Elige la categoría de federación" }).nullish(),
+  ),
+  fechaNacimiento: sinVacio(fechaNacimiento),
+  celular: sinVacio(telefonoVE),
+  correo: sinVacio(correo),
   instagram: opcional(60),
 });
 
 /**
- * Preinscripción oficial: solo los campos de la planilla de la LEP («Llenar 1 formulario x categoría»).
- * Todos obligatorios; la lista de jugadores puede ir vacía (el mínimo para aprobar se valida en el panel).
- * Delegado y capitán: nombre, correo y celular. El capitán es el contacto principal de la inscripción
- * (`contacto`, `whatsapp`, `correo`); si es la misma persona que el delegado, el formulario copia los datos.
- * Persona administrativa: una sola casilla (`facturacionNombre`).
- * Opcionales (vienen de la guía de la diseñadora, no de la planilla): Instagram del equipo, logo,
- * cargo del capitán y del delegado, Instagram de cada jugador.
- * TODO(decisión): `sector` y `comoSupo` ya no se piden (no están en la planilla); el sector se guarda como «Otro».
+ * Preinscripción: se puede enviar incompleta y completar después desde `/equipo`.
+ * TODO(decisión: T1, Tony): lista final de obligatorios al enviar. Por ahora lo mínimo para crear la
+ * cuenta y poder escribirles: empresa, nombre del equipo, edición, categoría y los datos del capitán
+ * (nombre, correo, celular), más la casilla para contactarlos.
+ * Todo lo demás (delegado, facturación, logo, Instagram, cargos y jugadores) es opcional y, si se
+ * escribe, se valida. El capitán es el contacto principal (`contacto`, `whatsapp`, `correo`); si es
+ * la misma persona que el delegado, el formulario copia los datos.
+ * `sector` y `comoSupo` ya no se piden: el sector se guarda como «Otro».
  */
 export function esquemaPreinscripcionV2() {
   return z.object({
@@ -76,16 +89,15 @@ export function esquemaPreinscripcionV2() {
     comoSupo: z.union([z.literal(""), z.enum(COMO_SUPO)]).optional(),
     aceptaContacto: casilla("Marca la casilla para poder contactarte"),
     sitio_web: honeypot,
-    facturacionRazonSocial: texto(FALTA_DATO, 2),
-    facturacionRif: rif,
-    facturacionDireccion: texto(FALTA_DATO, 5),
-    facturacionNombre: texto(FALTA_DATO, 2),
+    facturacionRazonSocial: sinVacio(texto(FALTA_DATO, 2)),
+    facturacionRif: sinVacio(rif),
+    facturacionDireccion: sinVacio(texto(FALTA_DATO, 5)),
+    facturacionNombre: sinVacio(texto(FALTA_DATO, 2)),
     facturacionApellido: opcional(),
     facturacionTelefono: opcional(30),
-    delegadoNombre: texto(FALTA_DATO, 2),
-    delegadoCorreo: correoPlanilla,
-    delegadoTelefono: telefonoPlanilla,
-    // Opcional. TODO(back): BLOQUEA EL MERGE A main. `delegadoCargo` no tiene columna: hoy se descarta al guardar.
+    delegadoNombre: sinVacio(texto(FALTA_DATO, 2)),
+    delegadoCorreo: sinVacio(correo),
+    delegadoTelefono: sinVacio(telefonoVE),
     delegadoCargo: opcional(),
     delegadoEsCapitan: z.boolean().optional(),
     capitanNombre: texto(FALTA_DATO, 2),

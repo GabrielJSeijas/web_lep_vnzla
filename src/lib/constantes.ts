@@ -180,11 +180,12 @@ export const MAX_JUGADORES = 14;
 export const INSTAGRAM_JUGADOR = true;
 
 /**
- * Logo vectorizado para el backing (opcional). TODO(confirmar): D-4, formatos
- * y tamaño máximo los decide Tony; solo se cambian aquí.
+ * Logo de la empresa (opcional). Debe coincidir con lo que acepta `src/server/storage` (PNG, JPG,
+ * WebP y PDF, hasta 5 MB). TODO(decisión: formatos, Stefano y Tony): la diseñadora pidió vectorizado
+ * (AI, EPS, SVG o PDF); AI, EPS y SVG requieren habilitarlos en el almacenamiento antes de pedirlos aquí.
  */
 export const LOGO_VECTORIZADO = {
   obligatorio: false,
-  extensiones: [".ai", ".eps", ".svg", ".pdf"],
-  maxMB: 10,
+  extensiones: [".pdf", ".png", ".jpg", ".jpeg", ".webp"],
+  maxMB: 5,
 } as const;

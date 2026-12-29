@@ -22,65 +22,95 @@ describe("esquemaMinJugadores", () => {
   });
 });
 
-describe("esquemaPreinscripcionV2 (solo campos de la planilla)", () => {
+describe("esquemaPreinscripcionV2 (envío incompleto permitido)", () => {
   const v2 = esquemaPreinscripcionV2();
-  const completa = {
+  /** Lo mínimo para enviar: empresa, equipo, edición, categoría, datos del capitán y la casilla. */
+  const minima = {
     empresa: "Acme", marca: "Acme Padel", edicionId: "1", categorias: ["6A"], aceptaContacto: true, jugadores: [],
-    facturacionRazonSocial: "Inversiones Acme, C.A.", facturacionRif: "J-12345678-9", facturacionDireccion: "Av. Principal, Caracas",
-    facturacionNombre: "Ana Pérez",
-    delegadoNombre: "Eva Rojas", delegadoCorreo: "eva@example.com", delegadoTelefono: "0414-123.45.67",
     capitanNombre: "Luis Gómez", capitanCorreo: "luis@example.com", capitanTelefono: "0414-123.45.67",
     contacto: "Luis Gómez", correo: "luis@example.com", whatsapp: "0414-123.45.67",
   };
-  const jugador = { nombre: "Luis Gómez", cedula: "12345678", categoria: "6A", fechaNacimiento: "1990-05-20", celular: "0414-123.45.67", correo: "luis@example.com" };
+  const completa = {
+    ...minima,
+    facturacionRazonSocial: "Inversiones Acme, C.A.", facturacionRif: "J-12345678-9", facturacionDireccion: "Av. Principal, Caracas",
+    facturacionNombre: "Ana Pérez",
+    delegadoNombre: "Eva Rojas", delegadoCorreo: "eva@example.com", delegadoTelefono: "0414-123.45.67",
+  };
+  const jugador = {
+    nombre: "Luis Gómez", cedula: "12345678", categoria: "6A", categoriaFederacion: "SEXTA",
+    fechaNacimiento: "1990-05-20", celular: "0414-123.45.67",
+  };
 
-  it("acepta la planilla sin sector y con los datos de la guía en blanco (Instagram, cargos)", () => {
-    const r = v2.safeParse(completa);
+  it("acepta lo mínimo: empresa, equipo, categoría y capitán", () => {
+    const r = v2.safeParse(minima);
     expect(r.success).toBe(true);
     expect(r.data?.sector).toBe("Otro");
+    expect(r.data?.facturacionRif).toBeUndefined();
+    expect(r.data?.delegadoNombre).toBeUndefined();
+  });
+  it("acepta la planilla completa con jugadores", () => {
     expect(v2.safeParse({ ...completa, jugadores: [jugador] }).success).toBe(true);
   });
-  it("Instagram y cargos son opcionales: vacíos o llenos se aceptan", () => {
-    expect(v2.safeParse({ ...completa, instagramEmpresa: "", cargo: "", delegadoCargo: "" }).success).toBe(true);
-    expect(v2.safeParse({ ...completa, instagramEmpresa: "@acme", cargo: "Gerente", delegadoCargo: "Analista", jugadores: [{ ...jugador, instagram: "@luis" }] }).success).toBe(true);
-    expect(v2.safeParse({ ...completa, jugadores: [{ ...jugador, instagram: "" }] }).success).toBe(true);
-  });
-  it("no pide el mínimo de jugadores", () => {
-    expect(erroresPorCampo(v2.safeParse({ ...completa, facturacionNombre: "" }).error!).jugadores).toBeUndefined();
-  });
-  it("pide una sola categoría por formulario", () => {
-    expect(v2.safeParse({ ...completa, categorias: ["6A", "7A"] }).success).toBe(false);
-    expect(v2.safeParse({ ...completa, categorias: [] }).success).toBe(false);
-  });
-  it("un campo vacío muestra el aviso único en positivo", () => {
+  it("sigue pidiendo los datos del capitán con el aviso único", () => {
     const e = erroresPorCampo(
-      v2.safeParse({ ...completa, empresa: "", marca: "", facturacionRazonSocial: "", facturacionNombre: "", delegadoNombre: "", delegadoCorreo: "", capitanTelefono: "" }).error!,
+      v2.safeParse({ ...minima, empresa: "", marca: "", capitanNombre: "", capitanCorreo: "", capitanTelefono: "" }).error!,
     );
-    for (const k of ["empresa", "marca", "facturacionRazonSocial", "facturacionNombre", "delegadoNombre", "delegadoCorreo", "capitanTelefono"]) {
-      expect(e[k]).toBe(FALTA_DATO);
-    }
+    for (const k of ["empresa", "marca", "capitanNombre", "capitanCorreo", "capitanTelefono"]) expect(e[k]).toBe(FALTA_DATO);
   });
-  it("un dato mal escrito conserva su aviso propio", () => {
-    const e = erroresPorCampo(v2.safeParse({ ...completa, delegadoCorreo: "sin-arroba", capitanTelefono: "123", facturacionRif: "123" }).error!);
+  it("delegado y facturación vacíos no bloquean el envío", () => {
+    const vacios = { delegadoNombre: "", delegadoCorreo: "", delegadoTelefono: "", facturacionRazonSocial: "", facturacionRif: "", facturacionDireccion: "", facturacionNombre: "" };
+    expect(v2.safeParse({ ...minima, ...vacios }).success).toBe(true);
+  });
+  it("un dato opcional mal escrito conserva su aviso propio", () => {
+    const e = erroresPorCampo(
+      v2.safeParse({ ...minima, delegadoCorreo: "sin-arroba", delegadoTelefono: "123", facturacionRif: "123" }).error!,
+    );
     expect(e.delegadoCorreo).toBe("Escribe un correo válido");
-    expect(e.capitanTelefono).toMatch(/código de área/);
+    expect(e.delegadoTelefono).toMatch(/código de área/);
     expect(e.facturacionRif).toBeTruthy();
   });
-  it("el jugador lleva nombre y apellidos en una casilla, cédula, correo, nacimiento y celular", () => {
-    expect(v2.safeParse({ ...completa, jugadores: [jugador] }).success).toBe(true);
-    const e = erroresPorCampo(v2.safeParse({ ...completa, jugadores: [{ ...jugador, nombre: "", cedula: "", correo: "", celular: "", fechaNacimiento: "" }] }).error!);
-    for (const k of ["nombre", "cedula", "correo", "celular", "fechaNacimiento"]) expect(e[`jugadores.0.${k}`]).toBe(FALTA_DATO);
+  it("Instagram y cargos se aceptan vacíos o llenos", () => {
+    expect(v2.safeParse({ ...minima, instagramEmpresa: "", cargo: "", delegadoCargo: "" }).success).toBe(true);
+    expect(v2.safeParse({ ...minima, instagramEmpresa: "@acme", cargo: "Gerente", delegadoCargo: "Analista" }).success).toBe(true);
   });
-  it("la fecha de nacimiento debe ser válida", () => {
-    const r = (f: string) => v2.safeParse({ ...completa, jugadores: [{ ...jugador, fechaNacimiento: f }] }).success;
-    expect(r("2999-01-01")).toBe(false);
-    expect(r("2024-01-01")).toBe(false);
-    expect(r("1990-05-20")).toBe(true);
+  it("pide una sola categoría por formulario", () => {
+    expect(v2.safeParse({ ...minima, categorias: ["6A", "7A"] }).success).toBe(false);
+    expect(v2.safeParse({ ...minima, categorias: [] }).success).toBe(false);
+  });
+  it("de un jugador solo hace falta el nombre; lo demás se completa después", () => {
+    const r = v2.safeParse({ ...minima, jugadores: [{ nombre: "Luis Gómez" }] });
+    expect(r.success).toBe(true);
+    expect(r.data?.jugadores[0].cedula).toBeUndefined();
+    expect(v2.safeParse({ ...minima, jugadores: [{ nombre: "Luis Gómez", cedula: "", fechaNacimiento: "", celular: "", categoriaFederacion: "" }] }).success).toBe(true);
+  });
+  it("un jugador sin nombre muestra el aviso único", () => {
+    const e = erroresPorCampo(v2.safeParse({ ...minima, jugadores: [{ nombre: "", cedula: "12345678" }] }).error!);
+    expect(e["jugadores.0.nombre"]).toBe(FALTA_DATO);
+  });
+  it("valida cédula y fecha de nacimiento solo si se escriben", () => {
+    const r = (j: object) => v2.safeParse({ ...minima, jugadores: [{ nombre: "Luis Gómez", ...j }] }).success;
+    expect(r({ cedula: "abc" })).toBe(false);
+    expect(r({ fechaNacimiento: "2999-01-01" })).toBe(false);
+    expect(r({ fechaNacimiento: "2024-01-01" })).toBe(false);
+    expect(r({ fechaNacimiento: "1990-05-20" })).toBe(true);
+  });
+  it("la categoría de federación va de 1.ª a 7.ª y acepta vacía", () => {
+    const r = (c: unknown) => v2.safeParse({ ...minima, jugadores: [{ nombre: "Luis Gómez", categoriaFederacion: c }] }).success;
+    expect(r("PRIMERA")).toBe(true);
+    expect(r("SEPTIMA")).toBe(true);
+    expect(r(null)).toBe(true);
+    expect(r("")).toBe(true);
+    expect(r("OCTAVA")).toBe(false);
+  });
+  it("no deja pasar la categoría LEP del jugador", () => {
+    const r = v2.safeParse({ ...minima, jugadores: [{ nombre: "Luis Gómez", categoriaLep: "PRIMERA" }] });
+    expect(r.success).toBe(true);
+    expect(r.data?.jugadores[0]).not.toHaveProperty("categoriaLep");
   });
   it("acepta hasta 14 jugadores y rechaza el 15", () => {
     const n = (k: number) => Array.from({ length: k }, () => jugador);
-    expect(v2.safeParse({ ...completa, jugadores: n(14) }).success).toBe(true);
-    expect(v2.safeParse({ ...completa, jugadores: n(15) }).success).toBe(false);
+    expect(v2.safeParse({ ...minima, jugadores: n(14) }).success).toBe(true);
+    expect(v2.safeParse({ ...minima, jugadores: n(15) }).success).toBe(false);
   });
 });
 

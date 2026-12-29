@@ -119,8 +119,8 @@ export async function aprobarPreinscripcion(id: number, _prev: Resultado | null,
               equipoId: destino.id,
               nombre: j.nombre,
               apellido: j.apellido,
-              cedula: j.cedula,
-              fechaNacimiento: new Date(`${j.fechaNacimiento}T00:00:00.000Z`),
+              cedula: j.cedula || null,
+              fechaNacimiento: j.fechaNacimiento ? new Date(`${j.fechaNacimiento}T00:00:00.000Z`) : null,
               celular: j.celular,
               correo: j.correo,
               instagram: j.instagram || null,
@@ -344,7 +344,7 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
 
       if (jugadoresParsed.success) {
         for (const j of jugadoresParsed.data) {
-          const ced = j.cedula.trim();
+          const ced = j.cedula?.trim() ?? "";
           const nomNorm = normalizarNombre(j.nombre);
           const esAprobado = aprobadosSet.has(ced);
           const esRechazado = rechazadosPorCedula.has(ced) || rechazadosPorNombre.has(nomNorm);
@@ -361,8 +361,8 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
               equipoId: destino.id,
               nombre: j.nombre,
               apellido: j.apellido,
-              cedula: j.cedula,
-              fechaNacimiento: new Date(`${j.fechaNacimiento}T00:00:00.000Z`),
+              cedula: j.cedula || null,
+              fechaNacimiento: j.fechaNacimiento ? new Date(`${j.fechaNacimiento}T00:00:00.000Z`) : null,
               celular: j.celular,
               correo: j.correo,
               instagram: j.instagram || null,
