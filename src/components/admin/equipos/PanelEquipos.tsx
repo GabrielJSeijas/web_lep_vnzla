@@ -340,7 +340,7 @@ export function PanelEquipos({
               {!soloLectura && actual.situacion !== "RETIRADO" && (
                 <section className="rounded-xl border border-[var(--lep-danger-border)] bg-[var(--lep-danger-bg)] p-4">
                   <h3 className="text-[13px] font-extrabold tracking-wide text-[var(--lep-danger)] uppercase">Zona de riesgo</h3>
-                  <p className="mt-1 text-sm text-[var(--lep-text)]">Retirar al equipo anula sus partidos pendientes y queda registrado.</p>
+                  <p className="mt-1 text-sm text-[var(--lep-text)]">Retirar al equipo lo saca de la tabla, conserva sus resultados ya jugados y pasa sus próximos partidos fijos de grupo a W.O. a favor del rival.</p>
                   <button type="button" className={`${BOTON_PELIGRO} mt-3`} onClick={() => setConfirmar({ tipo: "retirar" })}>Retirar equipo…</button>
                 </section>
               )}
@@ -351,7 +351,7 @@ export function PanelEquipos({
 
       {actual && (
         <>
-          <ConfirmDialog abierto={confirmar?.tipo === "retirar"} variante="motivo" riesgo titulo={`Retirar a ${actual.nombre}`} descripcion="Se anulan los partidos pendientes del equipo y se emite un ticket. Los partidos ya jugados se conservan." textoConfirmar="Retirar equipo" cargando={pendiente}
+          <ConfirmDialog abierto={confirmar?.tipo === "retirar"} variante="motivo" riesgo titulo={`Retirar a ${actual.nombre}`} descripcion="El equipo desaparece de la tabla. Los resultados ya cargados se conservan para sus rivales y sus próximos partidos fijos de grupo (no reglas por posición ni eliminatorias) pasan a W.O. a favor del rival." textoConfirmar="Retirar equipo" cargando={pendiente}
             onCancelar={() => setConfirmar(null)} onConfirmar={(motivo) => correr(() => retirarConMotivo(actual.id, motivo))} />
           <ConfirmDialog abierto={confirmar?.tipo === "regenerar"} variante="simple" titulo="Regenerar clave" descripcion="Se crea una clave nueva y se cierran las sesiones actuales del equipo. La clave nueva se muestra una sola vez." textoConfirmar="Regenerar clave" cargando={pendiente}
             onCancelar={() => setConfirmar(null)} onConfirmar={() => correr(() => regenerarClave(actual.id))} />

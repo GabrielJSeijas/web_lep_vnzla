@@ -254,7 +254,11 @@ export function computeStandings(
   const difPartidos = (f: FilaTabla) => f.ganados - f.perdidos;
   const difSets = (f: FilaTabla) => f.setsFavor - f.setsContra;
   const difJuegos = (f: FilaTabla) => f.juegosFavor - f.juegosContra;
-  const base = [...filas.values()].sort(
+  // Los equipos retirados permanecen en `filas` mientras se acumulan resultados (para
+  // conservar puntos/sets/games de sus rivales), y se excluyen de la tabla resultante.
+  const base = [...filas.values()]
+    .filter((f) => !f.retirado)
+    .sort(
     (a, b) =>
       b.puntos - a.puntos ||
       b.seriesGanadas - a.seriesGanadas ||
