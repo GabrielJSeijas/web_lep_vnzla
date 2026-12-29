@@ -25,38 +25,6 @@ const LOGOS_EQUIPOS_EDICIONES: Record<string, string> = {
   "BAIC": "/logos/ediciones/baic.webp",
 };
 
-function LogoEquipo({
-  equipo,
-  grande = false,
-}: {
-  equipo: string;
-  grande?: boolean;
-}) {
-  const logo = LOGOS_EQUIPOS_EDICIONES[equipo];
-  if (!logo) {
-    return (
-      <span
-        className={`inline-flex items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-center font-bold text-[#0f2147] ${
-          grande ? "h-14 text-sm" : "h-10 text-xs"
-        }`}
-      >
-        {equipo}
-      </span>
-    );
-  }
-  return (
-    <img
-      src={logo}
-      alt={equipo}
-      title={equipo}
-      className={`w-auto object-contain ${
-        grande ? "h-14 max-w-[160px]" : "h-9 max-w-[110px]"
-      }`}
-      loading="lazy"
-    />
-  );
-}
-
 export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
   // Por defecto mostramos la edición más reciente (la última del arreglo).
   const [indice, setIndice] = useState(lista.length - 1);
@@ -93,9 +61,14 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
             <p className="font-display text-xl font-black tracking-tight text-white md:text-2xl">
               {actual.titulo}
             </p>
-            <p className="mt-0.5 text-xs font-medium text-white/70">
+            <p className="mt-0.5 text-xs font-medium text-white/75">
               {(actual.fechas ?? "Jugada").replace(/\s*\(solo sábados\)/i, "")}
             </p>
+            {actual.lugar && (
+              <p className="mt-1 text-xs font-bold text-[#c3e72e] sm:hidden">
+                Sede: {actual.lugar}
+              </p>
+            )}
           </div>
         </div>
 
@@ -134,7 +107,7 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
             return (
               <div
                 key={cat.categoria}
-                className="flex flex-col rounded-3xl bg-white p-5 shadow-[0_14px_34px_rgb(15_33_71/0.14)]"
+                className="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_10px_28px_rgb(15_33_71/0.07)]"
               >
                 <div className="border-b border-slate-100 pb-3 text-center">
                   <p className="font-display text-lg font-black tracking-tight text-[#0f2147] uppercase">
@@ -161,7 +134,7 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
                           </span>
                         ))}
                     </div>
-                    <div className="flex h-12 w-full items-center justify-center rounded-t-xl bg-[#0f2147] font-display text-base font-black text-[#c3e72e]">
+                    <div className="flex h-12 w-full items-center justify-center rounded-t-xl bg-[#1e45ae] font-display text-base font-black text-white">
                       2.º
                     </div>
                   </div>
@@ -192,8 +165,8 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
                   {/* 3.º */}
                   <div className="flex flex-col items-center">
                     <div className="mb-2.5 flex h-12 w-full items-center justify-center px-1.5">
-                      {tercero &&
-                        (LOGOS_EQUIPOS_EDICIONES[tercero.equipo] ? (
+                      {tercero ? (
+                        LOGOS_EQUIPOS_EDICIONES[tercero.equipo] ? (
                           <img
                             src={LOGOS_EQUIPOS_EDICIONES[tercero.equipo]}
                             alt={tercero.equipo}
@@ -205,9 +178,14 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
                           <span className="text-center text-[11px] leading-tight font-bold text-[#0f2147]">
                             {tercero.equipo}
                           </span>
-                        ))}
+                        )
+                      ) : (
+                        <span className="text-center text-[10px] font-semibold text-slate-400">
+                          Por confirmar
+                        </span>
+                      )}
                     </div>
-                    <div className="flex h-9 w-full items-center justify-center rounded-t-xl bg-[#0f2147] font-display text-sm font-black text-[#c3e72e]">
+                    <div className="flex h-9 w-full items-center justify-center rounded-t-xl bg-[#0f2147]/80 font-display text-sm font-black text-[#c3e72e]">
                       3.º
                     </div>
                   </div>
