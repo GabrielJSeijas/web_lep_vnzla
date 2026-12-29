@@ -76,9 +76,9 @@ export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
   {
     estadoSlug: "caracas",
     ciudad: "Caracas",
-    titulo: "1.ª edición · 2025",
+    titulo: "1.ª edición · Caracas · 2025",
     fechas: "27 de septiembre al 15 de noviembre de 2025 (solo sábados)",
-    lugar: "Las Mercedes Padel Club",
+    lugar: "Las Mercedes Pádel Club",
     podio: [
       {
         categoria: "6.ª Masculino",
@@ -108,9 +108,9 @@ export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
   {
     estadoSlug: "caracas",
     ciudad: "Caracas",
-    titulo: "2.ª edición · 2026",
+    titulo: "2.ª edición · Caracas · 2026",
     fechas: "7 de marzo al 25 de abril de 2026 (solo sábados)",
-    lugar: "Punto Padel",
+    lugar: "Punto Pádel",
     podio: [
       {
         categoria: "6.ª Masculino",
@@ -141,9 +141,9 @@ export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
   {
     estadoSlug: "caracas",
     ciudad: "Caracas",
-    titulo: "3.ª edición · 2026",
+    titulo: "3.ª edición · Caracas · 2026",
     fechas: "26 de septiembre al 14 de noviembre de 2026 (solo sábados)",
-    lugar: "Punto Padel",
+    lugar: "Punto Pádel",
     podio: [
       {
         categoria: "6.ª Masculino",
