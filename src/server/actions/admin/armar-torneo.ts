@@ -2,12 +2,14 @@
 
 import type { GuardarArmadoInput } from "@/lib/jornadas/armar-torneo-tipos";
 import { asignarCanchasAutomatico, validarCambioCancha } from "@/lib/jornadas/auto-canchas";
+import { esquemaEditarSeriePublicada, type EntradaEditarSeriePublicada } from "@/lib/jornadas/editar-publicada";
 import { opcionesHorarioDeEdicion, validarHorasBloques } from "@/lib/jornadas/formato-torneo";
 import type { Resultado } from "@/lib/resultado";
 import { TAGS } from "@/lib/tags";
 import { publicarArmadoTorneo } from "../../adapters/armar-torneo";
 import { db } from "../../db";
 import { registrar } from "../../services/auditoria";
+import { puedeEditarEdicion } from "../../services/ediciones-fase";
 import { accion, invalidar } from "./base";
 
 const SOLO_ADMIN = ["ADMIN"] as const;
@@ -318,5 +320,173 @@ export async function asignarCanchasAutomaticoAction(params: {
           ? `${cambios.length} partido(s) ubicados en cancha. ${sinCancha} quedaron sin cancha por límite de ${totalCanchas} canchas.`
           : `${cambios.length} partido(s) ubicados en cancha automáticamente.`,
     };
+  });
+}
+
+/**
+ * Permite a ADMIN y MESA_TECNICA editar jornada, hora, cancha y/o rivales de una serie
+ * ya publicada SIN borrar sets ni alineaciones. Exige motivo y deja historial inmutable.
+ */
+export async function editarSeriePublicadaAction(
+  entrada: EntradaEditarSeriePublicada,
+): Promise<Resultado> {
+  return accion(PANEL, async (sesion) => {
+    const val = esquemaEditarSeriePublicada.safeParse(entrada);
+    if (!val.success) {
+      const errores: Record<string, string> = {};
+      for (const i of val.error.issues) errores[i.path.join(".")] ??= i.message;
+      return {
+        ok: false,
+        errores,
+        mensaje: val.error.issues[0]?.message ?? "Revisa los datos del cambio.",
+      };
+    }
+    const d = val.data;
+
+    const p = await db.partido.findUnique({
+      where: { id: d.partidoBaseId },
+      select: {
+        id: true,
+        edicionId: true,
+        categoriaId: true,
+        serieId: true,
+        jornada: true,
+        hora: true,
+        cancha: true,
+        localId: true,
+        visitanteId: true,
+        versionLlave: true,
+        estadoLlave: true,
+        edicion: { select: { situacion: true } },
+      },
+    });
+    if (!p) return { ok: false, mensaje: "La serie no existe." };
+    if (!puedeEditarEdicion(sesion.rol, p.edicion.situacion)) {
+      return { ok: false, mensaje: "La parada está finalizada: es solo lectura para Mesa técnica." };
+    }
+    if (p.estadoLlave !== "OFICIAL") {
+      return { ok: false, mensaje: "Solo puedes editar con esta acción partidos ya publicados." };
+    }
+
+    const nuevoLocalId = d.localId !== null ? d.localId : p.localId;
+    const nuevoVisitanteId = d.visitanteId !== null ? d.visitanteId : p.visitanteId;
+    if (nuevoLocalId !== null && nuevoVisitanteId !== null && nuevoLocalId === nuevoVisitanteId) {
+      return { ok: false, mensaje: "El equipo local y visitante no pueden ser el mismo." };
+    }
+
+    // Validar que los equipos nuevos pertenezcan a la misma edición y categoría.
+    const idsValidar = [nuevoLocalId, nuevoVisitanteId].filter(
+      (x): x is number => x !== null && (x !== p.localId && x !== p.visitanteId),
+    );
+    if (idsValidar.length > 0) {
+      const validos = await db.equipo.findMany({
+        where: { id: { in: idsValidar }, edicionId: p.edicionId, categoriaId: p.categoriaId },
+        select: { id: true },
+      });
+      if (validos.length !== new Set(idsValidar).size) {
+        return { ok: false, mensaje: "Los equipos deben pertenecer a la misma parada y categoría." };
+      }
+    }
+
+    // Validar choque de cancha en el mismo bloque horario (jornada, hora).
+    if (d.cancha && d.hora) {
+      const choque = await db.partido.findFirst({
+        where: {
+          edicionId: p.edicionId,
+          esVigente: true,
+          estadoLlave: "OFICIAL",
+          ordenEnSerie: 1,
+          jornada: d.jornada,
+          hora: d.hora,
+          cancha: d.cancha,
+          ...(p.serieId ? { NOT: { serieId: p.serieId } } : { NOT: { id: p.id } }),
+        },
+        select: { id: true },
+      });
+      if (choque) {
+        return {
+          ok: false,
+          mensaje: `La Cancha ${d.cancha} ya está ocupada en la Jornada ${d.jornada} a las ${d.hora}.`,
+        };
+      }
+    }
+
+    const whereSerie = p.serieId
+      ? { edicionId: p.edicionId, esVigente: true, serieId: p.serieId }
+      : { id: p.id };
+
+    const dataUpdate: Record<string, unknown> = {
+      jornada: d.jornada,
+      hora: d.hora,
+      cancha: d.cancha,
+    };
+    if (d.localId !== null && d.localId !== p.localId) {
+      dataUpdate.localId = d.localId;
+      dataUpdate.reglaLocal = null;
+    }
+    if (d.visitanteId !== null && d.visitanteId !== p.visitanteId) {
+      dataUpdate.visitanteId = d.visitanteId;
+      dataUpdate.reglaVisitante = null;
+    }
+
+    const tipoEvento =
+      d.jornada !== p.jornada || d.hora !== p.hora
+        ? "ASIGNACION_HORARIO"
+        : d.cancha !== p.cancha
+          ? "MOVIMIENTO_CANCHA"
+          : "CREACION_CRUCE";
+
+    await db.$transaction(async (tx) => {
+      // Actualiza únicamente metadatos de la serie: conserva todos los PartidoSet, PartidoJugador y resultados.
+      await tx.partido.updateMany({
+        where: whereSerie,
+        data: dataUpdate,
+      });
+
+      await tx.eventoPartido.create({
+        data: {
+          edicionId: p.edicionId,
+          categoriaId: p.categoriaId,
+          partidoId: p.id,
+          tipo: tipoEvento,
+          version: p.versionLlave,
+          usuarioId: sesion.id,
+          usuario: sesion.usuario,
+          motivo: d.motivo,
+          valorAnterior: {
+            jornada: p.jornada,
+            hora: p.hora,
+            cancha: p.cancha,
+            localId: p.localId,
+            visitanteId: p.visitanteId,
+          },
+          valorNuevo: {
+            jornada: d.jornada,
+            hora: d.hora,
+            cancha: d.cancha,
+            localId: nuevoLocalId,
+            visitanteId: nuevoVisitanteId,
+          },
+        },
+      });
+
+      await registrar(
+        sesion,
+        "serie.editarPublicada",
+        "Partido",
+        p.id,
+        {
+          serieId: p.serieId,
+          motivo: d.motivo,
+          cambioHorario: d.jornada !== p.jornada || d.hora !== p.hora,
+          cambioCancha: d.cancha !== p.cancha,
+          cambioRival: nuevoLocalId !== p.localId || nuevoVisitanteId !== p.visitanteId,
+        },
+        tx,
+      );
+    });
+
+    invalidar(TAGS.partidos, TAGS.edicion(p.edicionId), TAGS.tabla(p.edicionId));
+    return { ok: true, mensaje: "Serie actualizada sin perder resultados ni alineaciones." };
   });
 }
