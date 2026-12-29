@@ -50,10 +50,46 @@ describe("computeStandings", () => {
     expect(despues[0].equipoId).toBe(2);
   });
 
-  it("equipo retirado: sus partidos anulados no suman y aparece marcado", () => {
-    const anulado: PartidoTabla = { ...jugado(1, 2, [[6, 0], [6, 0]]), situacion: "ANULADO" };
-    const t = computeStandings([eq(1), eq(2, "Retirado", true)], [anulado]);
-    expect(t.find((f) => f.equipoId === 2)).toMatchObject({ retirado: true, jugados: 0 });
+  it("equipo retirado (caso Valen): desaparece de la tabla, conserva resultados previos y W.O. de rivales", () => {
+    const valen = eq(1, "Valen", true);
+    const rivalPrevio = eq(2, "Alfa");
+    const rivalFuturo = eq(3, "Beta");
+
+    // Previo al retiro: Alfa le ganó un duelo a Valen (6-4, 6-2).
+    const previoJugado = jugado(2, 1, [[6, 4], [6, 2]]);
+    // Posterior al retiro: Beta gana por W.O. contra Valen.
+    const futuroWO: PartidoTabla = {
+      localId: 3,
+      visitanteId: 1,
+      situacion: "WO",
+      ganadorId: 3,
+      sets: [],
+    };
+    const t = computeStandings([valen, rivalPrevio, rivalFuturo], [previoJugado, futuroWO]);
+
+    // 1. Valen desaparece por completo de la tabla.
+    expect(t.find((f) => f.equipoId === 1)).toBeUndefined();
+    expect(t).toHaveLength(2);
+
+    // 2. Alfa conserva exactamente sus puntos, sets y juegos del partido ya jugado.
+    expect(t.find((f) => f.equipoId === 2)).toMatchObject({
+      jugados: 1,
+      ganados: 1,
+      setsFavor: 2,
+      setsContra: 0,
+      juegosFavor: 12,
+      juegosContra: 6,
+    });
+
+    // 3. Beta suma la victoria por W.O. (2-0 sets, 0 juegos al diferencial).
+    expect(t.find((f) => f.equipoId === 3)).toMatchObject({
+      jugados: 1,
+      ganados: 1,
+      setsFavor: 2,
+      setsContra: 0,
+      juegosFavor: 0,
+      juegosContra: 0,
+    });
   });
 
   describe("desempates", () => {
