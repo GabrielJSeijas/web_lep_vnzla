@@ -3,9 +3,9 @@ import { FOTOS } from "@/data/fotos";
 
 export function Lepworking() {
   const momentos = [
-    { paso: "01", titulo: "Antes", texto: "Sabes qué marcas y empresas participan." },
-    { paso: "02", titulo: "Durante", texto: "Compites en cancha en un ambiente real." },
-    { paso: "03", titulo: "Después", texto: "Te quedan las relaciones de negocio." },
+    { paso: "01", titulo: "Antes", texto: "Sabes qué marcas y empresas participan" },
+    { paso: "02", titulo: "Durante", texto: "Compites en la cancha y compartes con otras empresas" },
+    { paso: "03", titulo: "Después", texto: "Te quedas con las relaciones" },
   ];
 
   return (
@@ -57,8 +57,8 @@ export function Lepworking() {
             Lepworking
           </h2>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[#2c3a57]">
-            La liga es el pretexto perfecto para conectar empresas reales dentro y fuera de la cancha.
-            No hace falta saber jugar para entrar.
+            Más que pádel, la liga es el pretexto perfecto para conectar empresas dentro y fuera de la cancha
+            {/* TODO(asset: H27): fotos de networking aprobadas por Tony, con el nombre de la empresa debajo (no el de la persona). */}
           </p>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-3">

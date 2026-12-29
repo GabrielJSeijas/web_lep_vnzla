@@ -38,11 +38,12 @@ export function QuienesSomos() {
           <h2 className="mt-3 text-3xl leading-[1.08] font-black tracking-tight text-[#16296e] uppercase sm:text-4xl lg:text-[42px]">
             La única liga empresarial de pádel de Venezuela
           </h2>
+          {/* TODO(copy: H14): aquí va la definición de qué es la LEP, tal cual está en la lámina del PowerPoint de Tony. */}
           <p className="mt-5 max-w-[54ch] text-base leading-relaxed font-medium text-[#3d4c75]">
-            Tu empresa inscribe un equipo, juega con su camisa y conoce a las empresas con las que quiere hacer negocios.
+            Tu empresa inscribe un equipo, representa tu marca y conoce a las empresas con las que quiere hacer negocios
           </p>
           <blockquote className="mt-6 border-l-[3px] border-l-[#c3e72e] pl-4 text-lg font-black leading-snug text-[#16296e] sm:text-xl">
-            El pádel es la excusa; el networking es el objetivo.
+            El pádel nos reúne, el networking nos conecta
           </blockquote>
           <a
             href="#como-funciona"

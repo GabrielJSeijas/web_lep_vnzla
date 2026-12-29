@@ -3,7 +3,7 @@ import { join } from "node:path";
 import Image from "next/image";
 
 const FILA_SUPERIOR = ["Sede", "Canchas", "Programación", "Pelotas"] as const;
-const FILA_INFERIOR = ["Mesa técnica", "Árbitro", "Resultados", "Medallas y premios"] as const;
+const FILA_INFERIOR = ["Mesa técnica", "Árbitros", "Resultados", "Medallas y premios"] as const;
 
 const LOGO_AGUAFIEL = "/logos/aguafiel.png";
 const hayLogoAguafiel = () => existsSync(join(process.cwd(), "public", LOGO_AGUAFIEL));
@@ -11,7 +11,7 @@ const hayLogoAguafiel = () => existsSync(join(process.cwd(), "public", LOGO_AGUA
 export function QueIncluye() {
   const logo = hayLogoAguafiel();
   return (
-    <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#95b50d] via-[#a8cc12] to-[#c3e72e] py-16 text-[#0f2147] md:py-[84px]">
+    <section id="que-incluye" className="relative isolate overflow-hidden bg-gradient-to-br from-[#95b50d] via-[#a8cc12] to-[#c3e72e] py-16 text-[#0f2147] md:py-[84px]">
       <svg aria-hidden viewBox="0 0 1440 580" className="pointer-events-none absolute inset-0 -z-10 h-full w-full" preserveAspectRatio="xMidYMid slice" fill="none">
         <polygon points="880,0 1440,0 1440,580 700,580" fill="#0f2147" fillOpacity="0.08" />
         <line x1="880" y1="0" x2="700" y2="580" stroke="#0f2147" strokeOpacity="0.14" strokeWidth="1.2" />
@@ -46,21 +46,21 @@ export function QueIncluye() {
         </ul>
 
         {/* Hidratación / Aguafiel en el medio */}
-        <div className="mx-auto my-5 flex max-w-xl flex-wrap items-center justify-center gap-x-6 gap-y-3 rounded-2xl bg-white px-7 py-4 shadow-[0_12px_30px_-16px_rgba(15,33,71,0.3)]">
-          <div className="text-center sm:text-left">
+        <div className="mx-auto my-5 flex w-full max-w-[260px] flex-col items-center justify-center gap-y-4 rounded-2xl bg-white px-6 py-7 shadow-[0_12px_30px_-16px_rgba(15,33,71,0.3)]">
+          <div className="text-center">
             <p className="text-sm font-black text-[#0f2147]">Hidratación</p>
             <p className="text-[10.5px] font-bold tracking-[0.16em] text-[#5b677c] uppercase">
               Patrocinante oficial
             </p>
           </div>
-          <span aria-hidden className="hidden h-9 w-[1.5px] bg-[#0f2147]/15 sm:block" />
+          <span aria-hidden className="h-[1.5px] w-16 bg-[#0f2147]/15" />
           {logo ? (
             <Image
               src={LOGO_AGUAFIEL}
               alt="Agua Fiel"
               width={154}
               height={80}
-              className="h-11 w-auto object-contain"
+              className="h-20 w-auto object-contain"
             />
           ) : (
             <span className="text-sm font-black text-[#16296e]">Agua Fiel</span>

@@ -1,13 +1,33 @@
-import { FOTOS } from "@/data/fotos";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { Boton } from "../Boton";
-import { FotoFondo } from "../FotoFondo";
 
-const PREGUNTAS = [
-  ["¿Hay que saber jugar?", "No. La séptima categoría es de iniciación y el Lepworking no se juega en la cancha."],
-  ["¿Los jugadores tienen que ser empleados?", "No. Tienen que representar a la empresa y usar su camisa."],
-  ["¿Y si no tengo el equipo completo?", "Te inscribes igual y te ayudamos a completarlo."],
-  ["¿Cuánto cuesta?", "Depende del formato. En Regiones, 60 $ por jugador, todo incluido, y mínimo 240 $ por equipo de cuatro. En Caracas, 85 $ + IVA por jugador y mínimo 850 $ por equipo de diez. Se factura a la empresa en bolívares a la tasa del BCV."],
-  ["¿Puedo jugar en varias ciudades?", "Sí. Puedes inscribir equipos en las paradas que quieras."],
+const enlace = "font-bold text-[#1e45ae] underline underline-offset-2 hover:text-[#16296e]";
+
+const PREGUNTAS: [string, ReactNode][] = [
+  ["¿Hay que saber jugar?", "La séptima categoría es de iniciación. En la LEP cabemos todos"],
+  ["¿Los jugadores tienen que ser empleados?", "Tienen que representar a la empresa, usar su franela y compartir sus valores"],
+  [
+    "¿Y si no tengo el equipo completo?",
+    <>
+      <Link href="/bolsa" className={enlace}>Haz clic aquí</Link> y encuentra refuerzos
+    </>,
+  ],
+  [
+    "¿Cuánto cuesta participar?",
+    <>
+      En regiones, <strong>60 $</strong> por jugador,{" "}
+      <Link href="/#que-incluye" className={enlace}>todo incluido</Link>, mínimo <strong>240 $</strong> por equipo de{" "}
+      <strong>4</strong>. En Caracas, <strong>85 $</strong> por jugador, mínimo <strong>850 $</strong> por equipo de{" "}
+      <strong>10</strong>. Se factura a la empresa en bolívares a la tasa del BCV, más IVA
+    </>,
+  ],
+  [
+    "¿Puedo jugar en varias ciudades?",
+    <>
+      Sí, puedes inscribir equipos en las <Link href="/#temporada" className={enlace}>paradas</Link> que quieras
+    </>,
+  ],
 ];
 
 export function Preguntas() {
@@ -28,12 +48,6 @@ export function Preguntas() {
             backgroundSize: "24px 24px",
           }}
         />
-        <span
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[280px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[460px] lg:text-[560px]"
-          style={{ WebkitTextStroke: "2px rgba(15, 33, 71, 0.055)" }}
-        >
-          LEP
-        </span>
       </div>
 
       <div className="mx-auto max-w-4xl px-6">
@@ -87,20 +101,11 @@ export function Cierre() {
           className="absolute inset-y-0 -right-24 w-[45%] bg-white/[0.03]"
           style={{ transform: "skewX(-18deg)" }}
         />
-        <span
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[220px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[320px]"
-          style={{ WebkitTextStroke: "2px rgba(195, 231, 46, 0.08)" }}
-        >
-          2027
-        </span>
       </div>
 
       <div className="contenedor py-16 text-center">
-        <p className="text-[11px] font-black tracking-[0.28em] text-[#c3e72e] uppercase">
-          La temporada arranca en febrero
-        </p>
-        <h2 className="mt-3 font-display text-4xl font-black tracking-tight text-white uppercase md:text-5xl">
-          ¿Tu empresa va a estar?
+        <h2 className="font-display text-4xl font-black tracking-tight text-white uppercase md:text-5xl">
+          Participa con tu empresa en la LEP
         </h2>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Boton href="/inscripcion">Inscribe a tu equipo</Boton>
