@@ -35,7 +35,7 @@ function Tarjeta({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
   const esCaracas = p.estado.slug === "caracas";
   const enJuego = p.situacion === "EN_JUEGO";
   const titulo = esCaracas ? etiquetaParada(p) : `LEP ${p.estado.nombre}`;
-  const etiqueta = enJuego ? "En juego" : "Recibiendo inscripciones";
+  const etiqueta = enJuego ? "En juego" : "Inscripciones abiertas";
 
   return (
     <div
