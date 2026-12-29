@@ -53,9 +53,6 @@ function QuickRegisterPlayerModalInner({
 }: QuickRegisterPlayerModalProps) {
   const [nombre, setNombre] = useState("");
   const [cedula, setCedula] = useState("");
-  const [categoriaDeclaradaId, setCategoriaDeclaradaId] = useState<string>(
-    String(categoriaSerieId),
-  );
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,24 +85,8 @@ function QuickRegisterPlayerModalInner({
       }
     }
 
-    const catSelId = Number(categoriaDeclaradaId) || null;
-    if (catSelId !== null && catSelId !== categoriaSerieId) {
-      const catSel = categorias.find((c) => c.id === catSelId)?.nombre ?? "otra";
-      alertas.push(
-        `Categoría declarada (${catSel}) distinta a la categoría de la serie (${categoriaSerieNombre}).`,
-      );
-    }
-
     return alertas.length > 0 ? alertas.join(" ") : null;
-  }, [
-    categoriaDeclaradaId,
-    categoriaSerieId,
-    categoriaSerieNombre,
-    categorias,
-    cedula,
-    equipoId,
-    nominaExistente,
-  ]);
+  }, [cedula, equipoId, nominaExistente]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -121,7 +102,7 @@ function QuickRegisterPlayerModalInner({
     }
     setError(null);
 
-    const catId = Number(categoriaDeclaradaId) || null;
+    const catId = categoriaSerieId;
     const catNombre =
       categorias.find((c) => c.id === catId)?.nombre ?? categoriaSerieNombre;
 
@@ -249,34 +230,6 @@ function QuickRegisterPlayerModalInner({
                 color: "var(--lep-text, #0f172a)",
               }}
             />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="qr-categoria"
-                className="text-[11px] font-extrabold uppercase tracking-[0.04em]"
-                style={{ color: "var(--lep-navy, #0f2147)" }}
-              >
-                Categoría declarada
-              </label>
-              <select
-                id="qr-categoria"
-                value={categoriaDeclaradaId}
-                onChange={(e) => setCategoriaDeclaradaId(e.target.value)}
-                className="h-10 rounded-[8px] border bg-white px-2.5 text-[13px] outline-none"
-                style={{
-                  borderColor: "var(--lep-border-strong, #cbd5e1)",
-                  color: "var(--lep-navy, #0f2147)",
-                }}
-              >
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
           {alertaChoque && (
