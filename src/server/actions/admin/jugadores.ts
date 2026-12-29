@@ -30,6 +30,19 @@ export async function actualizarCategoriaLepAction(entrada: {
       return { ok: false, mensaje: "Categoría LEP inválida." };
     }
 
+    if (sesion.rol === "MESA_TECNICA") {
+      const bloqueado = await db.jugador.findFirst({
+        where: {
+          id: { in: val.data.jugadorIds },
+          equipo: { edicion: { situacion: "FINALIZADA" } },
+        },
+        select: { id: true },
+      });
+      if (bloqueado) {
+        return { ok: false, mensaje: "La parada está finalizada: es solo lectura para Mesa técnica." };
+      }
+    }
+
     const r = await db.jugador.updateMany({
       where: { id: { in: val.data.jugadorIds } },
       data: { categoriaLep: val.data.categoriaLep },

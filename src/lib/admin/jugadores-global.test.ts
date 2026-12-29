@@ -2,63 +2,129 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  agruparJugadoresGlobal,
-  filtrarJugadoresGlobal,
-  normalizarCedulaClave,
-  type RegistroJugadorGlobal,
+  aplanarJugadoresDeEquipos,
+  filtrarEquiposPorCategoria,
+  filtrarJugadoresParada,
+  ordenarEquiposPorNombre,
+  type EquipoConJugadoresParaVista,
 } from "./jugadores-global";
 
-const base = (over: Partial<RegistroJugadorGlobal>): RegistroJugadorGlobal => ({
+const equipoBase = (
+  over: Partial<EquipoConJugadoresParaVista>,
+): EquipoConJugadoresParaVista => ({
   id: 1,
-  nombre: "Juan",
-  apellido: "Pérez",
-  cedula: "V-12.345.678",
-  categoriaFederacion: "QUINTA",
-  categoriaLep: null,
-  equipoId: 10,
-  equipoNombre: "Alfa",
-  categoriaCodigo: "6A",
-  edicionId: 1,
-  edicionLabel: "Caracas · Ed. 3 · 2026",
+  nombre: "Alpha",
+  logoUrl: null,
+  categoriaId: 10,
+  codigoCategoria: "6A",
+  categoria: "Sexta",
+  situacion: "APROBADO",
+  jugadores: [],
   ...over,
 });
 
-describe("jugadores-global (S2)", () => {
-  it("normaliza cédulas para agrupar entre ediciones", () => {
-    expect(normalizarCedulaClave("v-12.345.678")).toBe("V12345678");
-    expect(normalizarCedulaClave("  ")).toBeNull();
-    expect(normalizarCedulaClave(null)).toBeNull();
+const jugadorBase = (id: number, nombre: string, apellido: string | null, cedula: string | null, over: Record<string, unknown> = {}) => ({
+  id,
+  nombre,
+  apellido,
+  cedula,
+  fechaNacimiento: null,
+  celular: null,
+  correo: null,
+  instagram: null,
+  categoriaDeclaradaId: null,
+  categoria: null,
+  categoriaFederacion: "QUINTA" as const,
+  categoriaLep: null,
+  estado: "APROBADO" as const,
+  notaRechazo: null,
+  alertas: [],
+  ...over,
+});
+
+describe("jugadores-parada (S2)", () => {
+  it("ordena equipos alfabéticamente y los filtra por categoría", () => {
+    const equipos = [
+      equipoBase({ id: 3, nombre: "Zulia Pádel", categoriaId: 10 }),
+      equipoBase({ id: 1, nombre: "Ávila Club", categoriaId: 20, categoria: "Suma 11", codigoCategoria: "S11" }),
+      equipoBase({ id: 2, nombre: "Bancaribe", categoriaId: 10 }),
+    ];
+
+    expect(ordenarEquiposPorNombre(equipos).map((e) => e.nombre)).toEqual([
+      "Ávila Club",
+      "Bancaribe",
+      "Zulia Pádel",
+    ]);
+    expect(filtrarEquiposPorCategoria(equipos, 10).map((e) => e.nombre)).toEqual([
+      "Bancaribe",
+      "Zulia Pádel",
+    ]);
+    expect(filtrarEquiposPorCategoria(equipos, null)).toHaveLength(3);
   });
 
-  it("agrupa registros con la misma cédula y NO fusiona homónimos sin cédula", () => {
-    const grupos = agruparJugadoresGlobal([
-      base({ id: 1, cedula: "V-12.345.678", equipoNombre: "Alfa", edicionId: 1 }),
-      base({ id: 2, cedula: "v12345678", equipoNombre: "Beta", edicionId: 2, categoriaLep: "CUARTA" }),
-      base({ id: 3, nombre: "Luis Gómez", apellido: null, cedula: null, equipoNombre: "Gamma" }),
-      base({ id: 4, nombre: "Luis Gómez", apellido: null, cedula: null, equipoNombre: "Delta" }),
+  it("NO fusiona registros con la misma cédula si el jugador participa en 2 categorías/equipos", () => {
+    const equipos = [
+      equipoBase({
+        id: 1,
+        nombre: "Polar",
+        categoriaId: 10,
+        categoria: "Sexta",
+        codigoCategoria: "6A",
+        jugadores: [jugadorBase(101, "Juan", "Pérez", "V-12.345.678", { categoriaLep: "QUINTA" })],
+      }),
+      equipoBase({
+        id: 2,
+        nombre: "Bancaribe",
+        categoriaId: 20,
+        categoria: "Suma 11",
+        codigoCategoria: "S11",
+        jugadores: [jugadorBase(202, "Juan", "Pérez", "V12345678", { categoriaLep: "CUARTA" })],
+      }),
+    ];
+
+    const filas = aplanarJugadoresDeEquipos(equipos);
+    expect(filas).toHaveLength(2);
+    expect(filas.map((f) => ({ id: f.id, equipoId: f.equipoId, categoriaLep: f.categoriaLep }))).toEqual([
+      { id: 101, equipoId: 1, categoriaLep: "QUINTA" },
+      { id: 202, equipoId: 2, categoriaLep: "CUARTA" },
     ]);
-
-    expect(grupos).toHaveLength(3);
-    const juan = grupos.find((g) => g.nombreCompleto === "Juan Pérez")!;
-    expect(juan.jugadorIds).toEqual([1, 2]);
-    expect(juan.participaciones).toHaveLength(2);
-    expect(juan.categoriaLep).toBe("CUARTA");
-
-    const luises = grupos.filter((g) => g.nombreCompleto === "Luis Gómez");
-    expect(luises).toHaveLength(2);
   });
 
-  it("ordena alfabéticamente y filtra por categoriaLep, SIN_ASIGNAR, edición y texto", () => {
-    const grupos = agruparJugadoresGlobal([
-      base({ id: 1, nombre: "Zoe", apellido: "Mora", cedula: "V11111111", categoriaLep: "SEXTA", edicionId: 1 }),
-      base({ id: 2, nombre: "Ana", apellido: "Díaz", cedula: "V22222222", categoriaLep: null, edicionId: 2, equipoNombre: "Polar" }),
-    ]);
+  it("ordena alfabéticamente y filtra por categoría, equipo único y texto", () => {
+    const equipos = [
+      equipoBase({
+        id: 1,
+        nombre: "Polar",
+        categoriaId: 10,
+        jugadores: [
+          jugadorBase(1, "Zoe", "Mora", "V11111111", { categoriaLep: "SEXTA" }),
+          jugadorBase(2, "Carlos", "Rivas", "V33333333", { categoriaLep: null }),
+        ],
+      }),
+      equipoBase({
+        id: 2,
+        nombre: "Alfa",
+        categoriaId: 20,
+        categoria: "Suma 11",
+        codigoCategoria: "S11",
+        jugadores: [jugadorBase(3, "Ana", "Díaz", "V22222222", { categoriaLep: null })],
+      }),
+    ];
 
-    expect(grupos.map((g) => g.nombreCompleto)).toEqual(["Ana Díaz", "Zoe Mora"]);
-    expect(filtrarJugadoresGlobal(grupos, { categoriaLep: "SIN_ASIGNAR" })).toHaveLength(1);
-    expect(filtrarJugadoresGlobal(grupos, { categoriaLep: "SEXTA" })).toHaveLength(1);
-    expect(filtrarJugadoresGlobal(grupos, { edicionId: 2 })[0]?.nombreCompleto).toBe("Ana Díaz");
-    expect(filtrarJugadoresGlobal(grupos, { texto: "polar" })[0]?.nombreCompleto).toBe("Ana Díaz");
+    const filas = aplanarJugadoresDeEquipos(equipos);
+    expect(filas.map((f) => f.nombreCompleto)).toEqual(["Ana Díaz", "Carlos Rivas", "Zoe Mora"]);
+
+    expect(filtrarJugadoresParada(filas, { categoriaId: 10 }).map((f) => f.nombreCompleto)).toEqual([
+      "Carlos Rivas",
+      "Zoe Mora",
+    ]);
+    expect(filtrarJugadoresParada(filas, { equipoId: 2 }).map((f) => f.nombreCompleto)).toEqual([
+      "Ana Díaz",
+    ]);
+    expect(filtrarJugadoresParada(filas, { texto: "polar" })).toHaveLength(2);
+    expect(filtrarJugadoresParada(filas, { texto: "v2222" }).map((f) => f.nombreCompleto)).toEqual([
+      "Ana Díaz",
+    ]);
   });
 
   it("no guarda valor de categoriaLep ni cedula en Auditoria al actualizar", () => {
