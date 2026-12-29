@@ -28,7 +28,7 @@ export type EquipoVista = {
 /** Equipos de UNA parada con su nómina completa. Solo para el panel: incluye cédulas. */
 export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]> {
   const filas = await db.equipo.findMany({
-    where: { edicionId },
+    where: { edicionId, situacion: { in: ["APROBADO", "RETIRADO"] } },
     orderBy: [{ empresa: { nombre: "asc" } }, { sufijo: "asc" }],
     include: {
       empresa: { select: { nombre: true, marca: true, whatsapp: true, logoUrl: true } },
