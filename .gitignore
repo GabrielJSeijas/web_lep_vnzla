@@ -59,3 +59,6 @@ next-env.d.ts
 
 # documentación interna (no desplegar en Vercel)
 /docs/
+
+# archivos subidos en desarrollo local (fallback sin BLOB_READ_WRITE_TOKEN)
+/public/uploads/
