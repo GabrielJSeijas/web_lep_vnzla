@@ -2,6 +2,7 @@
 
 import type { GuardarArmadoInput } from "@/lib/jornadas/armar-torneo-tipos";
 import { asignarCanchasAutomatico, validarCambioCancha } from "@/lib/jornadas/auto-canchas";
+import { opcionesHorarioDeEdicion, validarHorasBloques } from "@/lib/jornadas/formato-torneo";
 import type { Resultado } from "@/lib/resultado";
 import { TAGS } from "@/lib/tags";
 import { publicarArmadoTorneo } from "../../adapters/armar-torneo";
@@ -47,6 +48,66 @@ export async function reiniciarArmadoAction(edicionId: number): Promise<Resultad
       mensaje: "Armado reiniciado. Tus equipos aprobados siguen intactos.",
     };
   });
+}
+
+/**
+ * Actualiza las horas de bloques de una edición (solo ADMIN) y propaga el cambio
+ * por índice a todos los partidos BORRADOR de todas las jornadas.
+ */
+export async function actualizarHorasBloquesAction(
+  edicionId: number,
+  horas: string[],
+): Promise<Resultado & { horas?: string[] }> {
+  const res = await accion(SOLO_ADMIN, async (sesion) => {
+    const val = validarHorasBloques(horas);
+    if (!val.ok) return { ok: false, mensaje: val.error };
+
+    const ed = await db.edicion.findUnique({
+      where: { id: edicionId },
+      select: { id: true, formato: true, situacion: true, estadoJornadas: true, horasBloques: true },
+    });
+    if (!ed) return { ok: false, mensaje: "La parada no existe." };
+    if (ed.situacion === "FINALIZADA") {
+      return { ok: false, mensaje: "La parada está finalizada." };
+    }
+    if (ed.estadoJornadas === "PUBLICADAS") {
+      return { ok: false, mensaje: "El torneo ya está publicado. Edita los horarios partido por partido en Horarios y Resultados." };
+    }
+
+    const horasPrevias = opcionesHorarioDeEdicion(ed.formato, ed.horasBloques).map((h) => h.value);
+    const nuevas = val.horas;
+
+    await db.$transaction(async (tx) => {
+      await tx.edicion.update({
+        where: { id: ed.id },
+        data: { horasBloques: nuevas },
+      });
+      // Re-mapear por índice (bloque 1 → bloque 1, etc.) en todas las jornadas borrador.
+      for (let i = 0; i < Math.min(horasPrevias.length, nuevas.length); i++) {
+        const oldH = horasPrevias[i]!;
+        const newH = nuevas[i]!;
+        if (oldH !== newH) {
+          await tx.partido.updateMany({
+            where: { edicionId: ed.id, estadoLlave: "BORRADOR", hora: oldH },
+            data: { hora: newH },
+          });
+        }
+      }
+    });
+
+    await registrar(sesion, "ARMADO_HORAS_EDITAR", "Edicion", ed.id, {
+      horasAnteriores: horasPrevias,
+      horasNuevas: nuevas,
+    });
+
+    invalidar(TAGS.ediciones, TAGS.edicion(edicionId), TAGS.partidos);
+    return {
+      ok: true,
+      mensaje: "Horarios de bloques actualizados para todas las jornadas.",
+      horas: nuevas,
+    } as Resultado;
+  });
+  return res as Resultado & { horas?: string[] };
 }
 
 export async function publicarArmadoAction(

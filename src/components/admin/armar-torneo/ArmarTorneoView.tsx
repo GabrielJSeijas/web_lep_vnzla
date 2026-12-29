@@ -18,9 +18,19 @@ import {
   type PartidoArmado,
   type RondaArmado,
 } from "@/lib/jornadas/armar-torneo-tipos";
-import { horariosDeFormato } from "@/lib/jornadas/formato-torneo";
+import {
+  calcularCanchasPorPartido,
+  horariosDeFormato,
+  opcionesHorarioDeEdicion,
+  primerBloqueLibre,
+  validarHorasBloques,
+} from "@/lib/jornadas/formato-torneo";
 import { etiquetaReglaPosicion } from "@/lib/jornadas/reglas-posicion";
-import { publicarArmadoAction, reiniciarArmadoAction } from "@/server/actions/admin/armar-torneo";
+import {
+  actualizarHorasBloquesAction,
+  publicarArmadoAction,
+  reiniciarArmadoAction,
+} from "@/server/actions/admin/armar-torneo";
 import {
   guardarProgresoLocal,
   leerProgresoLocal,
@@ -73,9 +83,18 @@ export function ArmarTorneoView({
   const router = useRouter();
   const toast = useToast();
   const [ocupado, iniciar] = useTransition();
+  const totalCanchas = inicial.totalCanchas ?? 5;
+  const [horasBloques, setHorasBloques] = useState<string[]>(() => {
+    const base = opcionesHorarioDeEdicion(inicial.formato, inicial.horasBloques);
+    return base.map((h) => h.value);
+  });
+  const [horasDraft, setHorasDraft] = useState<string[]>(() => {
+    const base = opcionesHorarioDeEdicion(inicial.formato, inicial.horasBloques);
+    return base.map((h) => h.value);
+  });
   const opcionesHorario = useMemo(
-    () => horariosDeFormato(inicial.formato),
-    [inicial.formato],
+    () => opcionesHorarioDeEdicion(inicial.formato, horasBloques),
+    [inicial.formato, horasBloques],
   );
   const horaDefecto = opcionesHorario[0]?.value ?? "17:30";
 
@@ -122,6 +141,11 @@ export function ArmarTorneoView({
       ...p,
       uid: p.id ? `db-${p.id}` : nuevoUid(),
     })),
+  );
+
+  const canchasPorUid = useMemo(
+    () => calcularCanchasPorPartido(partidos, horaDefecto, totalCanchas),
+    [partidos, horaDefecto, totalCanchas],
   );
 
   const [confirmarPublicar, setConfirmarPublicar] = useState(false);
@@ -355,6 +379,21 @@ export function ArmarTorneoView({
   ) {
     const fase = opciones?.fase ?? "GRUPOS";
     const grupo = opciones?.grupo ?? gruposCat[0] ?? "A";
+    const horaElegida =
+      opciones?.hora &&
+      partidos.filter(
+        (x) =>
+          x.jornada === jornada &&
+          (x.hora ?? horaDefecto).trim().toLowerCase() === opciones.hora!.trim().toLowerCase(),
+      ).length < totalCanchas
+        ? opciones.hora
+        : primerBloqueLibre(partidos, jornada, opcionesHorario, horaDefecto, totalCanchas);
+    if (!horaElegida) {
+      toast.error(
+        `Jornada ${jornada} llena: todas las horas ya alcanzaron el tope de ${totalCanchas} ${totalCanchas === 1 ? "cancha" : "canchas"} de la sede.`,
+      );
+      return;
+    }
     setPartidos((prev) => [
       ...prev,
       {
@@ -363,7 +402,7 @@ export function ArmarTorneoView({
         grupo,
         jornada,
         fecha: null,
-        hora: opciones?.hora ?? horaDefecto,
+        hora: horaElegida,
         fase,
         ronda: opciones?.ronda ?? null,
         localId: null,
@@ -373,6 +412,40 @@ export function ArmarTorneoView({
         etiqueta: opciones?.etiqueta ?? null,
       },
     ]);
+  }
+
+  function guardarHorasEdicion() {
+    const val = validarHorasBloques(horasDraft);
+    if (!val.ok) {
+      toast.error(val.error);
+      return;
+    }
+    const previas = [...horasBloques];
+    const nuevas = val.horas;
+    iniciar(async () => {
+      const r = await actualizarHorasBloquesAction(inicial.edicionId, nuevas);
+      if (!r.ok) {
+        toast.error(r.mensaje ?? "No se pudieron actualizar los horarios.");
+        return;
+      }
+      const mapa = new Map<string, string>();
+      for (let i = 0; i < Math.min(previas.length, nuevas.length); i++) {
+        if (previas[i] !== nuevas[i]) mapa.set(previas[i]!, nuevas[i]!);
+      }
+      if (mapa.size > 0) {
+        setPartidos((prev) =>
+          prev.map((p) => {
+            const hActual = p.hora ?? horaDefecto;
+            const reemplazo = mapa.get(hActual);
+            return reemplazo ? { ...p, hora: reemplazo } : p;
+          }),
+        );
+      }
+      setHorasBloques(nuevas);
+      setHorasDraft(nuevas);
+      toast.ok(r.mensaje ?? "Horarios actualizados para todas las jornadas.");
+      router.refresh();
+    });
   }
 
   function agregarJornada() {
@@ -476,7 +549,7 @@ export function ArmarTorneoView({
         grupo,
         jornada,
         fecha: null,
-        hora: "14:00",
+        hora: primerBloqueLibre([...partidos, ...nuevos], jornada, opcionesHorario, horaDefecto, totalCanchas) ?? horaDefecto,
         fase: "GRUPOS",
         ronda: null,
         localId: null,
@@ -838,6 +911,82 @@ export function ArmarTorneoView({
             </div>
           </div>
 
+          {/* Editor de horas de bloques por edición (aplica a todas las jornadas) */}
+          <div
+            className="rounded-2xl border p-3.5"
+            style={{
+              background: "var(--lep-surface)",
+              borderColor: "var(--lep-border)",
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--lep-navy)]">
+                  Horas de bloques de la parada (aplican a todas las jornadas)
+                </p>
+                <p className="text-[11px] text-[var(--lep-text-muted)]">
+                  Tope dinámico de la sede: <strong>{totalCanchas} {totalCanchas === 1 ? "cancha" : "canchas"}</strong> por bloque.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {horasDraft.map((h, idx) => (
+                  <div key={idx} className="inline-flex items-center gap-1">
+                    <input
+                      type="time"
+                      aria-label={`Hora del bloque ${idx + 1}`}
+                      value={h}
+                      onChange={(e) =>
+                        setHorasDraft((prev) =>
+                          prev.map((x, i) => (i === idx ? e.target.value : x)),
+                        )
+                      }
+                      className="rounded-md border bg-white px-2 py-1 text-xs font-bold text-[var(--lep-navy)]"
+                      style={{ borderColor: "var(--lep-border-strong)" }}
+                    />
+                    {horasDraft.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label={`Quitar bloque ${idx + 1}`}
+                        onClick={() =>
+                          setHorasDraft((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="cursor-pointer rounded px-1 text-xs font-bold text-[#c81e1e] hover:bg-red-50"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {horasDraft.length < 6 && (
+                  <button
+                    type="button"
+                    onClick={() => setHorasDraft((prev) => [...prev, "19:00"])}
+                    className="cursor-pointer rounded-md border px-2 py-1 text-[11px] font-bold text-[var(--lep-navy)] hover:bg-[var(--lep-surface-muted)]"
+                    style={{ borderColor: "var(--lep-border-strong)" }}
+                  >
+                    + Bloque
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={ocupado}
+                  onClick={guardarHorasEdicion}
+                  className="cursor-pointer rounded-md px-3 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-50"
+                  style={{ background: "var(--lep-navy)" }}
+                >
+                  Guardar horarios
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHorasDraft(horariosDeFormato(inicial.formato).map((x) => x.value))}
+                  className="cursor-pointer text-[11px] font-semibold text-[var(--lep-text-muted)] underline underline-offset-2"
+                >
+                  Usar defecto
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-4">
             {numerosJornada.map((numJ) => {
               const lista = partidosCat.filter((p) => p.jornada === numJ);
@@ -915,7 +1064,7 @@ export function ArmarTorneoView({
                         return (
                           <div
                             key={p.uid}
-                            className="grid gap-2 rounded-xl border p-2.5 md:grid-cols-[125px_1fr_auto_1fr_185px_auto] md:items-center"
+                            className="grid gap-2 rounded-xl border p-2.5 md:grid-cols-[125px_1fr_auto_1fr_185px_auto_auto] md:items-center"
                             style={{
                               background: "var(--lep-surface-muted)",
                               borderColor: "var(--lep-border)",
@@ -1036,10 +1185,11 @@ export function ArmarTorneoView({
                                     (x.hora ?? horaDefecto).trim().toLowerCase() ===
                                       h.value.trim().toLowerCase(),
                                 ).length;
-                                const total = inicial.totalCanchas ?? 5;
-                                const sufijo = usados >= total ? ` (${usados}/${total} · llena)` : ` (${usados}/${total})`;
+                                const esActual = (p.hora ?? horaDefecto).trim().toLowerCase() === h.value.trim().toLowerCase();
+                                const llena = usados >= totalCanchas;
+                                const sufijo = llena ? ` (${usados}/${totalCanchas} · llena)` : ` (${usados}/${totalCanchas})`;
                                 return (
-                                  <option key={h.value} value={h.value}>
+                                  <option key={h.value} value={h.value} disabled={llena && !esActual}>
                                     {h.label}
                                     {sufijo}
                                   </option>
@@ -1050,6 +1200,24 @@ export function ArmarTorneoView({
                                   <option value={p.hora}>{p.hora}</option>
                                 )}
                             </select>
+
+                            {(() => {
+                              const info = canchasPorUid.get(p.uid);
+                              if (!info) return null;
+                              return (
+                                <span
+                                  className={`rounded-md px-2 py-1 text-[11px] font-extrabold tabular-nums ${
+                                    info.excede
+                                      ? "bg-red-100 text-[#c81e1e]"
+                                      : "bg-[#0f2147]/10 text-[#0f2147]"
+                                  }`}
+                                >
+                                  {info.excede
+                                    ? `Sin cancha (>${totalCanchas})`
+                                    : `Cancha ${info.numero}`}
+                                </span>
+                              );
+                            })()}
 
                             <button
                               type="button"
