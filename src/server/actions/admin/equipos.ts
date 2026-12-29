@@ -6,6 +6,7 @@ import type { Resultado } from "@/lib/resultado";
 import { esquemaUsuario } from "@/lib/schemas";
 import { db } from "../../db";
 import { hashearClave } from "../../auth/login";
+import { resolverReglasPorPosicion } from "../../adapters/armar-torneo/resolver";
 import { cupoLleno } from "../../services/cupo";
 import { puedeEditarEdicion } from "../../services/ediciones-fase";
 import { necesitaPromoverPrimero, siguienteSufijo } from "../../services/empresas";
@@ -76,12 +77,38 @@ export async function retirarEquipo(id: number, motivo = ""): Promise<Resultado>
     }
     if (equipo.situacion === "RETIRADO") return { ok: true, mensaje: "Ya estaba retirado." };
 
-    const anulados = await db.$transaction(async (tx) => {
+    const partidosWO = await db.$transaction(async (tx) => {
       await tx.equipo.update({ where: { id }, data: { situacion: "RETIRADO" } });
-      const r = await tx.partido.updateMany({
-        where: { situacion: "PROGRAMADO", OR: [{ localId: id }, { visitanteId: id }] },
-        data: { situacion: "ANULADO", ganadorId: null },
+
+      // Solo partidos PROGRAMADO de fase GRUPOS con ambos equipos fijos (sin reglas por
+      // posición ni rondas eliminatorias: semifinales, 3.º/4.º o final).
+      const pendientesFijos = await tx.partido.findMany({
+        where: {
+          edicionId: equipo.edicionId,
+          esVigente: true,
+          situacion: "PROGRAMADO",
+          fase: "GRUPOS",
+          ronda: null,
+          reglaLocal: null,
+          reglaVisitante: null,
+          OR: [{ localId: id }, { visitanteId: id }],
+        },
+        select: { id: true, localId: true, visitanteId: true, etiqueta: true },
       });
+
+      let convertidos = 0;
+      for (const m of pendientesFijos) {
+        if (m.etiqueta === "TIEBREAK_DESEMPATE") continue;
+        if (m.localId === null || m.visitanteId === null) continue;
+        const rivalId = m.localId === id ? m.visitanteId : m.localId;
+        if (rivalId === id) continue;
+        await tx.partido.update({
+          where: { id: m.id },
+          data: { situacion: "WO", ganadorId: rivalId },
+        });
+        convertidos++;
+      }
+
       await registrarEventoPartido(tx, {
         edicionId: equipo.edicionId,
         categoriaId: equipo.categoriaId,
@@ -92,13 +119,20 @@ export async function retirarEquipo(id: number, motivo = ""): Promise<Resultado>
         usuario: sesion.usuario,
         motivo: motivoLimpio,
         valorAnterior: { situacion: equipo.situacion, equipoId: id },
-        valorNuevo: { situacion: "RETIRADO", equipoId: id, partidosAnulados: r.count },
+        valorNuevo: { situacion: "RETIRADO", equipoId: id, partidosWO: convertidos },
       });
-      await registrar(sesion, "equipo.retirar", "Equipo", id, { partidosAnulados: r.count, motivo: motivoLimpio }, tx);
-      return r.count;
+      await registrar(sesion, "equipo.retirar", "Equipo", id, { partidosWO: convertidos, motivo: motivoLimpio }, tx);
+      return convertidos;
     });
+
+    // Recalcular cualquier partido dependiente de posición usando la tabla actualizada (sin el retirado).
+    await resolverReglasPorPosicion(equipo.edicionId, equipo.categoriaId);
+
     invalidar(...tagsDeEquipo(equipo.edicionId));
-    return { ok: true, mensaje: `Equipo retirado. Partidos pendientes anulados: ${anulados}.` };
+    return {
+      ok: true,
+      mensaje: `Equipo retirado de la tabla. Resultados previos conservados. Partidos pendientes pasados a W.O.: ${partidosWO}.`,
+    };
   });
 }
 
