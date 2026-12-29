@@ -158,7 +158,7 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
       );
     }
 
-    const [rows, jugadoresAprobados] = await Promise.all([
+    const [rows, jugadoresAprobados, edicionMeta, equiposEd] = await Promise.all([
       db.partido.findMany({
         where: { edicionId: edicion.id, esVigente: true, estadoLlave: "OFICIAL" },
         orderBy: [
@@ -213,7 +213,27 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
         orderBy: { nombre: "asc" },
         select: { id: true, equipoId: true, nombre: true, apellido: true },
       }),
+      db.edicion.findUnique({
+        where: { id: edicion.id },
+        select: { horasBloques: true },
+      }),
+      db.equipo.findMany({
+        where: { edicionId: edicion.id, situacion: "APROBADO" },
+        orderBy: [{ empresa: { nombre: "asc" } }, { sufijo: "asc" }],
+        select: {
+          id: true,
+          categoriaId: true,
+          sufijo: true,
+          empresa: { select: { nombre: true, marca: true } },
+        },
+      }),
     ]);
+
+    const equiposPorCategoria: Record<number, { id: number; nombre: string }[]> = {};
+    for (const eq of equiposEd) {
+      const lista = (equiposPorCategoria[eq.categoriaId] ??= []);
+      lista.push({ id: eq.id, nombre: nombreEquipo(eq) });
+    }
 
     const jugadoresPorEquipo: Record<number, JugadorOpcion[]> = {};
     for (const j of jugadoresAprobados) {
@@ -310,11 +330,13 @@ async function HorariosContenido({ searchParams }: { searchParams: SearchParamsP
           edicionId={edicion.id}
           edicionNombre={edicion.ciudad}
           formato={edicion.formato === "CARACAS" ? "CARACAS" : "INTERIOR"}
+          horasBloques={edicionMeta?.horasBloques ?? []}
           sedeNombre={sede?.nombre ?? "Sede principal"}
           totalCanchas={sede?.canchas && sede.canchas > 0 ? sede.canchas : 5}
           soloLectura={soloLecturaParaMesa(sesion.rol, edicion.situacion)}
           partidos={[...seriesMap.values()]}
           jugadoresPorEquipo={jugadoresPorEquipo}
+          equiposPorCategoria={equiposPorCategoria}
           jornadaInicial={uno(q.jornada)}
         />
       </div>
