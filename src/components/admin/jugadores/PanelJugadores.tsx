@@ -63,16 +63,6 @@ export function PanelJugadores({
 
   return (
     <div className="space-y-4">
-      {/* Aviso de privacidad + importador pendiente */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--lep-navy)]/15 bg-[var(--lep-surface-muted)] px-4 py-3 text-xs text-[var(--lep-navy)]">
-        <p>
-          <strong>Uso exclusivo Admin / Mesa técnica:</strong> la categoría LEP es privada y nunca se muestra a jugadores, capitanes ni público.
-        </p>
-        <span className="rounded-md border border-dashed border-[var(--lep-border-strong)] bg-white px-2.5 py-1 font-bold text-[var(--lep-text-muted)]">
-          Importar Excel (pendiente de archivo oficial)
-        </span>
-      </div>
-
       {/* KPIs + filtros */}
       <div className="grid gap-3 sm:grid-cols-[1fr_200px_220px]">
         <Buscador
