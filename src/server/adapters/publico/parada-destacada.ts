@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { TEMPORADA } from "@/lib/constantes";
-import { elegirParadaDestacada } from "@/lib/parada-destacada";
+import { elegirParadaDestacada, elegirParadasDestacadas } from "@/lib/parada-destacada";
 import { TAGS } from "@/lib/tags";
 import { db } from "../../db";
 
@@ -10,10 +10,7 @@ import { db } from "../../db";
  * `elegirParadaDestacada`): al cerrar una parada pasa sola a la siguiente.
  * TODO(back): la regla definitiva de cambio entre paradas es de Stefano (S6) — ver "Recomendaciones de Backend" en el reporte
  */
-export async function obtenerParadaDestacada() {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(TAGS.ediciones, TAGS.portada);
+async function leerParadasVigentes() {
   const filas = await db.edicion.findMany({
     where: { temporada: TEMPORADA, situacion: { not: "FINALIZADA" } },
     select: {
@@ -22,5 +19,21 @@ export async function obtenerParadaDestacada() {
       sede: { select: { nombre: true, slug: true } },
     },
   });
-  return elegirParadaDestacada(filas);
+  return filas;
+}
+
+/** La parada más próxima (compatibilidad). */
+export async function obtenerParadaDestacada() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TAGS.ediciones, TAGS.portada);
+  return elegirParadaDestacada(await leerParadasVigentes());
+}
+
+/** Hasta dos paradas en paralelo para el home (ver `elegirParadasDestacadas`). */
+export async function obtenerParadasDestacadas() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TAGS.ediciones, TAGS.portada);
+  return elegirParadasDestacadas(await leerParadasVigentes());
 }

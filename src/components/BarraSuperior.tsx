@@ -31,9 +31,9 @@ export function BarraSuperior() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-gradient-to-r from-[#091530] via-[#0f2147] to-[#16296e] text-blanco shadow-[0_8px_24px_-16px_rgba(9,21,48,0.8)] backdrop-blur">
-      <div className="mx-auto flex h-[74px] w-full max-w-[1360px] items-center justify-between gap-4 px-5 lg:px-8">
+      <div className="mx-auto flex h-[84px] w-full max-w-[1360px] items-center justify-between gap-4 px-5 lg:px-8">
         <Link href="/" onClick={cerrar} className="shrink-0">
-          <Logo className="h-[44px] w-auto" />
+          <Logo className="h-[58px] w-auto" />
         </Link>
 
         <nav aria-label="Principal" className="hidden items-center gap-6 lg:flex xl:gap-8">

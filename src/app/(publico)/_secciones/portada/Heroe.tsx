@@ -2,14 +2,15 @@ import { Suspense } from "react";
 import { CIUDADES } from "@/data/ciudades";
 import { FOTOS } from "@/data/fotos";
 import { etiquetaParada, rangoCorto, rangoFechas } from "@/lib/formato";
-import { obtenerParadaDestacada } from "@/server/adapters/publico/parada-destacada";
+import { obtenerParadasDestacadas } from "@/server/adapters/publico/parada-destacada";
 import { getEstadosConEdiciones } from "@/server/queries/ediciones";
 import { FotoFondo } from "@/components/FotoFondo";
 import { MapaVenezuela, type PuntoMapa } from "@/components/portada/MapaVenezuela";
 import { ParadaDestacada } from "@/components/portada/ParadaDestacada";
 
 async function Mapa() {
-  const [estados, destacada] = await Promise.all([getEstadosConEdiciones(), obtenerParadaDestacada()]);
+  const [estados, destacadas] = await Promise.all([getEstadosConEdiciones(), obtenerParadasDestacadas()]);
+  const activos = new Set(destacadas.map((d) => d.estado.slug));
   const puntos: PuntoMapa[] = estados.flatMap((e) => {
     const ciudad = CIUDADES[e.slug];
     // La etiqueta muestra la parada que sigue: la primera que no ha terminado.
@@ -27,7 +28,7 @@ async function Mapa() {
       ...ciudad,
       lineas,
       detalle: e.ediciones.map((ed) => rangoFechas(ed.fechaInicio, ed.fechaFin)),
-      activo: destacada?.estado.slug === e.slug,
+      activo: activos.has(e.slug),
     };
   });
   return <MapaVenezuela puntos={puntos} />;
@@ -35,7 +36,7 @@ async function Mapa() {
 
 export function Heroe() {
   return (
-    <section id="temporada" className="relative isolate flex min-h-[calc(100svh-76px)] flex-col text-blanco">
+    <section id="temporada" className="relative isolate flex min-h-[calc(100svh-86px)] flex-col text-blanco">
       <FotoFondo src={FOTOS.heroe} preload />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5] overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e]">
         {/* Planos geométricos diagonales de profundidad (sin líneas verdes) */}

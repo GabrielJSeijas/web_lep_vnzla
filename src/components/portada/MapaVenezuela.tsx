@@ -26,7 +26,7 @@ const posicionEtiqueta = {
   // Para etiquetas altas (Caracas, con dos ediciones): crece hacia la izquierda y no pisa a Nueva Esparta.
   arribaIzquierda: "bottom-full right-1/2 translate-x-3 text-right mb-px",
   abajo: "top-full left-1/2 -translate-x-1/2 text-center mt-px",
-  izquierda: "right-full top-1/2 -translate-y-1/2 text-right mr-px",
+  izquierda: "right-full top-1/2 -translate-y-1/2 text-right mr-2.5 sm:mr-3.5",
 };
 
 export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
@@ -34,8 +34,9 @@ export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
     // El margen izquierdo deja sitio a los nombres de Maracaibo y San Cristóbal.
     <div className="pt-14 pr-2 pb-1 pl-9 sm:pt-6 sm:pl-14">
       <div className="relative">
-        <svg viewBox={`0 0 ${ANCHO_TOTAL} ${VENEZUELA.alto}`} className="block w-full overflow-visible" role="img" aria-label="Mapa de Venezuela con la Guayana Esequiba">
-          <path d={ESEQUIBO.d} className="fill-pie/45 stroke-lima/80" strokeWidth="1.6" strokeDasharray="5 4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <svg viewBox={`0 0 ${ANCHO_TOTAL} ${VENEZUELA.alto}`} className="block w-full overflow-visible" role="img" aria-label="Mapa de Venezuela">
+          {/* El Esequibo es parte de Venezuela: mismo relleno y contorno, sin línea punteada ni leyenda. */}
+          <path d={ESEQUIBO.d} className="fill-pie/70 stroke-lima" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           <path d={VENEZUELA.d} className="fill-pie/70 stroke-lima" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
         <ul>
@@ -63,7 +64,7 @@ export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
                   <span className={`absolute text-[9px] leading-tight whitespace-nowrap sm:text-[11px] ${posicionEtiqueta[p.etiqueta]}`}>
                     <span className="block text-[8px] tracking-wide text-blanco/80 uppercase sm:text-[10px]">{p.estado}</span>
                     {p.lineas.map((l) => (
-                      <span key={l.ciudad} className="block">
+                      <span key={l.ciudad} className="mt-1 block first:mt-0">
                         <span className="block font-bold text-blanco">{l.ciudad}</span>
                         <span className="block text-lima">{l.fecha}</span>
                       </span>
