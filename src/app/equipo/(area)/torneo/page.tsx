@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { TorneoEquipoView } from "@/components/equipo/TorneoEquipoView";
+import { puedeVerTorneoEquipo } from "@/lib/equipo/preinscripcion";
 import { requireEquipo } from "@/server/auth/guardas";
 import {
   categoriaElegida,
@@ -43,6 +45,7 @@ async function TorneoEquipoContenido({
   const sesion = await requireEquipo();
   const mi = await getMiEquipo(sesion.id);
   if (!mi) return null; // el marco ya muestra el estado vacío
+  if (!puedeVerTorneoEquipo(mi.situacion, mi.edicion.situacion)) redirect("/equipo");
   const [sp, categorias, series, grupos, detalles, eliminatorias] = await Promise.all([
     searchParams,
     getCategoriasDeMiEdicion(mi),

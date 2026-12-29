@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MisRivalesView } from "@/components/equipo/MisRivalesView";
+import { puedeVerTorneoEquipo } from "@/lib/equipo/preinscripcion";
 import { requireEquipo } from "@/server/auth/guardas";
 import {
   getDetallesSeriesDeMiEdicion,
@@ -55,6 +57,8 @@ async function MisRivalesContenido() {
       </div>
     );
   }
+
+  if (!puedeVerTorneoEquipo(mi.situacion, mi.edicion.situacion)) redirect("/equipo");
 
   const [grupos, series, detallesPorPartidoId, fixturePorEquipo] =
     await Promise.all([

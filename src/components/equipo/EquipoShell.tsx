@@ -24,15 +24,20 @@ const PESTANAS = [
 export function EquipoShell({
   mi,
   usuario,
+  mostrarTorneo = true,
   children,
 }: {
   mi: EquipoShellDatos | null;
   usuario: string;
+  mostrarTorneo?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const ultimoRefrescoRef = useRef(0);
+  const pestanasVisibles = mostrarTorneo
+    ? PESTANAS
+    : [{ href: "/equipo", texto: "Mi inscripción", exacta: true } as const];
 
   // Refresco automático sin botón: al volver a la pestaña y cada 45s mientras esté visible.
   useEffect(() => {
@@ -106,7 +111,7 @@ export function EquipoShell({
         </div>
 
         <nav aria-label="Secciones de mi equipo" className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
-          {PESTANAS.map((p) => {
+          {pestanasVisibles.map((p) => {
             const activa = p.exacta ? pathname === p.href : pathname === p.href || pathname.startsWith(`${p.href}/`);
             return (
               <Link

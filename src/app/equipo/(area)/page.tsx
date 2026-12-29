@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MiEquipoView } from "@/components/equipo/MiEquipoView";
+import { MiInscripcionView } from "@/components/equipo/MiInscripcionView";
+import { puedeVerTorneoEquipo } from "@/lib/equipo/preinscripcion";
+import { obtenerMiInscripcion } from "@/server/actions/mi-inscripcion";
 import { requireEquipo } from "@/server/auth/guardas";
 import {
   getDetallesSeriesDeMiEdicion,
@@ -57,6 +60,13 @@ async function MiEquipoContenido() {
         </Link>
       </div>
     );
+  }
+
+  // Vista 1 (pre-torneo): mientras no esté EN_JUEGO (o no esté APROBADO), solo su propia inscripción.
+  if (!puedeVerTorneoEquipo(mi.situacion, mi.edicion.situacion)) {
+    const datos = await obtenerMiInscripcion();
+    if (!datos) return null;
+    return <MiInscripcionView datos={datos} />;
   }
 
   const [nomina, grupos, series, detallesPorPartidoId, fixturePorEquipo] =
