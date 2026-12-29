@@ -225,13 +225,10 @@ export function PanelEquipos({
                       <li key={j.id} className="py-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="font-bold">{j.apellido ? `${j.nombre} ${j.apellido}` : j.nombre}</p>
-                              <span className="rounded-md bg-[var(--lep-navy)] px-1.5 py-0.5 text-[11px] font-bold text-white">
-                                LEP: {etiquetaNivelPadel(j.categoriaLep) ?? "—"}
-                              </span>
-                            </div>
-                            <p className="text-xs text-[var(--lep-text-muted)]">{j.cedula ?? "Sin cédula"} · Fed: {etiquetaNivelPadel(j.categoriaFederacion) ?? "—"}</p>
+                            <p className="font-bold">{j.apellido ? `${j.nombre} ${j.apellido}` : j.nombre}</p>
+                            <p className="text-xs text-[var(--lep-text-muted)]">
+                              {j.cedula ?? "Sin cédula"} · Fed: {etiquetaNivelPadel(j.categoriaFederacion) ?? "—"} · LEP: {etiquetaNivelPadel(j.categoriaLep) ?? "—"}
+                            </p>
                           </div>
                           {!soloLectura && (
                             <Decision nombre={j.nombre} valor="pendiente" deshabilitado={!revisionJugadores || pendiente}
@@ -278,12 +275,9 @@ export function PanelEquipos({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <p className="font-bold">{j.apellido ? `${j.nombre} ${j.apellido}` : j.nombre}</p>
                             {!j.cedula && <StatusBadge tono="alerta">Sin cédula</StatusBadge>}
-                            <span className="rounded-md bg-[var(--lep-navy)] px-1.5 py-0.5 text-[11px] font-bold text-white">
-                              LEP: {etiquetaNivelPadel(j.categoriaLep) ?? "—"}
-                            </span>
                           </div>
                           <p className="text-xs text-[var(--lep-text-muted)]">
-                            {j.cedula ?? "Cédula pendiente"} · Fed: {etiquetaNivelPadel(j.categoriaFederacion) ?? "—"}
+                            {j.cedula ?? "Cédula pendiente"} · Fed: {etiquetaNivelPadel(j.categoriaFederacion) ?? "—"} · LEP: {etiquetaNivelPadel(j.categoriaLep) ?? "—"}
                           </p>
                         </div>
                         {!soloLectura && (
