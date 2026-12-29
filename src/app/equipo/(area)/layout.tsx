@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { EquipoShell } from "@/components/equipo/EquipoShell";
+import { puedeVerTorneoEquipo } from "@/lib/equipo/preinscripcion";
 import { requireEquipo } from "@/server/auth/guardas";
 import { getMiEquipo } from "@/server/queries/equipo";
 
@@ -21,9 +22,13 @@ export default function AreaEquipo({ children }: { children: ReactNode }) {
 async function AreaEquipoContenido({ children }: { children: ReactNode }) {
   const sesion = await requireEquipo();
   const mi = await getMiEquipo(sesion.id);
+  const mostrarTorneo = mi
+    ? puedeVerTorneoEquipo(mi.situacion, mi.edicion.situacion)
+    : false;
   return (
     <EquipoShell
       usuario={sesion.usuario}
+      mostrarTorneo={mostrarTorneo}
       mi={
         mi
           ? {

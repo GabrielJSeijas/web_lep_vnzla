@@ -45,6 +45,33 @@ export async function aprobarPreinscripcion(id: number, _prev: Resultado | null,
       return { ok: false, mensaje: "La empresa elegida no existe." };
     }
 
+    if (pre.equipoId) {
+      await db.$transaction(async (tx) => {
+        await tx.equipo.update({
+          where: { id: pre.equipoId! },
+          data: { situacion: "APROBADO" },
+        });
+        await tx.jugador.updateMany({
+          where: { equipoId: pre.equipoId!, estado: "PENDIENTE" },
+          data: { estado: "APROBADO" },
+        });
+        await tx.preinscripcion.update({
+          where: { id },
+          data: { situacion: "APROBADA", revisadaEn: new Date(), nota: null },
+        });
+        await registrar(
+          sesion,
+          "preinscripcion.aprobar",
+          "Preinscripcion",
+          id,
+          { empresaId: pre.empresaId, equipoReutilizadoId: pre.equipoId },
+          tx,
+        );
+      });
+      invalidar(TAGS.ediciones, TAGS.empresas, TAGS.portada, TAGS.edicion(pre.edicionId), TAGS.tabla(pre.edicionId));
+      return { ok: true, mensaje: "Equipo aprobado. Ya tenía su acceso creado al preinscribirse." };
+    }
+
     const jugadores = listaJugadores.safeParse(pre.jugadores ?? []);
     const categorias = await db.categoria.findMany({ where: { codigo: { in: pre.categorias } }, select: { id: true, codigo: true } });
     if (categorias.length === 0) return { ok: false, mensaje: "La inscripción no tiene categorías válidas." };
@@ -182,6 +209,89 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
       return { ok: false, mensaje: "La empresa elegida no existe." };
     }
     if (categorias.length === 0) return { ok: false, mensaje: "La inscripción no tiene categorías válidas." };
+
+    // Flujo S0b: si ya existe un Equipo PREINSCRITO enlazado, reutilizar equipo, usuario y jugadores vivos.
+    if (pre.equipoId) {
+      const equipoExistente = await db.equipo.findUnique({
+        where: { id: pre.equipoId },
+        select: {
+          id: true,
+          empresaId: true,
+          usuarioId: true,
+          jugadores: { select: { id: true, nombre: true, cedula: true, estado: true } },
+        },
+      });
+      if (!equipoExistente) {
+        return { ok: false, mensaje: "No encontramos el equipo preinscrito enlazado a esta solicitud." };
+      }
+
+      const aprobadosSet = new Set(e.aprobados.map((c) => c.trim()).filter(Boolean));
+      const rechazadosPorCedula = new Map<string, string>();
+      const rechazadosPorNombre = new Map<string, string>();
+      for (const r of e.rechazados) {
+        if (r.cedula?.trim()) rechazadosPorCedula.set(r.cedula.trim(), r.nota.trim());
+        rechazadosPorNombre.set(normalizarNombre(r.nombre), r.nota.trim());
+      }
+
+      await db.$transaction(async (tx) => {
+        await tx.equipo.update({
+          where: { id: equipoExistente.id },
+          data: { situacion: "APROBADO" },
+        });
+
+        let aprobadosCount = 0;
+        let rechazadosCount = 0;
+        for (const j of equipoExistente.jugadores) {
+          const ced = j.cedula?.trim() ?? "";
+          const nomNorm = normalizarNombre(j.nombre);
+          const esRechazado = (ced && rechazadosPorCedula.has(ced)) || rechazadosPorNombre.has(nomNorm);
+          const esAprobado = ced ? aprobadosSet.has(ced) : false;
+
+          if (esRechazado) {
+            const notaRechazo = (ced ? rechazadosPorCedula.get(ced) : undefined) || rechazadosPorNombre.get(nomNorm) || null;
+            await tx.jugador.update({
+              where: { id: j.id },
+              data: { estado: "RECHAZADO", notaRechazo },
+            });
+            rechazadosCount++;
+          } else if (esAprobado) {
+            await tx.jugador.update({
+              where: { id: j.id },
+              data: { estado: "APROBADO", notaRechazo: null },
+            });
+            aprobadosCount++;
+          }
+          // Los que no fueron revisados explícitamente se conservan en su estado actual (nunca se pierden).
+        }
+
+        await tx.preinscripcion.update({
+          where: { id: pre.id },
+          data: { situacion: "APROBADA", revisadaEn: new Date(), nota: null },
+        });
+
+        await registrar(
+          sesion,
+          "preinscripcion.aprobar",
+          "Preinscripcion",
+          pre.id,
+          {
+            empresaId: equipoExistente.empresaId,
+            equipoReutilizadoId: equipoExistente.id,
+            jugadoresAprobados: aprobadosCount,
+            jugadoresRechazados: rechazadosCount,
+            ...(bajoMinimo ? { bajoMinimo: true, minimoRequerido: minimo } : {}),
+          },
+          tx,
+        );
+      });
+
+      invalidar(TAGS.ediciones, TAGS.empresas, TAGS.portada, TAGS.edicion(pre.edicionId), TAGS.tabla(pre.edicionId));
+      return {
+        ok: true,
+        mensaje: "Equipo aprobado. Conservó su nómina y el acceso creado al preinscribirse.",
+        credenciales: [],
+      } as Resultado;
+    }
 
     const jugadoresParsed = listaJugadores.safeParse(pre.jugadores ?? []);
     const aprobadosSet = new Set(e.aprobados.map((c) => c.trim()));
