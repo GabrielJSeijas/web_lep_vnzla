@@ -90,7 +90,7 @@ describe("jugadores-parada (S2)", () => {
     ]);
   });
 
-  it("ordena alfabéticamente y filtra por categoría, equipo único, categoriaLep y texto", () => {
+  it("ordena alfabéticamente y filtra por categoría, equipo único y texto", () => {
     const equipos = [
       equipoBase({
         id: 1,
@@ -120,10 +120,6 @@ describe("jugadores-parada (S2)", () => {
     ]);
     expect(filtrarJugadoresParada(filas, { equipoId: 2 }).map((f) => f.nombreCompleto)).toEqual([
       "Ana Díaz",
-    ]);
-    expect(filtrarJugadoresParada(filas, { categoriaLep: "SIN_ASIGNAR" })).toHaveLength(2);
-    expect(filtrarJugadoresParada(filas, { categoriaLep: "SEXTA" }).map((f) => f.nombreCompleto)).toEqual([
-      "Zoe Mora",
     ]);
     expect(filtrarJugadoresParada(filas, { texto: "polar" })).toHaveLength(2);
     expect(filtrarJugadoresParada(filas, { texto: "v2222" }).map((f) => f.nombreCompleto)).toEqual([

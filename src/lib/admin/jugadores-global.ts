@@ -69,7 +69,6 @@ export function filtrarJugadoresParada(
     texto?: string;
     categoriaId?: number | null;
     equipoId?: number | null;
-    categoriaLep?: string; // "", "SIN_ASIGNAR", o "PRIMERA".."SEPTIMA"
   },
 ): JugadorParadaVista[] {
   const q = filtros.texto?.trim().toLowerCase() ?? "";
@@ -78,16 +77,6 @@ export function filtrarJugadoresParada(
       return false;
     }
     if (filtros.equipoId !== undefined && filtros.equipoId !== null && j.equipoId !== filtros.equipoId) {
-      return false;
-    }
-    if (filtros.categoriaLep === "SIN_ASIGNAR" && j.categoriaLep !== null && j.categoriaLep !== undefined) {
-      return false;
-    }
-    if (
-      filtros.categoriaLep &&
-      filtros.categoriaLep !== "SIN_ASIGNAR" &&
-      j.categoriaLep !== filtros.categoriaLep
-    ) {
       return false;
     }
     if (!q) return true;

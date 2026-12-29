@@ -31,7 +31,6 @@ export function PanelJugadores({
   const [pendiente, iniciar] = useTransition();
   const [texto, setTexto] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState<string>("");
-  const [filtroLep, setFiltroLep] = useState("");
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState<number | null>(null);
   const [guardandoId, setGuardandoId] = useState<number | null>(null);
   const [editando, setEditando] = useState<JugadorParadaVista | null>(null);
@@ -51,9 +50,8 @@ export function PanelJugadores({
         texto,
         categoriaId: categoriaIdActiva,
         equipoId: equipoSeleccionadoId,
-        categoriaLep: filtroLep || undefined,
       }),
-    [jugadoresTodos, texto, categoriaIdActiva, equipoSeleccionadoId, filtroLep],
+    [jugadoresTodos, texto, categoriaIdActiva, equipoSeleccionadoId],
   );
 
   const equipoSeleccionado = useMemo(
@@ -63,14 +61,6 @@ export function PanelJugadores({
         : null,
     [equiposEnCategoria, equipoSeleccionadoId],
   );
-
-  const sinAsignar = useMemo(() => {
-    const base =
-      categoriaIdActiva !== null
-        ? jugadoresTodos.filter((j) => j.categoriaId === categoriaIdActiva)
-        : jugadoresTodos;
-    return base.filter((j) => !j.categoriaLep).length;
-  }, [jugadoresTodos, categoriaIdActiva]);
 
   function cambiarCategoria(valor: string) {
     setFiltroCategoria(valor);
@@ -107,8 +97,8 @@ export function PanelJugadores({
 
   return (
     <div className="space-y-4">
-      {/* Buscador + filtros */}
-      <div className="grid gap-3 sm:grid-cols-[1fr_200px_220px]">
+      {/* Buscador + filtro por categoría */}
+      <div className="grid gap-3 sm:grid-cols-[1fr_240px]">
         <Buscador
           valor={texto}
           onCambio={setTexto}
@@ -125,20 +115,6 @@ export function PanelJugadores({
           {categorias.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nombre}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filtrar por categoría LEP"
-          className={INPUT}
-          value={filtroLep}
-          onChange={(e) => setFiltroLep(e.target.value)}
-        >
-          <option value="">Todas las categorías LEP</option>
-          <option value="SIN_ASIGNAR">Sin asignar ({sinAsignar})</option>
-          {NIVELES_CATEGORIA_PADEL.map((n) => (
-            <option key={n.valor} value={n.valor}>
-              LEP {n.etiqueta}
             </option>
           ))}
         </select>
