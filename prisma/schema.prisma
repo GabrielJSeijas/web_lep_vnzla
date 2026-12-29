@@ -54,6 +54,19 @@ enum Posicion {
   INDISTINTO
 }
 
+// Nivel individual de referencia (1.ª a 7.ª), sin FK a Categoria.
+// categoriaFederacion es editable en inscripción y /equipo antes de EN_JUEGO.
+// categoriaLep es PRIVADA: solo ADMIN y MESA_TECNICA.
+enum NivelCategoriaPadel {
+  PRIMERA
+  SEGUNDA
+  TERCERA
+  CUARTA
+  QUINTA
+  SEXTA
+  SEPTIMA
+}
+
 enum Rol {
   ADMIN        // señor Tony
   MESA_TECNICA
@@ -210,6 +223,9 @@ model Edicion {
   partidosGarantizados Int
   partidosFinal        Int
   cupoEquipos          Int?             // null → no se muestra cupo
+  // Horas de inicio de bloques por edición (ej: ["10:30", "14:00", "17:30"]).
+  // Vacío → se usan las horas por defecto del formato en lib/jornadas/formato-torneo.ts.
+  horasBloques         String[]         @default([])
 
   // Estado de publicación de las jornadas manuales (E1/E10)
   estadoJornadas        EstadoJornadas @default(BORRADOR)
@@ -278,6 +294,7 @@ model Equipo {
   grupo       String          @default("A")
   capitan     String?
   logoUrl     String?
+  logoOriginalUrl String?
   situacion   SituacionEquipo @default(PREINSCRITO)
   posicionFinal Int?          // cuadro de honor: 1 campeón, 2 segundo, 3 tercero
   usuarioId   Int?            @unique
@@ -286,6 +303,7 @@ model Equipo {
   edicion     Edicion   @relation(fields: [edicionId], references: [id])
   categoria   Categoria @relation(fields: [categoriaId], references: [id])
   usuario     Usuario?  @relation(fields: [usuarioId], references: [id])
+  preinscripcion Preinscripcion?
   jugadores   Jugador[]
   partidosLocal     Partido[] @relation("local")
   partidosVisitante Partido[] @relation("visitante")
@@ -302,13 +320,16 @@ model Jugador {
   equipoId             Int
   nombre               String
   apellido             String?
-  cedula               String        // PRIVADA: solo mesa técnica. Nunca en vistas públicas.
-  fechaNacimiento      DateTime?     @db.Date // PRIVADA: nunca en vistas públicas ni historial.
-  celular              String?       // PRIVADO: solo mesa técnica.
-  correo               String?       // PRIVADO: solo mesa técnica.
+  cedula               String?              // PRIVADA: solo mesa técnica. Opcional en preinscripciones incompletas.
+  fechaNacimiento      DateTime?            @db.Date // PRIVADA: nunca en vistas públicas ni historial.
+  celular              String?              // PRIVADO: solo mesa técnica.
+  correo               String?              // PRIVADO: solo mesa técnica.
   instagram            String?
   categoriaDeclaradaId Int?
-  posicion             Posicion?
+  // Referencia de nivel (1.ª a 7.ª), sin FK a Categoria.
+  categoriaFederacion  NivelCategoriaPadel?
+  // PRIVADA: solo ADMIN y MESA_TECNICA. Nunca en /equipo, público ni JSON de eventos/auditoría.
+  categoriaLep         NivelCategoriaPadel?
   // Default APROBADO para no pasar jugadores ya existentes a PENDIENTE.
   // Toda alta futura enviada desde /equipo debe fijar estado: "PENDIENTE" explícitamente.
   estado               EstadoJugador @default(APROBADO)
@@ -506,13 +527,16 @@ model Preinscripcion {
   facturacionApellido    String?
   facturacionTelefono    String?      // PRIVADO: solo mesa técnica.
   delegadoNombre         String?
+  delegadoCargo          String?
   delegadoCorreo         String?      // PRIVADO: solo mesa técnica.
   delegadoTelefono       String?      // PRIVADO: solo mesa técnica.
   delegadoEsCapitan      Boolean?
   capitanNombre          String?
   capitanCorreo          String?      // PRIVADO: solo mesa técnica.
   capitanTelefono        String?      // PRIVADO: solo mesa técnica.
-  jugadores   Json?                   // [{nombre, apellido, cedula, categoria, fechaNacimiento, celular, correo, instagram}]
+  logoUrl                String?
+  logoOriginalUrl        String?
+  jugadores   Json?                   // [{nombre, apellido, cedula, categoria, categoriaFederacion, fechaNacimiento, celular, correo, instagram}]
   comoSupo    String?
   aceptaContacto Boolean
   origen      String?                 // utm / referrer
@@ -520,10 +544,12 @@ model Preinscripcion {
   nota        String?                 // motivo cuando la mesa técnica la devuelve
   revisadaEn  DateTime?
   empresaId   Int?                    // empresa creada o reutilizada al aprobar
+  equipoId    Int?                    @unique // equipo PREINSCRITO creado al enviar (S0b)
   creadaEn    DateTime                @default(now())
 
   edicion     Edicion  @relation(fields: [edicionId], references: [id])
   empresaRef  Empresa? @relation(fields: [empresaId], references: [id])
+  equipo      Equipo?  @relation(fields: [equipoId], references: [id], onDelete: SetNull)
 
   @@index([edicionId, situacion])
 }
