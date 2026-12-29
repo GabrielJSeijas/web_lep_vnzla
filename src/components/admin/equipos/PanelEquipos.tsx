@@ -2,15 +2,16 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { etiquetaNivelPadel } from "@/lib/equipo/preinscripcion";
 import { mensajeCredenciales } from "@/lib/admin/credenciales";
 import { filtrarEquipos } from "@/lib/admin/revision";
 import type { EquipoVista } from "@/server/adapters/panel/equipos";
 import { NO_DISPONIBLE, type CredencialGenerada, type JugadorEquipoVista } from "@/server/adapters/panel/tipos";
 import {
-  alternarAcceso, asignarSinInscripcion, crearAcceso, guardarDatosEquipo, regenerarClave, resolverJugador, retirarConMotivo, sugerirClave,
+  alternarAcceso, asignarSinInscripcion, crearAcceso, eliminarJugadorAdmin, guardarDatosEquipo, regenerarClave, resolverJugador, retirarConMotivo, subirLogoEquipoAdmin, sugerirClave,
 } from "@/server/actions/panel/equipos";
 import { ConfirmDialog } from "../ConfirmDialog";
-import { LogoEquipoEquilibrado } from "@/components/LogoEquipoEquilibrado";
+import { ModalJugadorAdmin } from "./ModalJugadorAdmin";
 import { CredentialsModal } from "../CredentialsModal";
 import { IconoCandado } from "../Iconos";
 import { AlertaFila, BOTON_CONTORNO, BOTON_LIMA, BOTON_PELIGRO, Buscador, Decision, INPUT, MasterDetail, Pildora, Seccion } from "../preinscripciones/piezas";
@@ -23,7 +24,8 @@ type Confirmacion =
   | { tipo: "retirar" }
   | { tipo: "regenerar" }
   | { tipo: "acceso" }
-  | { tipo: "rechazarAprobado"; jugador: JugadorEquipoVista };
+  | { tipo: "rechazarAprobado"; jugador: JugadorEquipoVista }
+  | { tipo: "eliminarJugador"; jugador: JugadorEquipoVista };
 
 const textoSituacion = { APROBADO: "Aprobado", RETIRADO: "Retirado", PREINSCRITO: "Preinscrito", DEVUELTO: "Devuelto" } as const;
 
@@ -52,6 +54,7 @@ export function PanelEquipos({
   const [cola, setCola] = useState<{ cred: CredencialGenerada; telefono: string | null }[]>([]);
   const [rechazando, setRechazando] = useState<number | null>(null);
   const [notaRechazo, setNotaRechazo] = useState("");
+  const [modalJugador, setModalJugador] = useState<{ abierto: boolean; jugador: JugadorEquipoVista | null }>({ abierto: false, jugador: null });
   const [pendiente, empezar] = useTransition();
 
   const visibles = useMemo(() => filtrarEquipos(equipos, { categoriaId: cat, soloPendientes: soloPend, verRetirados: verRetirados || soloPend ? verRetirados : false, texto }), [equipos, cat, soloPend, verRetirados, texto]);
@@ -166,18 +169,37 @@ export function PanelEquipos({
                 </div>
                 <div
                   title={actual.nombre}
-                  className="flex w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--lep-border)] bg-white p-3 sm:w-40"
+                  className="flex w-36 shrink-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-[var(--lep-border)] bg-white p-3 sm:w-44"
                 >
                   {actual.logoUrl ? (
                     <img
                       src={actual.logoUrl}
                       alt={actual.nombre}
-                      className="h-16 w-full object-contain"
+                      className="h-14 w-full object-contain"
                     />
                   ) : (
-                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--lep-navy)] text-sm font-black text-white">
-                      {actual.nombre.slice(0, 2).toUpperCase()}
+                    <span className="flex h-14 w-full items-center justify-center rounded-lg bg-[var(--lep-surface-muted)] px-2 text-center text-xs font-extrabold leading-tight text-[var(--lep-navy)]">
+                      {actual.nombre}
                     </span>
+                  )}
+                  {!soloLectura && (
+                    <label className="cursor-pointer rounded-md border border-[var(--lep-border-strong)] px-2 py-1 text-[11px] font-bold text-[var(--lep-navy)] hover:bg-[var(--lep-surface-muted)]">
+                      {pendiente ? "Subiendo…" : actual.logoUrl ? "Cambiar logo" : "Subir logo"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,application/pdf"
+                        className="sr-only"
+                        disabled={pendiente}
+                        onChange={(e) => {
+                          const archivo = e.target.files?.[0];
+                          if (!archivo) return;
+                          const fd = new FormData();
+                          fd.set("logo", archivo);
+                          correr(() => subirLogoEquipoAdmin(actual.id, fd), "Logo actualizado.");
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
                   )}
                 </div>
               </header>
@@ -223,19 +245,61 @@ export function PanelEquipos({
                 </Seccion>
               )}
 
-              <Seccion titulo="Nómina aprobada" contador={aprobados.length}>
+              <Seccion
+                titulo="Nómina aprobada"
+                contador={aprobados.length}
+                accion={
+                  !soloLectura ? (
+                    <button
+                      type="button"
+                      className={BOTON_CONTORNO}
+                      onClick={() => setModalJugador({ abierto: true, jugador: null })}
+                    >
+                      + Agregar jugador
+                    </button>
+                  ) : undefined
+                }
+              >
                 {aprobados.length === 0 ? (
                   <p className="text-sm text-[var(--lep-text-muted)]">Aún sin jugadores aprobados</p>
                 ) : (
                   <ul className="divide-y divide-[var(--lep-border)]">
                     {aprobados.map((j) => (
                       <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                        <div><p className="font-bold">{j.nombre}</p><p className="text-xs text-[var(--lep-text-muted)]">{j.cedula ?? "Sin cédula"} · {j.categoria ?? "—"}</p></div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-bold">{j.apellido ? `${j.nombre} ${j.apellido}` : j.nombre}</p>
+                            {!j.cedula && <StatusBadge tono="alerta">Sin cédula</StatusBadge>}
+                            <span className="rounded-md bg-[var(--lep-navy)] px-1.5 py-0.5 text-[11px] font-bold text-white">
+                              LEP: {etiquetaNivelPadel(j.categoriaLep) ?? "—"}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[var(--lep-text-muted)]">
+                            {j.cedula ?? "Cédula pendiente"} · {j.categoria ?? "—"}
+                            {j.categoriaFederacion ? ` · Fed: ${etiquetaNivelPadel(j.categoriaFederacion)}` : ""}
+                          </p>
+                        </div>
                         {!soloLectura && (
-                          <button type="button" disabled={!revisionJugadores} title={!revisionJugadores ? NO_DISPONIBLE : undefined} onClick={() => setConfirmar({ tipo: "rechazarAprobado", jugador: j })}
-                            className="min-h-10 rounded-md px-2 text-[12px] font-semibold text-[var(--lep-text-muted)] underline underline-offset-2 hover:text-[var(--lep-danger)] disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50">
-                            Pasar a rechazado…
-                          </button>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setModalJugador({ abierto: true, jugador: j })}
+                              className={BOTON_CONTORNO}
+                            >
+                              Editar
+                            </button>
+                            <button type="button" disabled={!revisionJugadores} title={!revisionJugadores ? NO_DISPONIBLE : undefined} onClick={() => setConfirmar({ tipo: "rechazarAprobado", jugador: j })}
+                              className="min-h-10 rounded-md px-2 text-[12px] font-semibold text-[var(--lep-text-muted)] underline underline-offset-2 hover:text-[var(--lep-danger)] disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50">
+                              Rechazar…
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmar({ tipo: "eliminarJugador", jugador: j })}
+                              className="min-h-10 rounded-md px-2 text-[12px] font-semibold text-[var(--lep-danger)] underline underline-offset-2 hover:opacity-80"
+                            >
+                              Quitar…
+                            </button>
+                          </div>
                         )}
                       </li>
                     ))}
@@ -295,7 +359,24 @@ export function PanelEquipos({
             onCancelar={() => setConfirmar(null)} onConfirmar={() => correr(() => alternarAcceso(actual.id))} />
           <ConfirmDialog abierto={confirmar?.tipo === "rechazarAprobado"} variante="motivo" riesgo titulo={`Pasar a rechazado: ${confirmar?.tipo === "rechazarAprobado" ? confirmar.jugador.nombre : ""}`} descripcion="El jugador sale de la nómina aprobada del equipo. Queda en «Rechazados en historial» con tu motivo." textoConfirmar="Pasar a rechazado" cargando={pendiente}
             onCancelar={() => setConfirmar(null)} onConfirmar={(motivo) => confirmar?.tipo === "rechazarAprobado" && correr(() => resolverJugador({ equipoId: actual.id, jugadorId: confirmar.jugador.id, estado: "RECHAZADO", nota: motivo, esAprobado: true }))} />
+          <ConfirmDialog abierto={confirmar?.tipo === "eliminarJugador"} variante="simple" riesgo titulo={`Quitar a ${confirmar?.tipo === "eliminarJugador" ? confirmar.jugador.nombre : ""}`} descripcion="Se elimina este jugador de la nómina del equipo. Esta acción queda registrada en la auditoría." textoConfirmar="Quitar jugador" cargando={pendiente}
+            onCancelar={() => setConfirmar(null)} onConfirmar={() => confirmar?.tipo === "eliminarJugador" && correr(() => eliminarJugadorAdmin(actual.id, confirmar.jugador.id))} />
         </>
+      )}
+
+      {actual && modalJugador.abierto && (
+        <ModalJugadorAdmin
+          equipoId={actual.id}
+          equipos={equipos}
+          categorias={opciones.categorias}
+          jugador={modalJugador.jugador}
+          onCerrar={() => setModalJugador({ abierto: false, jugador: null })}
+          onGuardado={(msg) => {
+            setModalJugador({ abierto: false, jugador: null });
+            toast.ok(msg);
+            router.refresh();
+          }}
+        />
       )}
 
       {asignando && <ModalAsignar opciones={opciones} equipos={equipos} edicionId={edicionId} onCerrar={() => setAsignando(false)} onListo={(r) => { setAsignando(false); toast.ok(r.mensaje ?? "Equipo asignado."); if (r.credenciales?.length) setCola(r.credenciales.map((c) => ({ cred: c, telefono: null }))); router.refresh(); }} />}
