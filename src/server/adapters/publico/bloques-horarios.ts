@@ -3,7 +3,7 @@ import { formatearBloques, type BloqueHorario, type Formato } from "@/lib/format
 /**
  * Bloques de juego por defecto de cada formato (diseñadora, 26-12). Pueden moverse media hora.
  * TODO(back): S8, bloques editables desde el panel por formato o por parada; mientras tanto se usan estos valores.
- * Caracas: tres bloques hasta las 9:00 p. m. Regiones: dos bloques de dos horas desde las 5:30 p. m.
+ * Caracas: tres bloques hasta las 9:00 p. m. Regiones: se muestra «A partir de las 5:30 p. m.»
  */
 const BLOQUES_POR_DEFECTO: Record<Formato, readonly BloqueHorario[]> = {
   CARACAS: [

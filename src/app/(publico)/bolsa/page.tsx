@@ -32,7 +32,7 @@ async function Formularios({ searchParams }: { searchParams: PageProps<"/bolsa">
 export default function PaginaBolsa({ searchParams }: PageProps<"/bolsa">) {
   return (
     <MarcoFormulario
-      antetitulo="Bolsa de jugadores"
+      antetitulo="Refuerzos"
       titulo="Refuerzos"
       descripcion={PREGUNTA_REFUERZOS}
     >

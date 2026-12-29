@@ -21,7 +21,7 @@ const PESTANAS = {
   },
   BUSCO_JUGADOR: {
     titulo: "Soy un equipo",
-    bajada: "Di en qué edición y categoría juegas",
+    bajada: "",
     nombre: "Empresa",
   },
 } as const;
@@ -50,7 +50,7 @@ function Formulario({ tipo, ediciones, categorias }: { tipo: Tipo; ediciones: Op
   return (
     <form noValidate onSubmit={onSubmit} className={tarjetaFormulario}>
       <Honeypot />
-      <p className="t-texto text-texto">{t.bajada}</p>
+      {t.bajada && <p className="t-texto text-texto">{t.bajada}</p>}
       <div className="grid gap-5 sm:grid-cols-2">
         <Texto etiqueta={t.nombre} nombre="nombre" autoComplete="name" placeholder={tipo === "BUSCO_EQUIPO" ? PH.tuNombre : PH.empresa} error={errores.nombre} />
         <Lista etiqueta="Categoría" nombre="categoria" vacio="Elige la categoría" opciones={categorias} error={errores.categoria} />

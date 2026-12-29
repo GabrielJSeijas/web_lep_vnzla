@@ -130,7 +130,7 @@ function vistaActualDesdeRuta(pathname: string): string {
   if (pathname.startsWith("/admin/ediciones")) return "Ediciones";
   if (pathname.startsWith("/admin/sedes")) return "Sedes";
   if (pathname.startsWith("/admin/patrocinio")) return "Patrocinantes";
-  if (pathname.startsWith("/admin/avisos")) return "Comercial";
+  if (pathname.startsWith("/admin/avisos")) return "Avisos de apertura";
   if (pathname.startsWith("/admin/usuarios")) return "Usuarios y bitácora";
   if (pathname.startsWith("/admin/cifras") || pathname.startsWith("/admin/configuracion")) {
     return "Ajustes del sitio";
@@ -407,7 +407,7 @@ export function AdminShell({
       },
       {
         id: "comercial",
-        label: "Comercial",
+        label: "Avisos de apertura",
         href: "/admin/avisos",
         icono: IconoComercial,
         activo: (p) => p.startsWith("/admin/avisos"),

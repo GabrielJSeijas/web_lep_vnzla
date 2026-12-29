@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // El logo del formulario viaja en una Server Action (hasta 5 MB). El valor por defecto es 1 MB.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   images: {
     qualities: [75, 90],
   },

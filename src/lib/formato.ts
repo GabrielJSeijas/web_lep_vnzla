@@ -29,7 +29,7 @@ export const CALENDARIO_FORMATO: Record<
     nombre: "Formato en las regiones",
     dias: "Cinco días, de martes a sábado",
     hora: "desde las 5:30 de la tarde",
-    horario: "Dos bloques de dos horas desde las 5:30 p. m.",
+    horario: "A partir de las 5:30 p. m.",
   },
   CARACAS: {
     nombre: "Formato Caracas",
@@ -60,7 +60,7 @@ const mismaMitad = (a: string, b: string) => aMinutos(a) >= 720 === aMinutos(b) 
 /**
  * Línea de horario de una parada, armada con sus bloques.
  * Caracas: «Tres bloques: 10:30 a. m. a 2:00 p. m., 2:00 a 5:30 p. m. y 5:30 a 9:00 p. m.»
- * Regiones: «Dos bloques de dos horas desde las 5:30 p. m.»
+ * Regiones: «A partir de las 5:30 p. m.» (sin hablar de bloques)
  */
 export function formatearBloques(formato: Formato, bloques: readonly BloqueHorario[]): string {
   if (bloques.length === 0) return CALENDARIO_FORMATO[formato].horario;
@@ -72,8 +72,7 @@ export function formatearBloques(formato: Formato, bloques: readonly BloqueHorar
     const lista = tramos.length > 1 ? `${tramos.slice(0, -1).join(", ")} y ${tramos.at(-1)}` : tramos[0];
     return `${palabra}: ${lista}`;
   }
-  const horas = (aMinutos(bloques[0]!.fin) - aMinutos(bloques[0]!.inicio)) / 60;
-  return `${palabra} de ${enPalabras(horas)} ${horas === 1 ? "hora" : "horas"} desde las ${hora12(bloques[0]!.inicio)}`;
+  return `A partir de las ${hora12(bloques[0]!.inicio)}`;
 }
 
 /** «Caracas · 4.ª edición». Única fuente de esta etiqueta: mapa, página de Caracas y listas de formularios. */

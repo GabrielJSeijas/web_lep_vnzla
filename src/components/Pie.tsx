@@ -30,10 +30,10 @@ export function Pie() {
       <div className="contenedor py-14">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <Logo className="h-[50px] w-auto" />
+            <Logo className="h-[68px] w-auto" />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
               <strong className="text-white">Liga Empresarial de Pádel de Venezuela.</strong>{" "}
-              Conectamos empresas reales dentro y fuera de la cancha en todo el país.
+              Conectamos empresas dentro y fuera de la cancha en todo el país
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Boton href={WHATSAPP_URL}>Escríbenos por WhatsApp</Boton>
@@ -92,6 +92,7 @@ export function Pie() {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/50 sm:flex-row">
+          {/* TODO(asset): logo de la Federación Venezolana de Pádel junto a «Avalada por…» (H40). */}
           <p>Avalada por la Federación Venezolana de Pádel</p>
           {RIF && <p>RIF: {RIF}</p>}
         </div>

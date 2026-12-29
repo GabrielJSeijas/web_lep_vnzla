@@ -1,5 +1,25 @@
 import { MapaEspana } from "./MapaEspana";
 
+/** Banderas pequeñas (Venezuela y España) para que se entienda contra quién se juega. */
+function Bandera({ pais }: { pais: "ve" | "es" }) {
+  return pais === "ve" ? (
+    <svg viewBox="0 0 24 16" role="img" aria-label="Bandera de Venezuela" className="inline-block h-4 w-6 rounded-[2px] align-[-2px] shadow-sm">
+      <rect width="24" height="5.34" fill="#ffcc00" />
+      <rect y="5.33" width="24" height="5.34" fill="#00247d" />
+      <rect y="10.66" width="24" height="5.34" fill="#cf142b" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const a = Math.PI * (0.18 + (0.64 * i) / 7);
+        return <circle key={i} cx={12 - Math.cos(a) * 5.2} cy={10.4 - Math.sin(a) * 3.4} r="0.55" fill="#fff" />;
+      })}
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 16" role="img" aria-label="Bandera de España" className="inline-block h-4 w-6 rounded-[2px] align-[-2px] shadow-sm">
+      <rect width="24" height="16" fill="#aa151b" />
+      <rect y="4" width="24" height="8" fill="#f1bf00" />
+    </svg>
+  );
+}
+
 export function Intercambio() {
   return (
     <section
@@ -35,10 +55,10 @@ export function Intercambio() {
 
       <div className="contenedor grid items-center gap-10 py-14 md:grid-cols-[1fr_auto] md:gap-14 md:py-16">
         <div>
-          <p className="t-antetitulo text-[#0f2147]/80">Intercambio internacional</p>
-          <h2 className="t-seccion mt-3 leading-[1.08]! text-[#0f2147]">
-            La selección LEP viaja a España
-          </h2>
+          <h2 className="t-seccion leading-[1.08]! text-[#0f2147]">Intercambio internacional | España</h2>
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-extrabold text-[#0f2147]">
+            <Bandera pais="ve" /> LEP Venezuela vs. <Bandera pais="es" /> Liga Empresarial de España
+          </p>
           <p className="t-texto mt-4 max-w-[560px] text-[#0f2147]/80">
             Madrid y Mallorca. Se juega en 6.ª y Master 45. La selección, los costos y la agenda se anuncian el 1 de junio.
           </p>
@@ -50,13 +70,6 @@ export function Intercambio() {
             aria-hidden
             className="pointer-events-none absolute -inset-6 rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(22,41,110,0.12)_0%,transparent_70%)] blur-xl"
           />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -right-12 -bottom-10 select-none text-6xl font-black tracking-tight text-transparent opacity-15"
-            style={{ WebkitTextStroke: "1.5px #0f2147" }}
-          >
-            ESP
-          </span>
           <div className="relative z-10 w-full">
             <MapaEspana />
           </div>

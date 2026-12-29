@@ -86,6 +86,20 @@ export function PanelPreinscripciones({
     const base = filtrarCola(items, filtro, texto);
     return filtro === "nueva" ? base.filter((i) => !vistas.has(i.id)) : base;
   }, [items, filtro, texto, vistas]);
+  // Equipos por categoría (sin contar los aprobados ya contados aparte): total y cuántos tienen datos pendientes.
+  const porCategoria = useMemo(() => {
+    const m = new Map<string, { total: number; incompletos: number }>();
+    for (const i of items) {
+      if (i.situacion === "DEVUELTA") continue;
+      for (const c of i.categorias) {
+        const f = m.get(c) ?? { total: 0, incompletos: 0 };
+        f.total += 1;
+        if (i.faltantes.length > 0) f.incompletos += 1;
+        m.set(c, f);
+      }
+    }
+    return [...m.entries()].sort(([a], [b]) => a.localeCompare(b, "es"));
+  }, [items]);
   const actual = items.find((i) => i.id === id) ?? null;
   const est = (actual && estados[actual.id]) || vacio;
 
@@ -190,6 +204,16 @@ export function PanelPreinscripciones({
         lista={
           <>
             <Buscador valor={texto} onCambio={setTexto} placeholder="Buscar empresa, contacto o categoría" etiqueta="Buscar inscripciones" />
+            {porCategoria.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5" aria-label="Equipos por categoría">
+                {porCategoria.map(([c, f]) => (
+                  <li key={c} className="rounded-lg bg-[var(--lep-surface-muted)] px-2.5 py-1 text-xs font-bold text-[var(--lep-navy)]">
+                    {c}: {f.total} {f.total === 1 ? "equipo" : "equipos"}
+                    {f.incompletos > 0 && <span className="font-medium text-[var(--lep-text-muted)]"> · {f.incompletos} con datos pendientes</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por estado">
               {PILDORAS.map((p) => (
                 <Pildora key={p.clave} activa={filtro === p.clave} onClick={() => setFiltro(p.clave)}>
@@ -249,6 +273,7 @@ export function PanelPreinscripciones({
                             {p.categorias.map((c) => <CategoryChip key={c}>{c}</CategoryChip>)}
                             <span className="text-xs text-[var(--lep-text-muted)]">{p.jugadores.length} jugadores · {fechaCorta(p.creadaEn)}</span>
                             {alertas > 0 && <StatusBadge tono="alerta">! {alertas} {alertas === 1 ? "alerta" : "alertas"}</StatusBadge>}
+                            {p.faltantes.length > 0 && <StatusBadge tono="borrador">Faltan {p.faltantes.length} datos</StatusBadge>}
                           </div>
                         </div>
                       </div>
@@ -267,6 +292,16 @@ export function PanelPreinscripciones({
           ) : (
             <div ref={fichaRef} className="flex min-h-full flex-col gap-4 pb-4">
               <button type="button" onClick={() => setVer(false)} className={`${BOTON_CONTORNO} self-start lg:hidden`}>← Volver a la lista</button>
+
+              {actual.faltantes.length > 0 && (
+                <div role="note" className="rounded-2xl border border-[#e8c34a] bg-[#fff8e1] p-4 text-sm text-[#5a4400]">
+                  <p className="font-extrabold">Datos que aún faltan ({actual.faltantes.length})</p>
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+                    {actual.faltantes.map((f) => <li key={f}>{f}</li>)}
+                  </ul>
+                  <p className="mt-2 text-xs">El equipo los completa desde su panel. Puedes aprobar igual; lo que ya cargó se conserva.</p>
+                </div>
+              )}
 
               <header className="rounded-2xl bg-[var(--lep-surface)] p-5 shadow-xs">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -410,7 +445,7 @@ export function PanelPreinscripciones({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
                               <p className="font-bold text-[var(--lep-text)]">{j.nombre}</p>
-                              <p className="text-xs text-[var(--lep-text-muted)]">{j.cedula} · {j.categoria} · {j.posicion || "Sin posición"}</p>
+                              <p className="text-xs text-[var(--lep-text-muted)]">{j.cedula || "Sin cédula"} · Federación: {j.categoriaFederacion || "sin indicar"}</p>
                             </div>
                             {actual.situacion !== "APROBADA" && (
                               <Decision nombre={j.nombre} valor={d} deshabilitado={soloLectura} onCambio={(v) => cambiar(actual.id, (e) => ({ ...e, decisiones: { ...e.decisiones, [j.cedula]: v } }))} />

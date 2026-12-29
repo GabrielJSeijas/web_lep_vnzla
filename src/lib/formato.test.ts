@@ -74,11 +74,11 @@ describe("textos de la diseñadora (26-12)", () => {
     );
   });
   it("línea de horario de las regiones", () => {
-    expect(formatearBloques("INTERIOR", regiones)).toBe("Dos bloques de dos horas desde las 5:30 p. m.");
+    expect(formatearBloques("INTERIOR", regiones)).toBe("A partir de las 5:30 p. m.");
   });
   it("si los bloques se mueven media hora, la línea los sigue", () => {
     expect(formatearBloques("INTERIOR", [{ inicio: "18:00", fin: "20:00" }, { inicio: "20:30", fin: "22:30" }])).toBe(
-      "Dos bloques de dos horas desde las 6:00 p. m.",
+      "A partir de las 6:00 p. m.",
     );
   });
   it("partidos garantizados", () => {

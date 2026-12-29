@@ -1,9 +1,24 @@
-const PASOS = [
-  ["Eliges tu ciudad", "Ocho torneos en siete ciudades. Juegas donde te sirva."],
-  ["Inscribes tu equipo", "Mínimo cuatro jugadores en Regiones, diez en Caracas. No tienen que ser empleados."],
-  ["Juegas tu categoría", "Seis partidos garantizados en Regiones, dieciocho en Caracas."],
-  ["Te quedan las relaciones", "Conociste a las empresas con las que querías hablar."],
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+// Cada paso es un enlace: ciudad → mapa; inscribes → formulario; categoría → Fórmula LEP; relaciones → empresas.
+const PASOS: { titulo: string; texto: string; href: string }[] = [
+  { titulo: "Eliges tu ciudad", texto: "8 torneos en 7 ciudades, elige dónde quieres jugar", href: "/#temporada" },
+  {
+    titulo: "Inscribes tu equipo",
+    texto: "Mínimo 4 jugadores en regiones y 10 en Caracas. Refuerza tu equipo con aliados, clientes, proveedores y amigos de la empresa",
+    href: "/inscripcion",
+  },
+  { titulo: "Juegas tu categoría", texto: "6 partidos garantizados en regiones, 18 en Caracas", href: "/bases" },
+  { titulo: "Te quedan las relaciones", texto: "Conociste a las empresas con las que querías hablar", href: "/#equipos" },
 ];
+
+/** Las cantidades van en número y destacadas. */
+function conCifras(texto: string): ReactNode[] {
+  return texto.split(/(\d+)/).map((t, i) =>
+    /^\d+$/.test(t) ? <strong key={i} className="font-black text-[#16296e]">{t}</strong> : t,
+  );
+}
 
 export function ComoFunciona() {
   return (
@@ -49,8 +64,8 @@ export function ComoFunciona() {
           <p className="text-xs font-black tracking-[0.22em] text-[#a8cc12] uppercase">
             Así se entra
           </p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-[#16296e] uppercase sm:text-4xl">
-            Cuatro pasos para estar en cancha
+          <h2 className="mt-2 text-3xl font-black tracking-tight text-[#16296e] uppercase sm:text-4xl lg:whitespace-nowrap">
+            <span className="text-[1.35em] text-[#6d8700]">4</span> pasos para estar en la cancha
           </h2>
         </div>
 
@@ -61,7 +76,7 @@ export function ComoFunciona() {
             className="pointer-events-none absolute top-[18px] right-[12%] left-[12%] hidden h-[2px] bg-[#16296e]/20 lg:block"
           />
 
-          {PASOS.map(([titulo, texto], i) => (
+          {PASOS.map(({ titulo, texto, href }, i) => (
             <li
               key={titulo}
               className="relative flex flex-col items-start lg:items-center lg:text-center"
@@ -83,12 +98,12 @@ export function ComoFunciona() {
                 <span className="h-2.5 w-2.5 rounded-full bg-[#c3e72e]" />
               </span>
 
-              <h3 className="relative z-10 mt-6 text-[18px] font-black text-[#16296e]">
-                {titulo}
-              </h3>
-              <p className="relative z-10 mt-2 max-w-[27ch] text-[15px] leading-relaxed text-[#3d4c75]">
-                {texto}
-              </p>
+              <Link href={href} className="group relative z-10 mt-6 flex flex-col items-start rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16296e] lg:items-center">
+                <h3 className="text-[18px] font-black text-[#16296e] underline decoration-[#c3e72e] decoration-2 underline-offset-4 transition group-hover:text-[#1e45ae]">
+                  {titulo}
+                </h3>
+                <p className="mt-2 max-w-[30ch] text-[15px] leading-relaxed text-[#3d4c75]">{conCifras(texto)}</p>
+              </Link>
             </li>
           ))}
         </ol>
