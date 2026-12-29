@@ -124,7 +124,7 @@ export function PanelJugadores({
       <div
         role="group"
         aria-label="Filtrar por equipo"
-        className="overflow-x-auto pb-2"
+        className="overflow-x-auto px-1.5 pt-1.5 pb-2.5"
       >
         {equiposEnCategoria.length === 0 ? (
           <p className="text-xs font-medium text-[var(--lep-text-muted)]">
@@ -142,7 +142,7 @@ export function PanelJugadores({
                   aria-label={`Filtrar por ${eq.nombre}`}
                   aria-pressed={activo}
                   title={eq.nombre}
-                  className={`shrink-0 rounded-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lep-navy)] ${
+                  className={`inline-flex shrink-0 rounded-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lep-navy)] ${
                     activo ? "opacity-100" : "opacity-80 hover:opacity-100"
                   }`}
                 >
