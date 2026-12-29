@@ -4,11 +4,11 @@ import { EdicionesPrevias } from "@/components/EdicionesPrevias";
 import { FranjaBolsa } from "@/components/portada/Bolsa";
 import { ComoFunciona } from "@/components/portada/ComoFunciona";
 import { BloqueEtapa } from "./_secciones/etapas";
-import { Empresas, UltimosResultados } from "./_secciones/portada/EmpresasYResultados";
+import { UltimosResultados } from "./_secciones/portada/EmpresasYResultados";
 import { Heroe } from "./_secciones/portada/Heroe";
 import { Intercambio } from "@/components/portada/Intercambio";
 import { Lepworking } from "@/components/portada/Lepworking";
-import { Aliados, Patrocinantes } from "./_secciones/portada/Patrocinantes";
+import { MarcasJuntas } from "@/components/portada/MarcasJuntas";
 import { Cierre, Preguntas } from "@/components/portada/PreguntasYCierre";
 import { QueIncluye } from "@/components/portada/QueIncluye";
 import { QuienesSomos } from "@/components/portada/QuienesSomos";
@@ -31,17 +31,8 @@ export default function Portada() {
       <QuienesSomos /> {/* 6 */}
       <ComoFunciona /> {/* 7 */}
       <QueIncluye /> {/* 8 */}
-      <Suspense>
-        <Patrocinantes /> {/* 9 */}
-      </Suspense>
       <Lepworking /> {/* 11 */}
       <FranjaBolsa /> {/* 12 */}
-      <Suspense>
-        <Aliados />
-      </Suspense>
-      <Suspense>
-        <Empresas /> {/* 13 */}
-      </Suspense>
       <Suspense>
         <UltimosResultados /> {/* 14 */}
       </Suspense>
@@ -49,6 +40,9 @@ export default function Portada() {
         <EdicionesPrevias />
       </Suspense>
       <Preguntas /> {/* 15 */}
+      <Suspense>
+        <MarcasJuntas /> {/* los tres carruseles juntos, al final */}
+      </Suspense>
       <Cierre /> {/* 16 */}
     </>
   );

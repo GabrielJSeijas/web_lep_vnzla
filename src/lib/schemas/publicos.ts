@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { COMO_SUPO, MAX_JUGADORES, NIVELES_PATROCINIO, SECTORES } from "../constantes";
+import { COMO_SUPO, MAX_JUGADORES, SECTORES } from "../constantes";
 import { VALORES_NIVEL_PADEL } from "../equipo/preinscripcion";
 import {
   casilla, cedulaVE, CODIGOS_CATEGORIA, correo, honeypot, lista, opcional, telefonoVE, texto,
@@ -107,22 +107,6 @@ export function esquemaPreinscripcionV2() {
     jugadores: z.array(esquemaJugadorV2).max(MAX_JUGADORES, { error: `Máximo ${MAX_JUGADORES} jugadores por equipo` }),
   });
 }
-
-export const esquemaPatrocinio = z.object({
-  empresa: texto("Escribe el nombre de tu empresa", 2),
-  sector: lista(SECTORES, "Elige el sector"),
-  nombre: texto("Escribe tu nombre", 2),
-  cargo: opcional(),
-  whatsapp: telefonoVE,
-  correo,
-  nivel: lista(
-    NIVELES_PATROCINIO.map((n) => n.valor) as ["CIRCUITO", "REGIONAL", "ALIADO"],
-    "Elige qué te interesa",
-  ),
-  ciudades: z.array(z.string()).min(1, { error: "Elige al menos una ciudad" }),
-  objetivo: opcional(600),
-  sitio_web: honeypot,
-});
 
 export const esquemaBolsa = z.object({
   tipo: z.enum(["BUSCO_EQUIPO", "BUSCO_JUGADOR"]),
