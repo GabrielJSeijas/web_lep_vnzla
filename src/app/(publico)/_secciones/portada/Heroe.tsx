@@ -8,8 +8,11 @@ import { FotoFondo } from "@/components/FotoFondo";
 import { MapaVenezuela, type PuntoMapa } from "@/components/portada/MapaVenezuela";
 import { ParadaDestacada } from "@/components/portada/ParadaDestacada";
 
-async function Mapa() {
-  const [estados, destacadas] = await Promise.all([getEstadosConEdiciones(), obtenerParadasDestacadas()]);
+async function ContenidoHero() {
+  const [estados, destacadas] = await Promise.all([
+    getEstadosConEdiciones(),
+    obtenerParadasDestacadas(),
+  ]);
   const activos = new Set(destacadas.map((d) => d.estado.slug));
   const puntos: PuntoMapa[] = estados.flatMap((e) => {
     const ciudad = CIUDADES[e.slug];
@@ -31,7 +34,50 @@ async function Mapa() {
       activo: activos.has(e.slug),
     };
   });
-  return <MapaVenezuela puntos={puntos} />;
+
+  if (destacadas.length === 0) {
+    return (
+      <div className="contenedor flex flex-1 flex-col items-center justify-center pt-4 pb-12 text-center">
+        <p className="t-antetitulo text-lima">Temporada 2027</p>
+        <h1 className="mt-1.5 max-w-[590px] text-[18px] leading-snug font-bold tracking-[4px] uppercase sm:text-[22px] sm:tracking-[5px] lg:text-[24px]">
+          Elige dónde juega tu empresa
+        </h1>
+        <div className="mt-2 w-full max-w-[640px]">
+          <MapaVenezuela puntos={puntos} />
+        </div>
+      </div>
+    );
+  }
+
+  const dosTarjetas = destacadas.length > 1;
+  return (
+    <div
+      className={`contenedor grid flex-1 items-center gap-6 pt-3 pb-12 lg:gap-8 ${
+        dosTarjetas
+          ? "lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]"
+          : "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]"
+      }`}
+    >
+      {/* Móvil: primero las tarjetas activas; en escritorio el mapa va a la izquierda. */}
+      <div className="order-2 lg:order-1">
+        <p className="t-antetitulo text-lima">Temporada 2027</p>
+        <h1
+          className={`mt-1.5 max-w-[540px] leading-snug font-bold tracking-[4px] uppercase sm:tracking-[5px] ${
+            dosTarjetas ? "text-[16px] sm:text-[19px] lg:text-[21px]" : "text-[18px] sm:text-[22px] lg:text-[24px]"
+          }`}
+        >
+          Elige dónde juega tu empresa
+        </h1>
+        <div className={`w-full ${dosTarjetas ? "max-w-[520px] xl:max-w-[560px]" : "max-w-[620px] xl:max-w-[650px]"}`}>
+          <MapaVenezuela puntos={puntos} />
+        </div>
+      </div>
+
+      <div className="order-1 lg:order-2 lg:flex lg:justify-end">
+        <ParadaDestacada paradas={destacadas} />
+      </div>
+    </div>
+  );
 }
 
 export function Heroe() {
@@ -59,27 +105,16 @@ export function Heroe() {
         </svg>
         <div className="absolute right-[18%] -bottom-24 h-[340px] w-[520px] -rotate-12 rounded-full bg-[#1e45ae]/30 blur-[110px]" />
       </div>
-      <div className="contenedor grid flex-1 items-center gap-6 pt-3 pb-12 lg:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] lg:gap-8">
-        {/* Móvil: primero la parada y sus botones; en escritorio el mapa va a la izquierda. */}
-        <div className="order-2 lg:order-1">
-          <p className="t-antetitulo text-lima">Temporada 2027</p>
-          {/* Misma fuente que «Temporada 2027», un poco más grande, para que el mapa y la parada entren en la primera pantalla. */}
-          <h1 className="mt-1.5 max-w-[590px] text-[18px] leading-snug font-bold tracking-[4px] uppercase sm:text-[22px] sm:tracking-[5px] lg:text-[24px]">
-            Elige dónde juega tu empresa
-          </h1>
-          <div className="w-full max-w-[700px] xl:max-w-[740px]">
-            <Suspense fallback={<div className="aspect-[6/5]" />}>
-              <Mapa />
-            </Suspense>
-          </div>
-        </div>
 
-        <div className="order-1 lg:order-2 lg:flex lg:justify-end">
-          <Suspense fallback={<div className="min-h-[300px] rounded-2xl bg-blanco/10" />}>
-            <ParadaDestacada />
-          </Suspense>
-        </div>
-      </div>
+      <Suspense
+        fallback={
+          <div className="contenedor flex flex-1 items-center justify-center pt-4 pb-12">
+            <div className="aspect-[6/5] w-full max-w-[600px]" />
+          </div>
+        }
+      >
+        <ContenidoHero />
+      </Suspense>
 
       <a
         href="#intercambio"
