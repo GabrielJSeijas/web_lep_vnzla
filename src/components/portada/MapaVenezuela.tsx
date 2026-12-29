@@ -22,9 +22,10 @@ export type PuntoMapa = {
 };
 
 const posicionEtiqueta = {
-  arriba: "bottom-full left-1/2 -translate-x-1/2 text-center mb-px",
-  // Para etiquetas altas (Caracas, con dos ediciones): crece hacia la izquierda y no pisa a Nueva Esparta.
-  arribaIzquierda: "bottom-full right-1/2 translate-x-3 text-right mb-px",
+  // Nueva Esparta: desplazada a la derecha para dar aire a Caracas.
+  arriba: "bottom-full left-1/2 -translate-x-1/2 ml-5 sm:ml-8 text-center mb-1",
+  // Para etiquetas altas (Caracas, con dos ediciones): más a la derecha y arriba para no chocar con la costa ni pisar a Nueva Esparta.
+  arribaIzquierda: "bottom-full right-1/2 translate-x-9 sm:translate-x-12 text-right mb-1 sm:mb-1.5",
   abajo: "top-full left-1/2 -translate-x-1/2 text-center mt-px",
   izquierda: "right-full top-1/2 -translate-y-1/2 text-right mr-2.5 sm:mr-3.5",
   // Solo para Zulia: aleja el texto del borde del lago de Maracaibo sin mover el punto.
