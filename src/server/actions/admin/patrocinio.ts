@@ -23,8 +23,8 @@ const esquemaMarca = z.object({
 });
 
 const esquemaOrdenCarrusel = z.object({
-  ordenPatrocinante: z.number().int().min(0).max(999).optional(),
-  ordenEquipos: z.number().int().min(0).max(999).optional(),
+  ordenPatrocinante: z.number().int().min(1).max(999).optional(),
+  ordenEquipos: z.number().int().min(1).max(999).optional(),
 });
 
 const SECTOR_POR_DEFECTO = "Por definir";

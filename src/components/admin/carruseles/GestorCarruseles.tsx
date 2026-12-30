@@ -81,20 +81,37 @@ function InputOrden({
   deshabilitado: boolean;
   onGuardar: (n: number) => void;
 }) {
-  const [valor, setValor] = useState(String(valorInicial));
+  const base = Math.max(1, valorInicial);
+  const [valor, setValor] = useState(String(base));
 
-  function confirmar() {
-    const num = Number(valor);
-    if (!Number.isInteger(num) || num < 0 || num > 999 || num === valorInicial) {
-      setValor(String(valorInicial));
+  function confirmar(candidato?: number) {
+    const num = candidato ?? Number(valor);
+    if (!Number.isInteger(num) || num < 1 || num > 999) {
+      setValor(String(base));
       return;
     }
+    if (num === valorInicial) {
+      setValor(String(num));
+      return;
+    }
+    setValor(String(num));
     onGuardar(num);
   }
 
   return (
-    <label className="inline-flex items-center gap-1 rounded-md border border-[var(--lep-border-strong)] bg-white px-1.5 py-1 text-[11px] font-bold text-[var(--lep-text-muted)]">
-      <span>{prefijo}:</span>
+    <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-[var(--lep-border-strong)] bg-white shadow-2xs">
+      <span className="flex h-full items-center border-r border-[var(--lep-border)] bg-[var(--lep-surface-muted)] px-2 text-[10px] font-extrabold text-[var(--lep-navy)]">
+        {prefijo}
+      </span>
+      <button
+        type="button"
+        disabled={deshabilitado || base <= 1}
+        aria-label={`Subir prioridad (${etiqueta})`}
+        onClick={() => confirmar(Math.max(1, base - 1))}
+        className="flex h-full w-6 items-center justify-center text-xs font-black text-[var(--lep-navy)] transition hover:bg-[var(--lep-surface-muted)] disabled:cursor-not-allowed disabled:opacity-30"
+      >
+        −
+      </button>
       <input
         type="text"
         inputMode="numeric"
@@ -103,16 +120,25 @@ function InputOrden({
         disabled={deshabilitado}
         aria-label={etiqueta}
         onChange={(e) => setValor(e.target.value.replace(/\D/g, ""))}
-        onBlur={confirmar}
+        onBlur={() => confirmar()}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
             confirmar();
           }
         }}
-        className="w-8 bg-transparent text-center font-mono text-xs font-bold text-[var(--lep-navy)] focus:outline-none"
+        className="h-full w-8 bg-transparent text-center font-mono text-xs font-extrabold text-[var(--lep-navy)] focus:outline-none"
       />
-    </label>
+      <button
+        type="button"
+        disabled={deshabilitado || base >= 999}
+        aria-label={`Bajar prioridad (${etiqueta})`}
+        onClick={() => confirmar(Math.min(999, base + 1))}
+        className="flex h-full w-6 items-center justify-center text-xs font-black text-[var(--lep-navy)] transition hover:bg-[var(--lep-surface-muted)] disabled:cursor-not-allowed disabled:opacity-30"
+      >
+        +
+      </button>
+    </div>
   );
 }
 
