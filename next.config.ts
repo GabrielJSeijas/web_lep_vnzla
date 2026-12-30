@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   images: {
     qualities: [75, 90],
   },
+  // La vista /resultados se eliminó: los enlaces viejos llevan al inicio.
+  async redirects() {
+    return [{ source: "/resultados", destination: "/", permanent: true }];
+  },
   async headers() {
     const seguridad = [
       { key: "X-Content-Type-Options", value: "nosniff" },

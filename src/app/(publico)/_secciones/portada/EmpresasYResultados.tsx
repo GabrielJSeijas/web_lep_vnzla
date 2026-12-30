@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getUltimosResultados, hayPartidosJugados } from "@/server/queries/partidos";
 import { obtenerConfigWeb } from "@/server/queries/config";
 import { TarjetaPartido } from "@/components/TarjetaPartido";
@@ -17,11 +16,6 @@ export async function UltimosResultados() {
             <TarjetaPartido key={p.id} partido={p} />
           ))}
         </div>
-        <p className="mt-8 text-center">
-          <Link href="/resultados" className="inline-block border-b-2 border-lima pb-1 text-[15px] font-bold text-real">
-            Ver la tabla completa
-          </Link>
-        </p>
       </div>
     </section>
   );
