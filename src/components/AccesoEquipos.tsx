@@ -71,9 +71,6 @@ function FondoGeometria() {
     >
       <polygon points="1040,0 1440,0 1440,260 880,260" fill="#1e45ae" fillOpacity="0.22" />
       <line x1="1038" y1="0" x2="878" y2="260" stroke="#c3e72e" strokeOpacity="0.22" strokeWidth="1.2" />
-      <rect x="1150" y="28" width="210" height="204" rx="8" stroke="#ffffff" strokeOpacity="0.06" strokeWidth="1.2" />
-      <line x1="1255" y1="28" x2="1255" y2="232" stroke="#ffffff" strokeOpacity="0.06" strokeWidth="1.2" />
-      <line x1="1150" y1="130" x2="1360" y2="130" stroke="#ffffff" strokeOpacity="0.06" strokeWidth="1.2" />
     </svg>
   );
 }
@@ -98,7 +95,7 @@ export function AccesoEquipos({ banda = false }: { banda?: boolean }) {
       <div className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-[#091530] via-[#0f2147] to-[#16296e] p-7 text-blanco shadow-[0_18px_48px_-18px_rgba(9,21,48,0.45)] sm:p-9">
         <FondoGeometria />
         <div className="flex flex-col items-center text-center">
-          <h2 className="text-2xl leading-tight font-black tracking-tight text-balance sm:text-[28px]">
+          <h2 className="t-seccion text-2xl! leading-[1.08]! sm:text-[28px]!">
             ¿Juegas con un equipo inscrito?
           </h2>
           <p className="mt-2.5 max-w-[54ch] text-sm leading-relaxed text-white/80 sm:text-[15px]">
@@ -127,7 +124,7 @@ export function AccesoEquipos({ banda = false }: { banda?: boolean }) {
       <FondoGeometria />
       <div className="contenedor grid items-center gap-8 py-12 md:py-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-12">
         <div className="text-center lg:text-left">
-          <h2 className="text-2xl leading-[1.1] font-black tracking-tight text-balance sm:text-3xl lg:text-[34px]">
+          <h2 className="t-seccion leading-[1.08]!">
             ¿Juegas con un equipo inscrito?
           </h2>
           <p className="mx-auto mt-3 max-w-[54ch] text-sm leading-relaxed text-white/80 sm:text-base lg:mx-0">
