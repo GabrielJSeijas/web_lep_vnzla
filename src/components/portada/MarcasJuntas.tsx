@@ -8,12 +8,12 @@ const MASCARA = "linear-gradient(to right, transparent, black 6%, black 94%, tra
 function Fila({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <div className="mt-10 first:mt-0">
-      <h3 className="contenedor text-center font-display text-xl font-black tracking-[0.14em] text-white uppercase md:text-2xl">
+      <h3 className="contenedor text-center font-display text-xl font-black tracking-[0.14em] text-[#0f2147] uppercase md:text-2xl">
         {titulo}
       </h3>
       <div aria-hidden className="mx-auto mt-3 h-[2px] w-10 rounded-full bg-[#c3e72e]" />
-      {/* Cinta blanca sobre el fondo azul: los logos van sobre blanco, sin fichas. */}
-      <div className="mt-5 bg-blanco py-5" style={{ maskImage: MASCARA, WebkitMaskImage: MASCARA }}>
+      {/* Logos directo sobre fondo blanco con desvanecido lateral suave. */}
+      <div className="mt-5 py-4" style={{ maskImage: MASCARA, WebkitMaskImage: MASCARA }}>
         {children}
       </div>
     </div>
@@ -29,13 +29,8 @@ export async function MarcasJuntas() {
   return (
     <section
       id="marcas"
-      className="relative isolate overflow-hidden bg-gradient-to-br from-[#0a1736] via-[#12265c] to-[#1a3b96] py-14 text-white md:py-[72px]"
+      className="sobre-claro relative isolate overflow-hidden bg-white py-14 text-[#0f2147] md:py-[72px]"
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07]"
-        style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)", backgroundSize: "28px 28px" }}
-      />
       <Fila titulo="Patrocinantes principales">
         <CarruselLogos logos={logosVisibles(principales, PATROCINANTES_2026.principales)} version="marcasPrincipales" />
       </Fila>
