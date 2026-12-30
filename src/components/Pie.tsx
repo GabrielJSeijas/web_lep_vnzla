@@ -30,7 +30,7 @@ export function Pie() {
       <div className="contenedor py-14">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <Logo color="color" className="h-[80px] w-auto" />
+            <Logo color="color" className="h-[85px] w-auto" />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
               <strong className="text-white">Liga Empresarial de Pádel de Venezuela.</strong>{" "}
               Conectamos empresas dentro y fuera de la cancha en todo el país
