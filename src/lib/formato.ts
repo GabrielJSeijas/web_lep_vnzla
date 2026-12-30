@@ -19,7 +19,7 @@ export type DatosFormato = {
 };
 
 export const lineaBCV =
-  "Se factura a la empresa en bolívares a la tasa del BCV, IVA incluido";
+  "Pago en USD a tasa del BCV, facturado a la empresa, más IVA";
 
 /** Días y horario dependen del formato (guía, sección 5). */
 export const CALENDARIO_FORMATO: Record<

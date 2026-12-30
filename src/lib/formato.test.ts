@@ -31,7 +31,7 @@ describe("textoFormato", () => {
         partidosFinal: 2,
       }),
     ).toBe(
-      "Cinco días, de martes a sábado, desde las 5:30 de la tarde. Seis partidos garantizados y dos más si llegas a la final. Mínimo cuatro jugadores por equipo. Todo incluido: 60\u00a0$ por jugador, mínimo 240\u00a0$ por equipo. Se factura a la empresa en bolívares a la tasa del BCV, IVA incluido.",
+      "Cinco días, de martes a sábado, desde las 5:30 de la tarde. Seis partidos garantizados y dos más si llegas a la final. Mínimo cuatro jugadores por equipo. Todo incluido: 60\u00a0$ por jugador, mínimo 240\u00a0$ por equipo. Pago en USD a tasa del BCV, facturado a la empresa, más IVA.",
     );
   });
   it("Caracas", () => {
@@ -45,7 +45,7 @@ describe("textoFormato", () => {
         partidosFinal: 6,
       }),
     ).toBe(
-      "Siete sábados seguidos, desde las 10:30 de la mañana. Dieciocho partidos garantizados y seis más si llegas a la final. Mínimo diez jugadores por equipo. Todo incluido: 85\u00a0$ por jugador, mínimo 850\u00a0$ por equipo. Se factura a la empresa en bolívares a la tasa del BCV, IVA incluido.",
+      "Siete sábados seguidos, desde las 10:30 de la mañana. Dieciocho partidos garantizados y seis más si llegas a la final. Mínimo diez jugadores por equipo. Todo incluido: 85\u00a0$ por jugador, mínimo 850\u00a0$ por equipo. Pago en USD a tasa del BCV, facturado a la empresa, más IVA.",
     );
   });
 });
