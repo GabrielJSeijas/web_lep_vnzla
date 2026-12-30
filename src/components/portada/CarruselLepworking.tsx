@@ -110,7 +110,7 @@ export function CarruselLepworking({ slides }: { slides: SlideLepworking[] }) {
             type="button"
             onClick={() => mover(-1)}
             aria-label="Imagen anterior"
-            className="absolute top-1/2 left-3 z-10 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-[#0f2147] shadow-lg backdrop-blur-sm transition hover:scale-105 hover:bg-[#c3e72e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
+            className="absolute top-1/2 left-3 z-10 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/20 text-white/90 ring-1 ring-white/25 backdrop-blur-sm transition hover:scale-105 hover:bg-[#c3e72e] hover:text-[#0f2147] hover:ring-[#c3e72e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
           >
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M15 6l-6 6 6 6" />
@@ -121,7 +121,7 @@ export function CarruselLepworking({ slides }: { slides: SlideLepworking[] }) {
             type="button"
             onClick={() => mover(1)}
             aria-label="Siguiente imagen"
-            className="absolute top-1/2 right-3 z-10 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-[#0f2147] shadow-lg backdrop-blur-sm transition hover:scale-105 hover:bg-[#c3e72e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
+            className="absolute top-1/2 right-3 z-10 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/20 text-white/90 ring-1 ring-white/25 backdrop-blur-sm transition hover:scale-105 hover:bg-[#c3e72e] hover:text-[#0f2147] hover:ring-[#c3e72e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
           >
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M9 6l6 6-6 6" />
