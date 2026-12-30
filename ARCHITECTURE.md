@@ -9,7 +9,7 @@
   - Base de Datos & ORM: PostgreSQL 16 + Prisma `6.19.3` (13 migraciones; última: `20261230044531_edicion_inscripciones_cerradas`)
   - Validación, Auth, Storage y Correo: Zod `4.6.7`, `jose` (JWT cookie), `bcryptjs`, `@vercel/blob` `3.0.1` (fallback local `public/uploads/` en dev), Resend (`6.45.0`, fallback a consola en dev)
   - Testing: Vitest `5.1.2` (`47` suites / `508` tests, incl. `170` de privacidad, `19` de `equipo.test.ts`, `10` de `parada-destacada.test.ts`, `9` de `storage.test.ts` y `7` de `contratos.test.ts`) + verificación E2E en navegador real
-- **Métrica del grafo (`codebase-memory-mcp`):** `377` archivos indexados, `3,271` nodos, `12,732` aristas (excluye `docs/` y `tasks/`).
+- **Métrica del grafo (`codebase-memory-mcp`):** `379` archivos indexados, `3,308` nodos, `12,801` aristas (excluye `docs/` y `tasks/`).
 
 ## 2. Mapa del Sistema & Responsabilidades
 - **`src/proxy.ts`**: primera barrera de redirección/protección para `/admin` y `/equipo`.
