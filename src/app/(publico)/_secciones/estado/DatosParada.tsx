@@ -70,14 +70,10 @@ export function HeroEstado({ estado }: { estado: Estado }) {
       {/* Contenido principal: texto alineado a la izquierda, mapa completo a la derecha */}
       <div className="contenedor-estado relative z-10 grid items-center gap-8 py-10 sm:py-12 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10 lg:py-14">
         <div className="text-left">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="t-antetitulo text-[#c3e72e]">Temporada {TEMPORADA}</p>
-            {textoParada && (
-              <span className="inline-flex items-center rounded-full border border-[#c3e72e]/45 bg-[#c3e72e]/15 px-3 py-0.5 text-[11px] font-extrabold tracking-wider text-[#c3e72e] uppercase">
-                {textoParada}
-              </span>
-            )}
-          </div>
+          <p className="t-antetitulo text-[#c3e72e]">
+            Temporada {TEMPORADA}
+            {textoParada ? ` - ${textoParada}` : ""}
+          </p>
           <h1 className="mt-3 font-display text-3xl leading-[1.08] font-black tracking-tight text-white uppercase sm:text-4xl lg:text-5xl">
             {tituloEdicion}
           </h1>
