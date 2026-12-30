@@ -161,15 +161,19 @@ export function PanelEdiciones({ ediciones, esAdmin }: { ediciones: EdicionVista
                   </p>
                 </div>
 
-                <p className="text-sm">
-                  <b>{e.equipos}</b>
-                  {e.cupo ? ` / ${e.cupo}` : ""} equipos
-                </p>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {e.categorias.map((c) => (
-                    <CategoryChip key={c}>{c}</CategoryChip>
-                  ))}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+                  <p className="whitespace-nowrap">
+                    <b>{e.equipos}</b>
+                    {e.cupo ? ` / ${e.cupo}` : ""} equipos
+                  </p>
+                  {e.categorias.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[var(--lep-text-muted)]">Categorías:</span>
+                      {e.categorias.map((c) => (
+                        <CategoryChip key={c}>{c}</CategoryChip>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-auto flex flex-wrap gap-2 border-t border-[var(--lep-border)] pt-3">
