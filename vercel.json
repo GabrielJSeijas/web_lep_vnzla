@@ -5,7 +5,11 @@
       "main": true,
       "f2-Preproduccion": false,
       "feat/*": false,
-      "feature/*": false
+      "feature/*": false,
+      "chore/*": false,
+      "fix/*": false,
+      "docs/*": false,
+      "refactor/*": false
     }
   }
 }
