@@ -126,7 +126,7 @@ export function PanelEdiciones({ ediciones, esAdmin }: { ediciones: EdicionVista
       {visibles.length === 0 ? (
         <EmptyState titulo="No hay paradas con esos filtros." descripcion="Cambia el filtro o la búsqueda." />
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Paradas">
+        <ul className="grid gap-4 md:grid-cols-2" aria-label="Paradas">
           {visibles.map((e) => {
             const g = grupoFase(e);
             const abiertas = e.situacion === "INSCRIPCIONES_ABIERTAS";
@@ -176,24 +176,22 @@ export function PanelEdiciones({ ediciones, esAdmin }: { ediciones: EdicionVista
                   )}
                 </div>
 
-                <div className="mt-auto flex flex-wrap gap-2 border-t border-[var(--lep-border)] pt-3">
-                  <Link href={`/admin/ediciones/${e.id}`} className={BOTON_CONTORNO}>
+                <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--lep-border)] pt-3">
+                  <Link href={`/admin/ediciones/${e.id}`} className={`${BOTON_CONTORNO} whitespace-nowrap`}>
                     Editar
                   </Link>
                   <button
                     type="button"
                     onClick={() => irAParada(e.id, "/admin")}
-                    className={BOTON_CONTORNO}
+                    className={`${BOTON_CONTORNO} whitespace-nowrap`}
                   >
                     Resumen
                   </button>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
                   {g === "pre" && (
                     <>
                       <AccionDirecta
                         estilo={abiertas ? "peligro" : "lima"}
+                        className="whitespace-nowrap"
                         accion={() =>
                           cambiarSituacion(
                             e.id,
@@ -217,7 +215,7 @@ export function PanelEdiciones({ ediciones, esAdmin }: { ediciones: EdicionVista
                         <button
                           type="button"
                           onClick={() => irAParada(e.id, "/admin/armar-torneo")}
-                          className={BOTON_CONTORNO}
+                          className={`${BOTON_CONTORNO} whitespace-nowrap`}
                         >
                           Armar torneo
                         </button>
