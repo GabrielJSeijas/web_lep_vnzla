@@ -27,17 +27,3 @@ export function Pestanas({ items, activa, etiqueta }: { items: PestanaDef[]; act
     </nav>
   );
 }
-
-/** Pestañas compartidas por Cifras y Configuración (W-17). */
-export function AjustesTabs({ activa }: { activa: "cifras" | "configuracion" }) {
-  return (
-    <Pestanas
-      etiqueta="Ajustes del sitio"
-      activa={activa}
-      items={[
-        { clave: "cifras", etiqueta: "Cifras de portada", href: "/admin/cifras" },
-        { clave: "configuracion", etiqueta: "Configuración global", href: "/admin/configuracion" },
-      ]}
-    />
-  );
-}

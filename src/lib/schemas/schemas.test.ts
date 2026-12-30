@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { erroresPorCampo, esquemaBolsa, esquemaMinJugadores, esquemaPreinscripcionV2, FALTA_DATO, telefonoVE } from "./index";
+import { erroresPorCampo, esquemaBolsa, esquemaPreinscripcionV2, FALTA_DATO, telefonoVE } from "./index";
 
 describe("telefonoVE", () => {
   it("acepta formato con código de área y lo limpia", () => {
@@ -7,18 +7,6 @@ describe("telefonoVE", () => {
   });
   it("rechaza un número sin código de área", () => {
     expect(telefonoVE.safeParse("7092066").success).toBe(false);
-  });
-});
-
-describe("esquemaMinJugadores", () => {
-  it("acepta 0 y enteros positivos", () => {
-    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: 0 }).success).toBe(true);
-    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: 4 }).success).toBe(true);
-  });
-
-  it("rechaza negativos y decimales", () => {
-    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: -1 }).success).toBe(false);
-    expect(esquemaMinJugadores.safeParse({ minJugadoresParaAprobar: 2.5 }).success).toBe(false);
   });
 });
 

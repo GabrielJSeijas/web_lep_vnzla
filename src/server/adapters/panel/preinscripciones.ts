@@ -51,19 +51,6 @@ export type PreinscripcionVista = {
   urlGrupo: string;
 };
 
-/**
- * Mínimo de jugadores aprobados para aprobar una inscripción (`ConfiguracionWeb.minJugadoresParaAprobar`).
- * No retroactivo: default `0` si aún no existe la fila global.
- */
-export async function minJugadoresParaAprobar(): Promise<number> {
-  if (hayPruebas()) return almacenPrueba().minJugadores;
-  const cfg = await db.configuracionWeb.findUnique({
-    where: { id: 1 },
-    select: { minJugadoresParaAprobar: true },
-  });
-  return cfg?.minJugadoresParaAprobar ?? 0;
-}
-
 export async function colaPreinscripciones(edicionId: number): Promise<PreinscripcionVista[]> {
   const [filas, edicion, empresas, equiposEdicion] = await Promise.all([
     db.preinscripcion.findMany({ where: { edicionId }, orderBy: { creadaEn: "desc" }, take: 300 }),

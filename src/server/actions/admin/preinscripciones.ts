@@ -12,8 +12,7 @@ import { hashearClave } from "../../auth/login";
 import { puedeEditarEdicion } from "../../services/ediciones-fase";
 import { encontrarParecidas, necesitaPromoverPrimero, normalizarNombre, siguienteSufijo } from "../../services/empresas";
 import { registrar } from "../../services/auditoria";
-import { minimoParaAprobar } from "@/lib/admin/minimos";
-import { obtenerMinimosAprobacion } from "../../adapters/panel/minimos";
+import { FORMATOS } from "@/lib/formatos";
 import { accion, invalidar } from "./base";
 
 const PANEL = ["ADMIN", "MESA_TECNICA"] as const;
@@ -177,9 +176,8 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
     if (!pre) return { ok: false, mensaje: "No encontramos esa inscripción." };
     if (pre.situacion === "APROBADA") return { ok: false, mensaje: "Esta inscripción ya está aprobada." };
 
-    const [edicion, cfg, empresas, categorias] = await Promise.all([
+    const [edicion, empresas, categorias] = await Promise.all([
       db.edicion.findUnique({ where: { id: pre.edicionId }, select: { situacion: true, formato: true } }),
-      db.configuracionWeb.findUnique({ where: { id: 1 }, select: { minJugadoresParaAprobar: true } }),
       db.empresa.findMany({ select: { id: true, nombre: true, marca: true } }),
       db.categoria.findMany({ where: { codigo: { in: pre.categorias } }, select: { id: true, codigo: true } }),
     ]);
@@ -187,15 +185,9 @@ export async function aprobarPreinscripcionConRevisionYCredenciales(
     if (!puedeEditarEdicion(sesion.rol, edicion.situacion)) {
       return { ok: false, mensaje: "La parada está finalizada: es solo lectura para Mesa técnica." };
     }
-    // Aviso con confirmación explícita: si faltan jugadores y no se confirmó, pide confirmar.
-    const minimo = minimoParaAprobar(await obtenerMinimosAprobacion(), edicion.formato, cfg?.minJugadoresParaAprobar ?? 0);
+    // El mínimo de jugadores del formato es solo informativo: nunca impide aprobar. Queda en la auditoría.
+    const minimo = FORMATOS[edicion.formato].minimoJugadores;
     const bajoMinimo = e.aprobados.length < minimo;
-    if (bajoMinimo && !e.confirmarBajoMinimo) {
-      return {
-        ok: false,
-        mensaje: `El mínimo recomendado es de ${minimo} jugadores aprobados (tiene ${e.aprobados.length}). Confirma si deseas aprobar esta inscripción de todas formas.`,
-      };
-    }
 
     const eleccion = String(e.empresaId ?? "");
     const parecidas = encontrarParecidas(pre.empresa, pre.marca, empresas);
