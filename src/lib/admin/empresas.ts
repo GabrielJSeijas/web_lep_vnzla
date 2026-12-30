@@ -84,7 +84,13 @@ export type EtiquetaAlcance = {
 
 /** Resume alcance y paquete(s) para mostrar de forma compacta en la tabla de /admin/empresas. */
 export function resumirAlcance(p: PatrocinanteResumen): EtiquetaAlcance[] {
-  if (p.nivel === "ALIADO") return [];
+  if (p.nivel === "ALIADO") {
+    if (p.ediciones.length === 0) return [{ texto: "Circuito", paquete: null }];
+    return p.ediciones.map((pe) => ({
+      texto: etiquetaEdicionCorta(pe.edicion),
+      paquete: null,
+    }));
+  }
   if (p.nivel === "CIRCUITO") {
     return [{ texto: "Circuito", paquete: p.paquete }];
   }

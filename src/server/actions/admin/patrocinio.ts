@@ -80,8 +80,11 @@ export async function crearMarca(_prev: Resultado | null, fd: FormData) {
     const alcance = leerAlcance(fd);
     const paqueteCircuito = tipo === "PRINCIPAL" && alcance === "CIRCUITO" ? leerPaquete(fd.get("paqueteCircuito")) : null;
     const edicionesEntrada =
-      tipo === "PRINCIPAL" && alcance === "REGIONAL"
-        ? parsearPatrocinioEdiciones(String(fd.get("edicionesJson") ?? ""))
+      tipo !== "NINGUNO" && alcance === "REGIONAL"
+        ? parsearPatrocinioEdiciones(String(fd.get("edicionesJson") ?? "")).map((x) => ({
+            edicionId: x.edicionId,
+            paquete: tipo === "ALIADO" ? null : x.paquete,
+          }))
         : [];
     const equipo = fd.get("equipo") === "on";
 
@@ -146,8 +149,11 @@ export async function editarMarca(empresaId: number, _prev: Resultado | null, fd
     const alcance = leerAlcance(fd);
     const paqueteCircuito = tipo === "PRINCIPAL" && alcance === "CIRCUITO" ? leerPaquete(fd.get("paqueteCircuito")) : null;
     const edicionesEntrada =
-      tipo === "PRINCIPAL" && alcance === "REGIONAL"
-        ? parsearPatrocinioEdiciones(String(fd.get("edicionesJson") ?? ""))
+      tipo !== "NINGUNO" && alcance === "REGIONAL"
+        ? parsearPatrocinioEdiciones(String(fd.get("edicionesJson") ?? "")).map((x) => ({
+            edicionId: x.edicionId,
+            paquete: tipo === "ALIADO" ? null : x.paquete,
+          }))
         : [];
     const edicionesValidas = edicionesEntrada.length
       ? await db.edicion.findMany({

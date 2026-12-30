@@ -114,7 +114,10 @@ function CamposEmpresa({
     : "NINGUNO";
 
   const alcanceInicial: Alcance =
-    empresa?.patrocinante?.nivel === "REGIONAL" ? "REGIONAL" : "CIRCUITO";
+    empresa?.patrocinante?.nivel === "REGIONAL" ||
+    (empresa?.patrocinante?.nivel === "ALIADO" && empresa.patrocinante.ediciones.length > 0)
+      ? "REGIONAL"
+      : "CIRCUITO";
 
   const [tipo, setTipo] = useState<TipoPatrocinio>(tipoInicial);
   const [alcance, setAlcance] = useState<Alcance>(alcanceInicial);
@@ -290,45 +293,55 @@ function CamposEmpresa({
         )}
       </BloqueFormulario>
 
-      {tipo === "PRINCIPAL" && (
+      {(tipo === "PRINCIPAL" || tipo === "ALIADO") && (
         <BloqueFormulario
-          titulo="3. Alcance y nivel comercial"
-          descripcion="Indica si el patrocinio cubre toda la temporada nacional o solo paradas específicas, y asigna su paquete (Silver, Gold o Platinum)."
+          titulo={tipo === "PRINCIPAL" ? "3. Alcance y nivel comercial" : "3. Alcance del aliado"}
+          descripcion={
+            tipo === "PRINCIPAL"
+              ? "Indica si el patrocinio cubre toda la temporada nacional o solo paradas específicas, y asigna su paquete (Silver, Gold o Platinum)."
+              : "Indica si el aliado apoya toda la temporada nacional o solo paradas específicas."
+          }
         >
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[var(--lep-navy)]">Alcance del patrocinio</span>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Alcance del patrocinio">
+            <span className="text-xs font-bold text-[var(--lep-navy)]">
+              {tipo === "PRINCIPAL" ? "Alcance del patrocinio" : "Alcance del aliado"}
+            </span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Alcance">
               {opcionAlcance("CIRCUITO", "Todo el circuito")}
               {opcionAlcance("REGIONAL", "Por parada")}
             </div>
             <p className="text-xs text-[var(--lep-text-muted)]">
-              Elige «Todo el circuito» para patrocinar las 8 paradas o «Por parada» para guardar el histórico exacto de cada ciudad patrocinada.
+              Elige «Todo el circuito» para cubrir las 8 paradas o «Por parada» para guardar el histórico exacto de cada ciudad.
             </p>
           </div>
 
           {alcance === "CIRCUITO" ? (
-            <label className="flex max-w-xs flex-col gap-1 text-sm font-semibold">
-              Nivel comercial (todo el circuito)
-              <select
-                value={paqueteCircuito}
-                onChange={(e) => setPaqueteCircuito(e.target.value as PaquetePatrocinio | "")}
-                className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-white px-3 text-sm"
-              >
-                <option value="">Sin definir</option>
-                {PAQUETES_PATROCINIO.map((pq) => (
-                  <option key={pq} value={pq}>
-                    {ETIQUETA_PAQUETE[pq]}
-                  </option>
-                ))}
-              </select>
-              <span className="text-xs font-normal text-[var(--lep-text-muted)]">
-                Paquete contratado para toda la temporada nacional.
-              </span>
-            </label>
+            tipo === "PRINCIPAL" && (
+              <label className="flex max-w-xs flex-col gap-1 text-sm font-semibold">
+                Nivel comercial (todo el circuito)
+                <select
+                  value={paqueteCircuito}
+                  onChange={(e) => setPaqueteCircuito(e.target.value as PaquetePatrocinio | "")}
+                  className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-white px-3 text-sm"
+                >
+                  <option value="">Sin definir</option>
+                  {PAQUETES_PATROCINIO.map((pq) => (
+                    <option key={pq} value={pq}>
+                      {ETIQUETA_PAQUETE[pq]}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-xs font-normal text-[var(--lep-text-muted)]">
+                  Paquete contratado para toda la temporada nacional.
+                </span>
+              </label>
+            )
           ) : (
             <div className="flex flex-col gap-2">
               <p className="text-xs font-bold text-[var(--lep-navy)]">
-                Selecciona cada parada patrocinada y su nivel comercial:
+                {tipo === "PRINCIPAL"
+                  ? "Selecciona cada parada patrocinada y su nivel comercial:"
+                  : "Selecciona cada parada donde participa el aliado:"}
               </p>
               {ediciones.length === 0 ? (
                 <p className="text-xs text-[var(--lep-text-muted)]">
@@ -357,7 +370,7 @@ function CamposEmpresa({
                             </span>
                           </span>
                         </label>
-                        {activa && (
+                        {activa && tipo === "PRINCIPAL" && (
                           <select
                             aria-label={`Nivel en ${etiquetaEdicionCorta(ed)}`}
                             value={seleccionEdiciones[ed.id] ?? ""}
@@ -379,9 +392,11 @@ function CamposEmpresa({
                   })}
                 </ul>
               )}
-              <p className="text-xs text-[var(--lep-text-muted)]">
-                Puedes asignar un nivel distinto (Silver, Gold o Platinum) para cada parada.
-              </p>
+              {tipo === "PRINCIPAL" && (
+                <p className="text-xs text-[var(--lep-text-muted)]">
+                  Puedes asignar un nivel distinto (Silver, Gold o Platinum) para cada parada.
+                </p>
+              )}
             </div>
           )}
         </BloqueFormulario>
