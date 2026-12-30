@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { Fragment, useMemo, useState, useTransition } from "react";
 import { Texto } from "@/components/formularios/campos";
 import {
   CLASE_PAQUETE,
@@ -96,10 +96,14 @@ function CamposEmpresa({
   empresa,
   ediciones,
   esNueva,
+  pendienteLogo,
+  onSubirLogo,
 }: {
   empresa?: EmpresaFila;
   ediciones: OpcionEdicionAdmin[];
   esNueva?: boolean;
+  pendienteLogo?: boolean;
+  onSubirLogo?: (archivo: File) => void;
 }) {
   const tipoInicial: TipoPatrocinio = empresa
     ? esPrincipal(empresa)
@@ -217,7 +221,7 @@ function CamposEmpresa({
             defaultValue={empresa?.sector ?? ""}
             ayuda="Rubro de la empresa (dato interno; si se deja vacío guarda «Por definir»)."
           />
-          {esNueva && (
+          {esNueva ? (
             <label className="flex flex-col gap-1 text-sm font-semibold">
               Logo (opcional)
               <input
@@ -230,6 +234,38 @@ function CamposEmpresa({
                 PNG, JPG o WebP (máx. 5 MB). Se mostrará sobre fondo blanco.
               </span>
             </label>
+          ) : (
+            empresa &&
+            onSubirLogo && (
+              <div className="flex flex-col gap-1 text-sm font-semibold">
+                <span>Logo</span>
+                <div className="flex items-center gap-3">
+                  <MiniLogoEmpresa url={logoDe(empresa)} nombre={nombreDe(empresa)} grande />
+                  <label className={`${BOTON_CONTORNO} min-h-10 cursor-pointer text-xs`}>
+                    {pendienteLogo
+                      ? "Subiendo…"
+                      : logoDe(empresa)
+                        ? "Cambiar logo"
+                        : "Subir logo"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      disabled={pendienteLogo}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        onSubirLogo(f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <span className="text-xs font-normal text-[var(--lep-text-muted)]">
+                  Se guarda al instante al elegir el archivo (PNG, JPG o WebP, máx. 5 MB).
+                </span>
+              </div>
+            )
           )}
         </div>
       </BloqueFormulario>
@@ -457,14 +493,19 @@ export function GestorEmpresas({
 
       <section aria-label="Directorio de empresas" className="overflow-hidden rounded-2xl bg-white shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--lep-border)] p-5">
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar empresa, marca o sector…"
-            aria-label="Buscar empresa, marca o sector"
-            className="min-h-10 w-64 max-w-full rounded-lg border border-[var(--lep-border-strong)] bg-white px-3 text-sm"
-          />
+          <div>
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar empresa, marca o sector…"
+              aria-label="Buscar empresa, marca o sector"
+              className="min-h-10 w-64 max-w-full rounded-lg border border-[var(--lep-border-strong)] bg-white px-3 text-sm"
+            />
+            <p className="mt-1 text-[11px] text-[var(--lep-text-muted)]">
+              Haz clic en una fila para editar sus datos, logo, alcance y nivel.
+            </p>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div
@@ -502,14 +543,13 @@ export function GestorEmpresas({
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-sm">
+            <table className="w-full min-w-[680px] text-sm">
               <thead>
                 <tr className="border-b border-[var(--lep-border)] bg-[var(--lep-surface-muted)] text-left text-xs font-extrabold tracking-wide text-[var(--lep-text-muted)] uppercase">
                   <th className="px-5 py-3">Empresa</th>
                   <th className="px-3 py-3">Relación</th>
                   <th className="px-3 py-3">Alcance y nivel</th>
-                  <th className="px-3 py-3">Ediciones jugadas</th>
-                  <th className="px-5 py-3 text-right">Acciones</th>
+                  <th className="px-5 py-3">Ediciones jugadas</th>
                 </tr>
               </thead>
               <tbody>
@@ -519,27 +559,126 @@ export function GestorEmpresas({
                   const puedeBorrar = m.equipos === 0 && m.preinscripciones === 0;
                   const alcances = m.patrocinante ? resumirAlcance(m.patrocinante) : [];
                   return (
-                    <tr
-                      key={m.id}
-                      className="border-b border-[var(--lep-border)] align-top last:border-b-0"
-                    >
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
-                          <MiniLogoEmpresa url={logoDe(m)} nombre={nombre} grande />
-                          <div className="min-w-0">
-                            <p className="font-extrabold text-[var(--lep-navy)]">{nombre}</p>
-                            {m.marca && m.marca !== m.nombre && (
-                              <p className="text-xs text-[var(--lep-text-muted)]">{m.nombre}</p>
-                            )}
-                            <p className="text-[11px] text-[var(--lep-text-soft)]">{m.sector}</p>
+                    <Fragment key={m.id}>
+                      <tr
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={abierto}
+                        onClick={() => setEditando(abierto ? null : m.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setEditando(abierto ? null : m.id);
+                          }
+                        }}
+                        className={`cursor-pointer border-b border-[var(--lep-border)] align-middle transition last:border-b-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--lep-navy)] ${
+                          abierto
+                            ? "bg-[var(--lep-surface-muted)]"
+                            : "hover:bg-[var(--lep-surface-muted)]/60"
+                        }`}
+                      >
+                        <td className="px-5 py-3">
+                          <div className="flex items-center gap-3">
+                            <MiniLogoEmpresa url={logoDe(m)} nombre={nombre} grande />
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-[var(--lep-navy)]">{nombre}</p>
+                              {m.marca && m.marca !== m.nombre && (
+                                <p className="text-xs text-[var(--lep-text-muted)]">{m.nombre}</p>
+                              )}
+                              <p className="text-[11px] text-[var(--lep-text-soft)]">{m.sector}</p>
+                            </div>
                           </div>
-                        </div>
-                        {abierto && (
-                          <div className="mt-4 w-[min(640px,80vw)] rounded-xl border border-[var(--lep-border-strong)] bg-[var(--lep-surface-muted)] p-4">
+                        </td>
+
+                        <td className="px-3 py-3.5">
+                          <div className="flex flex-wrap gap-1.5">
+                            {esPrincipal(m) && (
+                              <span className="inline-flex rounded-full bg-[#0f2147] px-2.5 py-0.5 text-[11px] font-bold text-[#c3e72e]">
+                                Principal
+                              </span>
+                            )}
+                            {esAliado(m) && (
+                              <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-800">
+                                Aliado
+                              </span>
+                            )}
+                            {tieneEquipos(m) && (
+                              <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-[var(--lep-navy)]">
+                                Equipo
+                              </span>
+                            )}
+                            {!esPrincipal(m) && !esAliado(m) && !tieneEquipos(m) && (
+                              <span className="text-xs text-[var(--lep-text-soft)]">—</span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="px-3 py-3.5">
+                          {alcances.length === 0 ? (
+                            <span className="text-xs text-[var(--lep-text-soft)]">—</span>
+                          ) : (
+                            <ul className="flex flex-col gap-1.5">
+                              {alcances.map((a, idx) => (
+                                <li
+                                  key={`${a.texto}-${idx}`}
+                                  className="flex flex-wrap items-center gap-1.5"
+                                >
+                                  <span className="text-xs font-semibold text-[var(--lep-navy)]">
+                                    {a.texto}
+                                  </span>
+                                  {a.paquete && <BadgePaquete paquete={a.paquete} />}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </td>
+
+                        <td className="px-5 py-3.5">
+                          {m.edicionesJugadas.length === 0 ? (
+                            <span className="text-xs text-[var(--lep-text-soft)]">—</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1">
+                              {m.edicionesJugadas.map((ed) => (
+                                <span
+                                  key={ed.id}
+                                  className="inline-flex rounded-md border border-[var(--lep-border)] bg-[var(--lep-surface-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--lep-navy)]"
+                                >
+                                  {etiquetaEdicionCorta(ed)}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+
+                      {abierto && (
+                        <tr className="border-b border-[var(--lep-border)] bg-[var(--lep-surface-muted)] last:border-b-0">
+                          <td colSpan={4} className="px-5 py-5">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-sm font-extrabold text-[var(--lep-navy)]">
+                                Editando {nombre}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => setEditando(null)}
+                                className="text-xs font-bold text-[var(--lep-navy)] underline"
+                              >
+                                Cerrar panel
+                              </button>
+                            </div>
                             <FormAdmin accion={editarMarca.bind(null, m.id)} enviar="Guardar cambios">
-                              <CamposEmpresa empresa={m} ediciones={ediciones} />
+                              <CamposEmpresa
+                                empresa={m}
+                                ediciones={ediciones}
+                                pendienteLogo={pendiente}
+                                onSubirLogo={(archivo) => {
+                                  const fd = new FormData();
+                                  fd.set("logo", archivo);
+                                  correr(() => subirLogoMarca(m.id, fd));
+                                }}
+                              />
                             </FormAdmin>
-                            <div className="mt-3 border-t border-[var(--lep-border)] pt-3">
+                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--lep-border)] pt-3">
                               {puedeBorrar ? (
                                 <button
                                   type="button"
@@ -565,97 +704,10 @@ export function GestorEmpresas({
                                 </p>
                               )}
                             </div>
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="px-3 py-3.5">
-                        <div className="flex flex-wrap gap-1.5">
-                          {esPrincipal(m) && (
-                            <span className="inline-flex rounded-full bg-[#0f2147] px-2.5 py-0.5 text-[11px] font-bold text-[#c3e72e]">
-                              Principal
-                            </span>
-                          )}
-                          {esAliado(m) && (
-                            <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-800">
-                              Aliado
-                            </span>
-                          )}
-                          {tieneEquipos(m) && (
-                            <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-[var(--lep-navy)]">
-                              Equipo
-                            </span>
-                          )}
-                          {!esPrincipal(m) && !esAliado(m) && !tieneEquipos(m) && (
-                            <span className="text-xs text-[var(--lep-text-soft)]">—</span>
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="px-3 py-3.5">
-                        {alcances.length === 0 ? (
-                          <span className="text-xs text-[var(--lep-text-soft)]">—</span>
-                        ) : (
-                          <ul className="flex flex-col gap-1.5">
-                            {alcances.map((a, idx) => (
-                              <li key={`${a.texto}-${idx}`} className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-xs font-semibold text-[var(--lep-navy)]">
-                                  {a.texto}
-                                </span>
-                                {a.paquete && <BadgePaquete paquete={a.paquete} />}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </td>
-
-                      <td className="px-3 py-3.5">
-                        {m.edicionesJugadas.length === 0 ? (
-                          <span className="text-xs text-[var(--lep-text-soft)]">—</span>
-                        ) : (
-                          <div className="flex flex-wrap gap-1">
-                            {m.edicionesJugadas.map((ed) => (
-                              <span
-                                key={ed.id}
-                                className="inline-flex rounded-md border border-[var(--lep-border)] bg-[var(--lep-surface-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--lep-navy)]"
-                              >
-                                {etiquetaEdicionCorta(ed)}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-3">
-                          <label className="cursor-pointer text-xs font-bold text-[var(--lep-navy)] underline">
-                            {logoDe(m) ? "Cambiar logo" : "Subir logo"}
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp"
-                              className="sr-only"
-                              disabled={pendiente}
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                if (!f) return;
-                                const fd = new FormData();
-                                fd.set("logo", f);
-                                correr(() => subirLogoMarca(m.id, fd));
-                                e.target.value = "";
-                              }}
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => setEditando(abierto ? null : m.id)}
-                            aria-expanded={abierto}
-                            className="text-xs font-bold text-[var(--lep-navy)] underline"
-                          >
-                            {abierto ? "Cerrar" : "Editar"}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>
