@@ -276,11 +276,11 @@ function CamposEmpresa({
       >
         <div className="flex flex-wrap gap-2" role="group" aria-label="Relación comercial">
           {opcionTipo("NINGUNO", "Ninguna (solo empresa / equipo)")}
-          {opcionTipo("PRINCIPAL", "Patrocinante principal")}
+          {opcionTipo("PRINCIPAL", "Patrocinante")}
           {opcionTipo("ALIADO", "Aliado")}
         </div>
         <p className="text-xs text-[var(--lep-text-muted)]">
-          Por ahora una empresa entra en Patrocinante principal o en Aliado (no ambas a la vez).
+          Por ahora una empresa entra en Patrocinante o en Aliado (no ambas a la vez).
         </p>
         {esNueva && (
           <label className="mt-1 flex min-h-10 cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--lep-navy)]">
@@ -594,7 +594,7 @@ export function GestorEmpresas({
                           <div className="flex flex-wrap gap-1.5">
                             {esPrincipal(m) && (
                               <span className="inline-flex rounded-full bg-[#0f2147] px-2.5 py-0.5 text-[11px] font-bold text-[#c3e72e]">
-                                Principal
+                                Patrocinante
                               </span>
                             )}
                             {esAliado(m) && (
