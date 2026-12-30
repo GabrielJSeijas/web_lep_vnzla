@@ -1,16 +1,40 @@
-import Image from "next/image";
 import Link from "next/link";
-import { FOTOS } from "@/data/fotos";
 
-/** Refuerzos en el inicio: fondo marino, dos cápsulas ovaladas con sus botones y la foto ovalada a la derecha. */
+function IconoEquipo() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="9" cy="8" r="3.2" />
+      <circle cx="16.5" cy="9.5" r="2.4" />
+      <path d="M3 19.5a6 6 0 0 1 12 0" />
+      <path d="M15.2 19.5a4.5 4.5 0 0 1 5.8-4.3" />
+    </svg>
+  );
+}
+
+function IconoJugador() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  );
+}
+
+function IconoFlecha() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+/** Refuerzos en el inicio: fondo marino y dos cápsulas simétricas centradas. */
 export function FranjaBolsa() {
-  const imagen = FOTOS.tarjetaInscribe; // TODO(asset): imagen de la LEP definitiva
   return (
     <section
       id="bolsa"
       className="relative isolate overflow-hidden border-y border-white/10 bg-gradient-to-br from-[#071026] via-[#0f2147] to-[#16296e] py-16 text-blanco md:py-20"
     >
-      {/* Fondo sutil geométrico acorde al resto de franjas azules */}
       <svg
         aria-hidden
         viewBox="0 0 1440 420"
@@ -22,45 +46,51 @@ export function FranjaBolsa() {
         <line x1="978" y1="0" x2="778" y2="420" stroke="#c3e72e" strokeOpacity="0.2" strokeWidth="1.2" />
       </svg>
 
-      <div className="contenedor grid items-stretch gap-5 lg:grid-cols-[1fr_1fr_0.75fr]">
-        {/* Cápsula 1: equipo buscando refuerzo */}
-        <div className="flex flex-col items-center justify-between gap-6 rounded-[44px] border border-white/15 bg-white/[0.07] px-8 py-9 text-center backdrop-blur-sm transition hover:border-[#c3e72e]/50 hover:bg-white/[0.1]">
-          <h2 className="max-w-[18ch] text-xl leading-snug font-black text-balance uppercase sm:text-2xl">
-            ¿Eres un equipo buscando un refuerzo?
-          </h2>
-          <Link
-            href="/bolsa?tipo=jugador"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#c3e72e] px-8 text-xs font-black tracking-[0.14em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:bg-[#d2f542] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
-          >
-            Soy un equipo
-          </Link>
-        </div>
+      <div className="contenedor">
+        <div className="mx-auto grid max-w-4xl items-stretch gap-6 md:grid-cols-2">
+          {/* Cápsula 1: equipo buscando refuerzo */}
+          <div className="flex flex-col items-center justify-between gap-7 rounded-[40px] border border-white/15 bg-white/[0.07] px-8 py-10 text-center shadow-[0_20px_48px_-22px_rgba(0,0,0,0.55)] backdrop-blur-sm transition hover:border-[#c3e72e]/50 hover:bg-white/[0.1]">
+            <div className="flex flex-col items-center gap-4">
+              <span className="grid size-13 place-items-center rounded-full bg-[#c3e72e]/15 text-[#c3e72e] ring-1 ring-[#c3e72e]/35">
+                <IconoEquipo />
+              </span>
+              <h2 className="max-w-[18ch] text-xl leading-snug font-black text-balance uppercase sm:text-2xl">
+                ¿Eres un equipo buscando un refuerzo?
+              </h2>
+              <p className="max-w-[30ch] text-sm leading-relaxed text-white/75">
+                Publica tu categoría y recibe jugadores listos para sumarse a tu nómina.
+              </p>
+            </div>
+            <Link
+              href="/bolsa?tipo=jugador"
+              className="group inline-flex min-h-12 w-full max-w-[240px] items-center justify-center gap-2 rounded-full bg-[#c3e72e] px-7 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:bg-[#d2f542] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
+            >
+              <span>Soy un equipo</span>
+              <IconoFlecha />
+            </Link>
+          </div>
 
-        {/* Cápsula 2: jugador buscando equipo */}
-        <div className="flex flex-col items-center justify-between gap-6 rounded-[44px] border border-white/20 bg-[#1e45ae]/65 px-8 py-9 text-center backdrop-blur-sm transition hover:border-white/45 hover:bg-[#1e45ae]/80">
-          <h2 className="max-w-[20ch] text-xl leading-snug font-black text-balance uppercase sm:text-2xl">
-            ¿Eres un jugador que quiere reforzar un equipo empresarial?
-          </h2>
-          <Link
-            href="/bolsa?tipo=equipo"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-blanco px-8 text-xs font-black tracking-[0.14em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            Soy jugador
-          </Link>
-        </div>
-
-        {/* Cápsula 3: imagen ovalada */}
-        <div className="relative hidden min-h-56 overflow-hidden rounded-[999px] bg-[#091530] ring-2 ring-[#c3e72e]/35 lg:block">
-          {imagen && (
-            <Image
-              src={imagen}
-              alt="Jugadores de la LEP en la cancha"
-              fill
-              sizes="300px"
-              className="object-cover"
-              loading="lazy"
-            />
-          )}
+          {/* Cápsula 2: jugador buscando equipo */}
+          <div className="flex flex-col items-center justify-between gap-7 rounded-[40px] border border-white/20 bg-[#1e45ae]/60 px-8 py-10 text-center shadow-[0_20px_48px_-22px_rgba(0,0,0,0.55)] backdrop-blur-sm transition hover:border-white/45 hover:bg-[#1e45ae]/75">
+            <div className="flex flex-col items-center gap-4">
+              <span className="grid size-13 place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/30">
+                <IconoJugador />
+              </span>
+              <h2 className="max-w-[20ch] text-xl leading-snug font-black text-balance uppercase sm:text-2xl">
+                ¿Eres un jugador que quiere reforzar un equipo?
+              </h2>
+              <p className="max-w-[30ch] text-sm leading-relaxed text-white/80">
+                Registra tu perfil para que los equipos empresariales puedan contactarte.
+              </p>
+            </div>
+            <Link
+              href="/bolsa?tipo=equipo"
+              className="group inline-flex min-h-12 w-full max-w-[240px] items-center justify-center gap-2 rounded-full bg-blanco px-7 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <span>Soy jugador</span>
+              <IconoFlecha />
+            </Link>
+          </div>
         </div>
       </div>
     </section>
