@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 /**
+ * `color`: logo oficial vectorizado (letras blancas, puntos verdes y rayas amarilla, azul y roja) con fondo transparente, para fondos azules.
  * TODO(asset): logo definitivo de la LEP con los tres colores (D-12). Si no se lee bien contra
  * el banner azul, poner en true: lo envuelve en un recuadro blanco. Quitarlo es cambiar esta línea.
  */
@@ -10,10 +11,10 @@ export function Logo({
   color = "blanco",
   className = "h-[46px] w-auto",
 }: {
-  color?: "blanco" | "marino";
+  color?: "blanco" | "marino" | "color";
   className?: string;
 }) {
-  const [width, height] = color === "blanco" ? [157, 110] : [225, 158];
+  const [width, height] = color === "blanco" ? [157, 110] : color === "color" ? [293, 400] : [225, 158];
   const imagen = (
     <Image
       src={`/brand/logo-lep-${color}.png`}
