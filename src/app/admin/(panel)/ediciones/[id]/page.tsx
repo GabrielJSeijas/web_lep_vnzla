@@ -6,7 +6,8 @@ import { SkeletonMatriz, Tarjeta, Titulo } from "@/components/admin/ui";
 import { aISO } from "@/lib/fechas";
 import { guardarEdicion } from "@/server/actions/admin/ediciones";
 import { requirePanel } from "@/server/auth/guardas";
-import { getEdicion, listarCategorias, listarEstados, listarSedes } from "@/server/queries/admin/panel";
+import { TEMPORADA } from "@/lib/constantes";
+import { getEdicion, listarCategorias, listarEstados, listarSedes, siguientesNumerosEdicion } from "@/server/queries/admin/panel";
 
 export const metadata = { title: "Edición" };
 
@@ -17,11 +18,12 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
   const id = nueva ? 0 : Number(crudo);
   if (!nueva && !Number.isInteger(id)) notFound();
 
-  const [e, estados, sedes, categorias] = await Promise.all([
+  const [e, estados, sedes, categorias, siguientes] = await Promise.all([
     nueva ? null : getEdicion(id),
     listarEstados(),
     listarSedes(),
     listarCategorias(),
+    siguientesNumerosEdicion(TEMPORADA),
   ]);
   if (!nueva && !e) notFound();
 
@@ -32,8 +34,9 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
         <CamposEdicion
           nueva={nueva}
           accion={guardarEdicion.bind(null, id)}
-          estados={estados.map((s) => ({ valor: String(s.id), etiqueta: s.nombre }))}
-          sedes={sedes.map((s) => ({ valor: String(s.id), etiqueta: `${s.nombre} · ${s.ciudad}` }))}
+          estados={estados.map((s) => ({ valor: String(s.id), etiqueta: s.nombre, slug: s.slug }))}
+          sedes={sedes.map((s) => ({ valor: String(s.id), etiqueta: `${s.nombre} · ${s.ciudad}`, estadoId: String(s.estadoId) }))}
+          siguientes={siguientes}
           categorias={categorias.map((c) => ({ valor: c.codigo, etiqueta: c.nombre }))}
           inicial={{
             estadoId: String(e?.estadoId ?? ""),
@@ -42,14 +45,7 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
             numero: String(e?.numero ?? ""),
             fechaInicio: aISO(e?.fechaInicio),
             fechaFin: aISO(e?.fechaFin),
-            cierreInscripciones: aISO(e?.cierreInscripciones),
             formato: e?.formato ?? "",
-            precioJugador: e ? String(e.precioJugador) : "",
-            minimoEquipo: e ? String(e.minimoEquipo) : "",
-            minimoJugadores: String(e?.minimoJugadores ?? ""),
-            partidosGarantizados: String(e?.partidosGarantizados ?? ""),
-            partidosFinal: String(e?.partidosFinal ?? ""),
-            cupoEquipos: String(e?.cupoEquipos ?? ""),
             categorias: e?.categorias.map((c) => c.categoria.codigo) ?? [],
           }}
         />

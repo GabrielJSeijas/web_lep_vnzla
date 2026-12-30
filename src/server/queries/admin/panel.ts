@@ -30,6 +30,12 @@ export const listarSedes = () =>
     include: { estado: { select: { nombre: true } }, _count: { select: { ediciones: true } } },
   });
 
+/** Siguiente número de edición disponible por estado en la temporada (para sugerirlo al crear). */
+export async function siguientesNumerosEdicion(temporada: number): Promise<Record<number, number>> {
+  const filas = await db.edicion.groupBy({ by: ["estadoId"], where: { temporada }, _max: { numero: true } });
+  return Object.fromEntries(filas.map((f) => [f.estadoId, (f._max.numero ?? 0) + 1]));
+}
+
 export const listarEdiciones = () =>
   db.edicion.findMany({
     orderBy: [{ temporada: "desc" }, { fechaInicio: "asc" }],

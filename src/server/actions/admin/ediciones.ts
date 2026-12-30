@@ -5,6 +5,7 @@ import type { Resultado } from "@/lib/resultado";
 import { esquemaEdicion } from "@/lib/schemas";
 import { TAGS } from "@/lib/tags";
 import { TEMPORADA } from "@/lib/constantes";
+import { FORMATOS } from "@/lib/formatos";
 import { db } from "../../db";
 import { notificarAperturaEdicion } from "../../notificaciones";
 import { registrar } from "../../services/auditoria";
@@ -26,7 +27,17 @@ export async function guardarEdicion(id: number, _prev: Resultado | null, fd: Fo
     });
     if (dup) return { ok: false, errores: { numero: "Ya existe una edición con ese número en este estado" } };
 
-    const datos = { ...e, sedeId: e.sedeId || null };
+    // Valores oficiales del formato: se ignora cualquier cifra enviada desde el navegador.
+    const f = FORMATOS[e.formato];
+    const datos = {
+      ...e,
+      sedeId: e.sedeId || null,
+      precioJugador: f.precioJugador,
+      minimoEquipo: f.minimoEquipo,
+      minimoJugadores: f.minimoJugadores,
+      partidosGarantizados: f.partidosGarantizados,
+      partidosFinal: f.partidosFinal,
+    };
     const guardada = await db.$transaction(async (tx) => {
       const ed = id
         ? await tx.edicion.update({ where: { id }, data: datos })
