@@ -12,6 +12,7 @@ describe("RF-01 · Ediciones dinámicas y etapas independientes", () => {
   it("deriva la fase operativa exclusivamente desde Edicion.situacion", () => {
     expect(obtenerFaseOperativa("PROXIMAMENTE")).toBe("PRE_TORNEO");
     expect(obtenerFaseOperativa("INSCRIPCIONES_ABIERTAS")).toBe("PRE_TORNEO");
+    expect(obtenerFaseOperativa("INSCRIPCIONES_CERRADAS")).toBe("PRE_TORNEO");
     expect(obtenerFaseOperativa("EN_JUEGO")).toBe("EN_JUEGO");
     expect(obtenerFaseOperativa("FINALIZADA")).toBe("FINALIZADO");
   });

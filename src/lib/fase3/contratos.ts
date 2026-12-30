@@ -17,7 +17,7 @@ export type ResumenCierre = {
   avisos: AvisoCierre[];
 };
 
-export type PuestoPodio = { puesto: 1 | 2 | 3 | 4; equipo: string };
+export type PuestoPodio = { puesto: 1 | 2 | 3 | 4; equipo: string; logoUrl?: string };
 export type PodioCategoria = { categoria: string; puestos: PuestoPodio[] };
 
 export const ETIQUETA_PUESTO: Record<1 | 2 | 3 | 4, string> = {
@@ -38,11 +38,16 @@ export function puedeConfirmarCierre(bloqueos: BloqueoCierre[], escrito: string,
 }
 
 /** Pone a cada categoría sus puestos en orden y ordena categorías por nombre. */
-export function armarPodio(filas: { categoria: string; puesto: number; equipo: string }[]): PodioCategoria[] {
+export function armarPodio(
+  filas: { categoria: string; puesto: number; equipo: string; logoUrl?: string | null }[],
+): PodioCategoria[] {
   const porCat = new Map<string, PuestoPodio[]>();
   for (const f of filas) {
     if (f.puesto !== 1 && f.puesto !== 2 && f.puesto !== 3 && f.puesto !== 4) continue;
-    porCat.set(f.categoria, [...(porCat.get(f.categoria) ?? []), { puesto: f.puesto, equipo: f.equipo }]);
+    const puesto: PuestoPodio = f.logoUrl
+      ? { puesto: f.puesto, equipo: f.equipo, logoUrl: f.logoUrl }
+      : { puesto: f.puesto, equipo: f.equipo };
+    porCat.set(f.categoria, [...(porCat.get(f.categoria) ?? []), puesto]);
   }
   return [...porCat.entries()]
     .map(([categoria, puestos]) => ({ categoria, puestos: puestos.sort((a, b) => a.puesto - b.puesto) }))

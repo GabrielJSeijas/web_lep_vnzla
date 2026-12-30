@@ -65,6 +65,15 @@ describe("elegirParadasDestacadas", () => {
     expect(elegirParadasDestacadas(todas).map((x) => x.id)).toEqual([2, 3]);
   });
 
+  it("incluye INSCRIPCIONES_CERRADAS después de EN_JUEGO y excluye PROXIMAMENTE y FINALIZADA", () => {
+    const todas = [
+      p(1, "anzoategui", "PROXIMAMENTE", 10),
+      p(2, "caracas", "INSCRIPCIONES_CERRADAS", 20),
+      p(3, "bolivar", "EN_JUEGO", 30),
+    ];
+    expect(elegirParadasDestacadas(todas).map((x) => x.id)).toEqual([3, 2]);
+  });
+
   it("Caracas no ocupa los dos lugares con sus dos ediciones", () => {
     const solo = [p(2, "caracas", "EN_JUEGO", 5), p(4, "caracas", "INSCRIPCIONES_ABIERTAS", 40)];
     expect(elegirParadasDestacadas(solo).map((x) => x.id)).toEqual([2]);

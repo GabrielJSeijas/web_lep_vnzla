@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface SlideLepworking {
   src: string | null;
@@ -21,6 +21,7 @@ export function CarruselLepworking({ slides }: { slides: SlideLepworking[] }) {
   const pista = total > 1 ? [slides[total - 1]!, ...slides, slides[0]!] : slides;
   const [pos, setPos] = useState(total > 1 ? 1 : 0);
   const [animado, setAnimado] = useState(true);
+  const touchStartX = useRef<number | null>(null);
 
   const realIdx = total > 1 ? (pos - 1 + total) % total : 0;
 
@@ -53,12 +54,41 @@ export function CarruselLepworking({ slides }: { slides: SlideLepworking[] }) {
     }
   }
 
+  function onTouchStart(e: React.TouchEvent) {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  }
+
+  function onTouchEnd(e: React.TouchEvent) {
+    if (touchStartX.current === null || total <= 1) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const dx = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(dx) >= 40) {
+      mover(dx < 0 ? 1 : -1);
+    }
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (total <= 1) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      mover(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      mover(1);
+    }
+  }
+
   return (
     <div
       role="region"
       aria-roledescription="carrusel"
       aria-label="Galería de Lepworking"
-      className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-[#0f2147] shadow-xl"
+      tabIndex={total > 1 ? 0 : undefined}
+      onKeyDown={onKeyDown}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      className="relative aspect-[4/3] touch-pan-y overflow-hidden rounded-3xl bg-[#0f2147] shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
     >
       <div
         onTransitionEnd={alTerminarTransicion}

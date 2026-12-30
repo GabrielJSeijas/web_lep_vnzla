@@ -7,6 +7,7 @@ import { MensajeResultado } from "./FormAdmin";
 const OPCIONES = [
   ["PROXIMAMENTE", "Próximamente"],
   ["INSCRIPCIONES_ABIERTAS", "Inscripciones abiertas"],
+  ["INSCRIPCIONES_CERRADAS", "Inscripciones cerradas"],
   ["EN_JUEGO", "En juego"],
   ["FINALIZADA", "Finalizada"],
 ] as const;

@@ -5,6 +5,7 @@ export type Formato = "INTERIOR" | "CARACAS";
 export type Situacion =
   | "PROXIMAMENTE"
   | "INSCRIPCIONES_ABIERTAS"
+  | "INSCRIPCIONES_CERRADAS"
   | "EN_JUEGO"
   | "FINALIZADA";
 
@@ -169,6 +170,7 @@ export function etiquetaSituacion(situacion: Situacion) {
   return {
     PROXIMAMENTE: "Próximamente",
     INSCRIPCIONES_ABIERTAS: "Inscripciones abiertas",
+    INSCRIPCIONES_CERRADAS: "Inscripciones cerradas",
     EN_JUEGO: "En juego",
     FINALIZADA: "Finalizada",
   }[situacion];

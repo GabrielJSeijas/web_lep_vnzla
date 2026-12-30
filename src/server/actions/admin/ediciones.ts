@@ -43,7 +43,13 @@ export async function guardarEdicion(id: number, _prev: Resultado | null, fd: Fo
   });
 }
 
-const SITUACIONES = ["PROXIMAMENTE", "INSCRIPCIONES_ABIERTAS", "EN_JUEGO", "FINALIZADA"] as const;
+const SITUACIONES = [
+  "PROXIMAMENTE",
+  "INSCRIPCIONES_ABIERTAS",
+  "INSCRIPCIONES_CERRADAS",
+  "EN_JUEGO",
+  "FINALIZADA",
+] as const;
 
 /**
  * Abrir/cerrar inscripciones es cambiar la situación. Al pasar a

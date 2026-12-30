@@ -1,7 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CamposEdicion } from "@/components/admin/CamposEdicion";
-import { Tarjeta, Titulo } from "@/components/admin/ui";
+import { SkeletonMatriz, Tarjeta, Titulo } from "@/components/admin/ui";
 import { aISO } from "@/lib/fechas";
 import { guardarEdicion } from "@/server/actions/admin/ediciones";
 import { requirePanel } from "@/server/auth/guardas";
@@ -9,7 +10,7 @@ import { getEdicion, listarCategorias, listarEstados, listarSedes } from "@/serv
 
 export const metadata = { title: "Edición" };
 
-export default async function EditarEdicion({ params }: PageProps<"/admin/ediciones/[id]">) {
+async function Contenido({ params }: { params: Promise<{ id: string }> }) {
   await requirePanel(["ADMIN"]);
   const { id: crudo } = await params;
   const nueva = crudo === "nueva";
@@ -54,5 +55,13 @@ export default async function EditarEdicion({ params }: PageProps<"/admin/edicio
         />
       </Tarjeta>
     </>
+  );
+}
+
+export default function EditarEdicion({ params }: PageProps<"/admin/ediciones/[id]">) {
+  return (
+    <Suspense fallback={<SkeletonMatriz />}>
+      <Contenido params={params} />
+    </Suspense>
   );
 }

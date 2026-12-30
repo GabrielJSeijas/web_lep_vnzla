@@ -35,6 +35,14 @@ describe("podio", () => {
     expect(resumenCampeones(armarPodio(filas))).toBe("6.ª: A · 7.ª: C");
     expect(resumenCampeones([])).toBe("");
   });
+  it("conserva logoUrl en cada puesto cuando viene informado", () => {
+    const p = armarPodio([
+      { categoria: "6.ª", puesto: 1, equipo: "Maxi", logoUrl: "/uploads/logos/maxi.webp" },
+      { categoria: "6.ª", puesto: 2, equipo: "Cima", logoUrl: null },
+    ]);
+    expect(p[0].puestos[0]).toEqual({ puesto: 1, equipo: "Maxi", logoUrl: "/uploads/logos/maxi.webp" });
+    expect(p[0].puestos[1]).toEqual({ puesto: 2, equipo: "Cima" });
+  });
   it("reconoce el cierre en el historial", () => {
     expect(esCierreDeEdicion({ situacion: "FINALIZADA" })).toBe(true);
     expect(esCierreDeEdicion({ situacion: "EN_JUEGO" })).toBe(false);
