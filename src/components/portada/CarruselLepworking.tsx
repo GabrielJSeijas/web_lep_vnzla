@@ -68,14 +68,27 @@ export function CarruselLepworking({ slides }: { slides: SlideLepworking[] }) {
     }
   }
 
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (total <= 1) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      mover(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      mover(1);
+    }
+  }
+
   return (
     <div
       role="region"
       aria-roledescription="carrusel"
       aria-label="Galería de Lepworking"
+      tabIndex={total > 1 ? 0 : undefined}
+      onKeyDown={onKeyDown}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
-      className="relative aspect-[4/3] touch-pan-y overflow-hidden rounded-3xl bg-[#0f2147] shadow-xl"
+      className="relative aspect-[4/3] touch-pan-y overflow-hidden rounded-3xl bg-[#0f2147] shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
     >
       <div
         onTransitionEnd={alTerminarTransicion}
