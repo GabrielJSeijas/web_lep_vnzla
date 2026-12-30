@@ -37,12 +37,12 @@ async function ContenidoHero() {
 
   if (destacadas.length === 0) {
     return (
-      <div className="contenedor flex flex-1 flex-col items-center justify-center pt-4 pb-12 text-center">
+      <div className="contenedor flex flex-1 flex-col items-center justify-start pt-5 pb-12 text-center">
         <p className="t-antetitulo text-lima">Temporada 2027</p>
         <h1 className="mt-1.5 max-w-[590px] text-[18px] leading-snug font-bold tracking-[4px] uppercase sm:text-[22px] sm:tracking-[5px] lg:text-[24px]">
           Elige dónde juega tu empresa
         </h1>
-        <div className="mt-2 w-full max-w-[640px]">
+        <div className="-mt-2 w-full max-w-[640px]">
           <MapaVenezuela puntos={puntos} />
         </div>
       </div>
