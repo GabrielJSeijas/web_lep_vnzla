@@ -55,7 +55,7 @@ async function ContenidoHero() {
       className={`contenedor grid flex-1 items-center gap-6 pt-3 pb-12 ${
         dosTarjetas
           ? "lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6"
-          : "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-8"
+          : "lg:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] lg:gap-8"
       }`}
     >
       {/* Móvil: primero las tarjetas activas; en escritorio el mapa va a la izquierda. */}
@@ -68,7 +68,7 @@ async function ContenidoHero() {
         >
           Elige dónde juega tu empresa
         </h1>
-        <div className={`w-full ${dosTarjetas ? "max-w-[590px] xl:max-w-[610px]" : "max-w-[640px] xl:max-w-[660px]"}`}>
+        <div className={`w-full ${dosTarjetas ? "max-w-[590px] xl:max-w-[610px]" : "max-w-[700px] xl:max-w-[740px]"}`}>
           <MapaVenezuela puntos={puntos} />
         </div>
       </div>

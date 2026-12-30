@@ -12,26 +12,26 @@ import { obtenerParadasDestacadas } from "@/server/adapters/publico/parada-desta
 function LogoSede({
   slug,
   nombre,
-  grande = false,
+  tam = "md",
 }: {
   slug: string;
   nombre: string;
-  grande?: boolean;
+  tam?: "sm" | "md" | "lg";
 }) {
   const ruta = `/logos/sedes/${slug}.png`;
   const hay = existsSync(join(process.cwd(), "public", ruta));
   const iniciales = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  const px = grande ? 64 : 44;
+  const px = tam === "lg" ? 64 : tam === "md" ? 56 : 44;
+  const claseCaja = tam === "lg" ? "size-16" : tam === "md" ? "size-14" : "size-11";
+  const claseTexto = tam === "lg" ? "text-base" : tam === "md" ? "text-sm" : "text-xs";
   return (
     <span
-      className={`grid shrink-0 place-items-center overflow-hidden rounded-full border border-marino/15 bg-blanco ${
-        grande ? "size-16" : "size-11"
-      }`}
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-full border border-marino/15 bg-blanco ${claseCaja}`}
     >
       {hay ? (
-        <Image src={ruta} alt={nombre} width={px} height={px} className="size-full object-contain p-1.5" />
+        <Image src={ruta} alt={nombre} width={px} height={px} className="size-full object-contain p-1" />
       ) : (
-        <span aria-hidden className={`${grande ? "text-base" : "text-xs"} font-black text-marino/60`}>
+        <span aria-hidden className={`${claseTexto} font-black text-marino/60`}>
           {iniciales}
         </span>
       )}
@@ -52,7 +52,7 @@ function TarjetaEnJuego({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
   return (
     <div
       className={`flex h-full w-full flex-col items-center justify-between rounded-2xl border-t-4 border-t-[#c3e72e] bg-blanco text-center text-marino shadow-[0_18px_48px_rgb(0_0_0/0.3)] ${
-        compacta ? "p-4" : "max-w-[300px] p-5 sm:p-6"
+        compacta ? "p-4" : "max-w-[360px] p-5 sm:p-6"
       }`}
     >
       <p className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.22em] text-[#3d4c75] uppercase">
@@ -61,20 +61,24 @@ function TarjetaEnJuego({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
       </p>
 
       <div className="my-3 flex flex-col items-center gap-2">
-        {p.sede && <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} grande />}
-        <p className="max-w-[190px] text-xs leading-snug text-texto">
+        {p.sede && <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam="lg" />}
+        <p className={`leading-snug text-texto ${compacta ? "max-w-[190px] text-xs" : "text-sm"}`}>
           {p.sede ? `Sede ${p.sede.nombre}, ${p.ciudad}` : "Sede por confirmar"}
         </p>
-        <h2 className={`leading-tight font-black ${compacta ? "text-[21px]" : "text-2xl sm:text-[26px]"}`}>
+        <h2 className={`leading-tight font-black ${compacta ? "text-[21px]" : "text-3xl sm:text-[34px]"}`}>
           {titulo}
         </h2>
-        <p className={`font-semibold text-marino/90 ${compacta ? "text-[13px]" : "text-sm"}`}>
+        <p className={`font-semibold text-marino/90 ${compacta ? "text-[13px]" : "text-[15px]"}`}>
           {rangoFechas(p.fechaInicio, p.fechaFin)}
         </p>
-        {esCaracas && <p className="text-xs text-texto">Solo los sábados</p>}
+        {esCaracas && <p className={compacta ? "text-xs text-texto" : "text-sm text-texto"}>Solo los sábados</p>}
       </div>
 
-      <Boton href="/equipo/login" variante="marino" className="min-h-10! w-full px-3! text-[12px]!">
+      <Boton
+        href="/equipo/login"
+        variante="marino"
+        className={compacta ? "min-h-10! w-full px-3! text-[12px]!" : "min-h-11! w-full text-[13px]!"}
+      >
         Iniciar sesión
       </Boton>
     </div>
@@ -82,8 +86,8 @@ function TarjetaEnJuego({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
 }
 
 /**
- * Tarjeta `INSCRIPCIONES_ABIERTAS`: conserva sede, logo, nombre, fechas y los dos
- * botones (Inscribe a tu equipo / Patrocina) en formato compacto cuando van dos.
+ * Tarjeta `INSCRIPCIONES_ABIERTAS`: cuando hay una sola conserva exactamente el
+ * tamaño original; cuando van dos se compacta para caber lado a lado.
  */
 function TarjetaInscripciones({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
   const esCaracas = p.estado.slug === "caracas";
@@ -92,47 +96,47 @@ function TarjetaInscripciones({ p, compacta }: { p: ParadaHero; compacta: boolea
   return (
     <div
       className={`flex h-full w-full flex-col justify-between rounded-2xl border-t-4 border-t-[#c3e72e] bg-blanco text-marino shadow-[0_18px_48px_rgb(0_0_0/0.3)] ${
-        compacta ? "p-4 sm:p-[18px]" : "max-w-[350px] p-5 sm:p-6"
+        compacta ? "p-4 sm:p-[18px]" : "max-w-[360px] p-5 sm:p-6"
       }`}
     >
       <div>
         <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0">
-            <p className="text-[10px] font-extrabold tracking-[0.2em] text-[#3d4c75] uppercase">
+            <p className={compacta ? "text-[10px] font-extrabold tracking-[0.2em] text-[#3d4c75] uppercase" : "text-[11px] font-bold tracking-[4px] text-[#3d4c75] uppercase"}>
               Inscripciones abiertas
             </p>
-            <p className="mt-1.5 text-xs leading-snug text-texto sm:text-[13px]">
+            <p className={`mt-1.5 leading-snug text-texto ${compacta ? "text-xs sm:text-[13px]" : "text-sm"}`}>
               {p.sede ? `Sede ${p.sede.nombre}, ${p.ciudad}` : "Sede por confirmar"}
             </p>
           </div>
-          {p.sede && <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} />}
+          {p.sede && <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam={compacta ? "sm" : "md"} />}
         </div>
 
         <h2
-          className={`mt-2.5 leading-tight font-black ${
-            compacta ? "text-[22px]" : "text-3xl sm:text-[32px]"
+          className={`mt-2 leading-tight font-black ${
+            compacta ? "mt-2.5 text-[22px]" : "leading-none text-3xl sm:text-[34px]"
           }`}
         >
           {titulo}
         </h2>
-        <p className={`mt-1.5 font-semibold ${compacta ? "text-[13px]" : "text-[15px]"}`}>
+        <p className={`mt-2 font-semibold ${compacta ? "mt-1.5 text-[13px]" : "text-[15px]"}`}>
           {rangoFechas(p.fechaInicio, p.fechaFin)}
         </p>
-        {esCaracas && <p className="mt-0.5 text-xs text-texto">Solo los sábados</p>}
+        {esCaracas && <p className={compacta ? "mt-0.5 text-xs text-texto" : "mt-0.5 text-sm text-texto"}>Solo los sábados</p>}
       </div>
 
-      <div className={`flex flex-col gap-2 ${compacta ? "mt-4" : "mt-5"}`}>
+      <div className={`flex flex-col ${compacta ? "mt-4 gap-2" : "mt-5 gap-3"}`}>
         <Boton
           href={`/inscripcion?estado=${p.estado.slug}`}
           variante="marino"
-          className="min-h-10! w-full px-3! text-[12px]!"
+          className={compacta ? "min-h-10! w-full px-3! text-[12px]!" : "min-h-11! w-full text-[13px]!"}
         >
           Inscribe a tu equipo
         </Boton>
         <Boton
           href="/patrocinio"
           variante="contorno"
-          className="min-h-10! w-full px-3! text-[12px]!"
+          className={compacta ? "min-h-10! w-full px-3! text-[12px]!" : "min-h-11! w-full text-[13px]!"}
         >
           Patrocina
         </Boton>
