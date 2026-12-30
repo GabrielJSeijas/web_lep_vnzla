@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CategoryChip, EmptyState, StatusBadge } from "../ui";
-import { IconoEdiciones } from "../Iconos";
+import { IconoEdiciones, IconoSedes } from "../Iconos";
 import { Buscador, BOTON_CONTORNO, BOTON_NAVY, Pildora } from "../preinscripciones/piezas";
 import { AccionFase } from "../resumen/AccionFase";
 import { AccionDirecta } from "./Acciones";
@@ -150,13 +150,16 @@ export function PanelEdiciones({ ediciones, esAdmin }: { ediciones: EdicionVista
                   </StatusBadge>
                 </div>
 
-                <p className="flex items-center gap-2 text-sm text-[var(--lep-text)]">
-                  <IconoEdiciones size={15} className="shrink-0 text-[var(--lep-navy)]" />
-                  <span>
-                    {rangoFechas(new Date(e.fechaInicio), new Date(e.fechaFin))} ·{" "}
-                    {e.sede ?? "Sede por confirmar"}
-                  </span>
-                </p>
+                <div className="flex flex-col gap-1.5 text-sm text-[var(--lep-text)]">
+                  <p className="flex items-center gap-2">
+                    <IconoSedes size={15} className="shrink-0 text-[var(--lep-navy)]" />
+                    <span>{e.sede ?? "Sede por confirmar"}</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <IconoEdiciones size={15} className="shrink-0 text-[var(--lep-navy)]" />
+                    <span>{rangoFechas(new Date(e.fechaInicio), new Date(e.fechaFin))}</span>
+                  </p>
+                </div>
 
                 <p className="text-sm">
                   <b>{e.equipos}</b>
