@@ -97,7 +97,7 @@ export function PanelEdiciones({ ediciones, esAdmin }: { ediciones: EdicionVista
         {(
           [
             ["todas", "Todas"],
-            ["abiertas", "Preinscripciones abiertas"],
+            ["abiertas", "Inscripciones abiertas"],
             ["juego", "En juego"],
             ["finalizadas", "Finalizadas"],
           ] as const
