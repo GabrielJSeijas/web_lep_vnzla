@@ -81,6 +81,12 @@ enum NivelPatrocinio {
   ALIADO
 }
 
+enum PaquetePatrocinio {
+  SILVER
+  GOLD
+  PLATINUM
+}
+
 enum TipoBolsa {
   BUSCO_EQUIPO
   BUSCO_JUGADOR
@@ -249,6 +255,7 @@ model Edicion {
   bloques              BloqueHorario[]
   eventosPartido       EventoPartido[]
   bolsa                PublicacionBolsa[]
+  patrocinantes        PatrocinanteEdicion[]
 
   @@unique([estadoId, temporada, numero])
   @@index([situacion])
@@ -481,16 +488,31 @@ model PartidoSet {
 
 // Sin campo de precio: el patrocinio no se publica con cifras.
 model Patrocinante {
-  id        Int             @id @default(autoincrement())
-  empresaId Int             @unique
+  id        Int                @id @default(autoincrement())
+  empresaId Int                @unique
   nivel     NivelPatrocinio
+  paquete   PaquetePatrocinio?
   logoUrl   String?
-  orden     Int             @default(0)
-  usuarioId Int?            @unique
+  orden     Int                @default(0)
+  usuarioId Int?               @unique
 
-  empresa     Empresa             @relation(fields: [empresaId], references: [id])
-  usuario     Usuario?            @relation(fields: [usuarioId], references: [id])
+  empresa     Empresa               @relation(fields: [empresaId], references: [id])
+  usuario     Usuario?              @relation(fields: [usuarioId], references: [id])
   impresiones ImpresionMarca[]
+  ediciones   PatrocinanteEdicion[]
+}
+
+model PatrocinanteEdicion {
+  id             Int                @id @default(autoincrement())
+  patrocinanteId Int
+  edicionId      Int
+  paquete        PaquetePatrocinio?
+
+  patrocinante   Patrocinante       @relation(fields: [patrocinanteId], references: [id], onDelete: Cascade)
+  edicion        Edicion            @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+
+  @@unique([patrocinanteId, edicionId])
+  @@index([edicionId])
 }
 
 model SolicitudPatrocinio {
