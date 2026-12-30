@@ -407,9 +407,11 @@ function CamposEmpresa({
 export function GestorEmpresas({
   empresas,
   ediciones,
+  enlaceCarruseles,
 }: {
   empresas: EmpresaFila[];
   ediciones: OpcionEdicionAdmin[];
+  enlaceCarruseles?: React.ReactNode;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -478,16 +480,34 @@ export function GestorEmpresas({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex justify-end">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1
+            className="text-2xl font-extrabold md:text-3xl"
+            style={{ color: "var(--lep-navy, #0f2147)" }}
+          >
+            Empresas
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: "var(--lep-text-muted, #5b677c)" }}>
+            Directorio maestro de marcas, patrocinantes, aliados y equipos.
+          </p>
+          <p className="mt-0.5 text-xs" style={{ color: "var(--lep-text-muted, #5b677c)" }}>
+            Para activar qué logos salen en portada y ordenar los carruseles, ve a{" "}
+            {enlaceCarruseles ?? (
+              <span className="font-bold text-[var(--lep-navy)]">Carruseles</span>
+            )}
+            .
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setNueva((v) => !v)}
-          className={`${BOTON_LIMA} min-h-11`}
+          className={`${BOTON_LIMA} min-h-11 shrink-0`}
           aria-expanded={nueva}
         >
           {nueva ? "Cerrar formulario" : "+ Nueva empresa"}
         </button>
-      </div>
+      </header>
 
       {nueva && (
         <Tarjeta className="bg-[var(--lep-surface-muted)]">
