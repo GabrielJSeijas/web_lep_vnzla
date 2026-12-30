@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { DIRECCION_PENDIENTE } from "@/lib/constantes";
 import { POSICIONES } from "@/lib/schemas";
 import { getBolsaPorEstado } from "@/server/queries/bolsa";
@@ -71,15 +70,55 @@ export function ComoLlegar({ estado }: { estado: Estado }) {
             <div key={s.slug} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
               <div>
                 <p className="t-antetitulo text-lima-oscuro">Cómo llegar</p>
-                <h2 className="mt-3 text-[28px] font-extrabold uppercase">{s.nombre}</h2>
+                <div className="mt-3 flex items-center gap-3.5">
+                  {s.logoUrl && (
+                    <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-marino/15 bg-blanco p-1">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={s.logoUrl} alt={`Logo de ${s.nombre}`} className="size-full object-contain" />
+                    </span>
+                  )}
+                  <h2 className="text-[28px] leading-tight font-extrabold uppercase">{s.nombre}</h2>
+                </div>
                 <p className="t-texto mt-4 text-texto">
                   {s.direccion ?? DIRECCION_PENDIENTE} · {s.ciudad}, estado {estado.nombre}
                 </p>
+                {(s.canchas || s.estacionamiento || s.contacto) && (
+                  <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold text-marino">
+                    {s.canchas ? (
+                      <span className="rounded-full border border-marino/15 bg-blanco px-3 py-1">
+                        {s.canchas} {s.canchas === 1 ? "cancha" : "canchas"}
+                      </span>
+                    ) : null}
+                    {s.estacionamiento && (
+                      <span className="rounded-full border border-marino/15 bg-blanco px-3 py-1">
+                        Estacionamiento: {s.estacionamiento}
+                      </span>
+                    )}
+                    {s.contacto && (
+                      <span className="rounded-full border border-marino/15 bg-blanco px-3 py-1">
+                        {s.contacto}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div className="mt-5 flex flex-wrap items-center gap-6">
-                  <Boton href={enlaceMapa(`${s.nombre}, ${s.ciudad}, Venezuela`)}>Cómo llegar</Boton>
-                  <Link href={`/${estado.slug}/${s.slug}`} className="border-b-2 border-lima pb-1 text-[15px] font-bold text-real">
-                    Ver la sede
-                  </Link>
+                  <Boton
+                    href={enlaceMapa(
+                      `${s.nombre}${s.direccion ? `, ${s.direccion}` : ""}, ${s.ciudad}, Venezuela`,
+                    )}
+                  >
+                    Cómo llegar
+                  </Boton>
+                  {s.url && (
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="border-b-2 border-lima pb-1 text-[15px] font-bold text-real"
+                    >
+                      Sitio web / Instagram
+                    </a>
+                  )}
                 </div>
               </div>
               <MapaPendiente />

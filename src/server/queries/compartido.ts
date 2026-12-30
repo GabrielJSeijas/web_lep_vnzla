@@ -15,7 +15,18 @@ export const selectEdicion = {
   minimoJugadores: true,
   partidosGarantizados: true,
   partidosFinal: true,
-  sede: { select: { nombre: true, slug: true, direccion: true, url: true } },
+  sede: {
+    select: {
+      nombre: true,
+      slug: true,
+      logoUrl: true,
+      direccion: true,
+      url: true,
+      canchas: true,
+      estacionamiento: true,
+      contacto: true,
+    },
+  },
 } satisfies Prisma.EdicionSelect;
 
 type FilaEdicion = Prisma.EdicionGetPayload<{ select: typeof selectEdicion }>;

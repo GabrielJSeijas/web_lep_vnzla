@@ -35,11 +35,10 @@ export const esquemaSede = z.object({
   slug: z
     .string()
     .trim()
-    .regex(/^[a-z0-9-]+$/, { error: "Solo minúsculas, números y guiones" }),
+    .regex(/^[a-z0-9-]*$/, { error: "Solo minúsculas, números y guiones" })
+    .optional(),
   ciudad: texto("Falta la ciudad", 2),
   direccion: opcional(250),
-  lat: z.string().optional().transform((v) => (v ? Number(v) : null)),
-  lng: z.string().optional().transform((v) => (v ? Number(v) : null)),
   canchas: z.string().optional().transform((v) => (v ? Number(v) : null)),
   contacto: opcional(),
   estacionamiento: opcional(250),

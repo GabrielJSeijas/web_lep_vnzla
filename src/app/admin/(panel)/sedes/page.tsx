@@ -22,15 +22,26 @@ async function Contenido() {
     <div className="grid gap-4 sm:grid-cols-2">
       <Lista etiqueta="Estado" nombre="estadoId" vacio="Elige el estado" opciones={opcionesEstado} defaultValue={s ? String(s.estadoId) : ""} />
       <Texto etiqueta="Nombre del club" nombre="nombre" placeholder={PH.club} defaultValue={s?.nombre} />
-      <Texto etiqueta="Enlace (slug)" nombre="slug" filtro="slug" placeholder={PH.slug} defaultValue={s?.slug} ayuda="Minúsculas y guiones. Ejemplo: la-marina" />
       <Texto etiqueta="Ciudad" nombre="ciudad" placeholder={PH.ciudad} defaultValue={s?.ciudad} />
       <Texto etiqueta="Dirección" nombre="direccion" placeholder={PH.direccion} defaultValue={s?.direccion ?? ""} />
-      <Texto etiqueta="Canchas" nombre="canchas" filtro="entero" maxLength={2} placeholder={PH.canchas} defaultValue={s?.canchas ?? ""} />
-      <Texto etiqueta="Latitud" nombre="lat" filtro="decimal" placeholder={PH.latitud} defaultValue={s?.lat?.toString() ?? ""} />
-      <Texto etiqueta="Longitud" nombre="lng" filtro="decimal" placeholder={PH.longitud} defaultValue={s?.lng?.toString() ?? ""} />
+      <Texto etiqueta="Canchas disponibles" nombre="canchas" filtro="entero" maxLength={2} placeholder={PH.canchas} defaultValue={s?.canchas ?? ""} ayuda="Cantidad de canchas que se usará cuando armes el torneo en esta sede." />
       <Texto etiqueta="Contacto" nombre="contacto" placeholder={PH.contactoSede} defaultValue={s?.contacto ?? ""} />
       <Texto etiqueta="Sitio web o Instagram" nombre="url" type="url" placeholder={PH.url} defaultValue={s?.url ?? ""} ayuda="Dirección completa, con https://" />
       <Lista etiqueta="Estacionamiento" nombre="estacionamiento" vacio="Sin confirmar" opciones={ESTACIONAMIENTO.concat(s?.estacionamiento && !ESTACIONAMIENTO.some((o) => o.valor === s.estacionamiento) ? [{ valor: s.estacionamiento, etiqueta: s.estacionamiento }] : [])} defaultValue={s?.estacionamiento ?? ""} />
+      {!s && (
+        <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
+          Logo de la sede (opcional)
+          <input
+            type="file"
+            name="logo"
+            accept="image/png,image/jpeg,image/webp"
+            className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-white p-2 text-sm"
+          />
+          <span className="text-xs font-normal text-[var(--lep-text-muted)]">
+            PNG, JPG o WebP (máx. 5 MB). Se muestra en la portada y en Ediciones.
+          </span>
+        </label>
+      )}
     </div>
   );
 
