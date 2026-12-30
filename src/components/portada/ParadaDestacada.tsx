@@ -61,7 +61,11 @@ function TarjetaEnJuego({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
       </p>
 
       <div className="my-3 flex flex-col items-center gap-2">
-        {p.sede && <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam="lg" />}
+        {p.sede ? (
+          <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam="lg" />
+        ) : (
+          <span aria-hidden className="size-16 shrink-0" />
+        )}
         <p className={`leading-snug text-texto ${compacta ? "max-w-[190px] text-xs" : "text-sm"}`}>
           {p.sede ? `Sede ${p.sede.nombre}, ${p.ciudad}` : "Sede por confirmar"}
         </p>
@@ -100,16 +104,24 @@ function TarjetaInscripciones({ p, compacta }: { p: ParadaHero; compacta: boolea
       }`}
     >
       <div>
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="min-w-0">
-            <p className={compacta ? "text-[10px] font-extrabold tracking-[0.2em] text-[#3d4c75] uppercase" : "text-[11px] font-bold tracking-[4px] text-[#3d4c75] uppercase"}>
-              Inscripciones abiertas
-            </p>
-            <p className={`mt-1.5 leading-snug text-texto ${compacta ? "text-xs sm:text-[13px]" : "text-sm"}`}>
-              {p.sede ? `Sede ${p.sede.nombre}, ${p.ciudad}` : "Sede por confirmar"}
-            </p>
-          </div>
-          {p.sede && <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam={compacta ? "sm" : "md"} />}
+        <p
+          className={
+            compacta
+              ? "text-[10px] font-extrabold tracking-[0.2em] whitespace-nowrap text-[#3d4c75] uppercase"
+              : "text-[11px] font-bold tracking-[4px] whitespace-nowrap text-[#3d4c75] uppercase"
+          }
+        >
+          Inscripciones abiertas
+        </p>
+        <div className={`mt-1.5 flex items-center justify-between gap-2.5 ${compacta ? "min-h-11" : "min-h-14"}`}>
+          <p className={`min-w-0 leading-snug text-texto ${compacta ? "text-xs sm:text-[13px]" : "text-sm"}`}>
+            {p.sede ? `Sede ${p.sede.nombre}, ${p.ciudad}` : "Sede por confirmar"}
+          </p>
+          {p.sede ? (
+            <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam={compacta ? "sm" : "md"} />
+          ) : (
+            <span aria-hidden className={compacta ? "size-11 shrink-0" : "size-14 shrink-0"} />
+          )}
         </div>
 
         <h2
