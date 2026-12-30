@@ -9,11 +9,11 @@ function Fila({ titulo, hay, children }: { titulo: string; hay: boolean; childre
   if (!hay) return null;
   return (
     <div className="mt-10 first:mt-0">
-      <h3 className="contenedor text-center font-display text-xl font-black tracking-[0.14em] text-[#0f2147] uppercase md:text-2xl">
+      <h3 className="contenedor text-center font-display text-xl font-black tracking-[0.14em] text-white uppercase md:text-2xl">
         {titulo}
       </h3>
       <div aria-hidden className="mx-auto mt-3 h-[2px] w-10 rounded-full bg-[#c3e72e]" />
-      {/* Logos directo sobre fondo blanco con desvanecido lateral suave. */}
+      {/* Logos sobre el fondo azul, con desvanecido lateral suave. */}
       <div className="mt-5 py-4" style={{ maskImage: MASCARA, WebkitMaskImage: MASCARA }}>
         {children}
       </div>
