@@ -125,16 +125,70 @@ export const bolsaParaModerar = () =>
     include: { estado: { select: { nombre: true } }, categoria: { select: { nombre: true } } },
   });
 
-/** Todas las marcas (empresas) con su lugar en los tres carruseles y si ya jugaron o se preinscribieron. */
-export const listarMarcas = () =>
-  db.empresa.findMany({
+/** Opciones de edición para filtros y selectores de patrocinio por parada. */
+export const listarOpcionesEdiciones = () =>
+  db.edicion.findMany({
+    orderBy: [{ temporada: "desc" }, { fechaInicio: "asc" }],
+    select: {
+      id: true,
+      ciudad: true,
+      numero: true,
+      temporada: true,
+      estado: { select: { nombre: true } },
+    },
+  });
+
+/** Todas las marcas (empresas) con su relación, alcance/paquetes, ediciones jugadas y carruseles. */
+export async function listarMarcas() {
+  const filas = await db.empresa.findMany({
     orderBy: { nombre: "asc" },
     select: {
-      id: true, nombre: true, marca: true, sector: true, logoUrl: true, mostrarEnCarrusel: true, ordenCarrusel: true,
-      patrocinante: { select: { id: true, nivel: true, logoUrl: true, orden: true } },
+      id: true,
+      nombre: true,
+      marca: true,
+      sector: true,
+      logoUrl: true,
+      mostrarEnCarrusel: true,
+      ordenCarrusel: true,
+      patrocinante: {
+        select: {
+          id: true,
+          nivel: true,
+          paquete: true,
+          logoUrl: true,
+          orden: true,
+          ediciones: {
+            orderBy: { edicion: { fechaInicio: "asc" } },
+            select: {
+              edicionId: true,
+              paquete: true,
+              edicion: { select: { id: true, ciudad: true, numero: true, temporada: true } },
+            },
+          },
+        },
+      },
+      equipos: {
+        select: {
+          edicion: { select: { id: true, ciudad: true, numero: true, temporada: true, fechaInicio: true } },
+        },
+      },
       _count: { select: { equipos: true, preinscripciones: true } },
     },
   });
+  return filas.map(({ equipos, _count, ...m }) => {
+    const mapa = new Map<number, { id: number; ciudad: string; numero: number; temporada: number; fechaInicio: Date }>();
+    for (const eq of equipos) mapa.set(eq.edicion.id, eq.edicion);
+    const edicionesJugadas = [...mapa.values()]
+      .sort((a, b) => a.fechaInicio.getTime() - b.fechaInicio.getTime())
+      .map(({ id, ciudad, numero, temporada }) => ({ id, ciudad, numero, temporada }));
+    return {
+      ...m,
+      edicionesJugadas,
+      equipos: _count.equipos,
+      preinscripciones: _count.preinscripciones,
+    };
+  });
+}
 
 export const listarCifras = () => db.cifra.findMany({ orderBy: { orden: "asc" } });
 

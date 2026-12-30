@@ -3,6 +3,8 @@ export const COOKIE_PARADA_ACTIVA = "lep_parada_activa";
 export const RUTAS_GLOBALES = [
   "/admin/ediciones",
   "/admin/sedes",
+  "/admin/empresas",
+  "/admin/carruseles",
   "/admin/patrocinio",
   "/admin/avisos",
   "/admin/usuarios",

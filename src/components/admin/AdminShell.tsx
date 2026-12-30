@@ -37,6 +37,7 @@ import {
   IconoHistorial,
   IconoMasPuntos,
   IconoMenu,
+  IconoEmpresas,
   IconoPatrocinantes,
   IconoPreinscripciones,
   IconoResumen,
@@ -129,7 +130,9 @@ function vistaActualDesdeRuta(pathname: string): string {
   if (pathname.startsWith("/admin/historial")) return "Historial de auditoría";
   if (pathname.startsWith("/admin/ediciones")) return "Ediciones";
   if (pathname.startsWith("/admin/sedes")) return "Sedes";
-  if (pathname.startsWith("/admin/patrocinio")) return "Empresas y carruseles";
+  if (pathname.startsWith("/admin/empresas")) return "Empresas";
+  if (pathname.startsWith("/admin/carruseles")) return "Carruseles";
+  if (pathname.startsWith("/admin/patrocinio")) return "Empresas";
   if (pathname.startsWith("/admin/avisos")) return "Avisos de apertura";
   if (pathname.startsWith("/admin/usuarios")) return "Usuarios y bitácora";
   if (pathname.startsWith("/admin/cifras") || pathname.startsWith("/admin/configuracion")) {
@@ -404,11 +407,18 @@ export function AdminShell({
         activo: (p) => p.startsWith("/admin/sedes"),
       },
       {
-        id: "patrocinantes",
-        label: "Empresas y carruseles",
-        href: "/admin/patrocinio",
+        id: "empresas",
+        label: "Empresas",
+        href: "/admin/empresas",
+        icono: IconoEmpresas,
+        activo: (p) => p.startsWith("/admin/empresas") || p.startsWith("/admin/patrocinio"),
+      },
+      {
+        id: "carruseles",
+        label: "Carruseles",
+        href: "/admin/carruseles",
         icono: IconoPatrocinantes,
-        activo: (p) => p.startsWith("/admin/patrocinio"),
+        activo: (p) => p.startsWith("/admin/carruseles"),
       },
       {
         id: "comercial",
