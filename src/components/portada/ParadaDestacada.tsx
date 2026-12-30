@@ -101,12 +101,14 @@ function TarjetaEnJuego({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
 }
 
 /**
- * Tarjeta `INSCRIPCIONES_ABIERTAS`: cuando hay una sola conserva exactamente el
- * tamaño original; cuando van dos se compacta para caber lado a lado.
+ * Tarjeta `INSCRIPCIONES_ABIERTAS` / `INSCRIPCIONES_CERRADAS`: cuando hay una sola
+ * conserva exactamente el tamaño original; cuando van dos se compacta para caber lado a lado.
+ * Si está cerrada, solo cambia el rótulo y bloquea el botón de inscripción.
  */
 function TarjetaInscripciones({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
   const esCaracas = p.estado.slug === "caracas";
   const titulo = esCaracas ? etiquetaParada(p) : `LEP ${p.estado.nombre}`;
+  const cerradas = p.situacion === "INSCRIPCIONES_CERRADAS";
 
   return (
     <div
@@ -122,7 +124,7 @@ function TarjetaInscripciones({ p, compacta }: { p: ParadaHero; compacta: boolea
               : "text-[11px] font-bold tracking-[4px] whitespace-nowrap text-[#3d4c75] uppercase"
           }
         >
-          Inscripciones abiertas
+          {cerradas ? "Inscripciones cerradas" : "Inscripciones abiertas"}
         </p>
         <div className={`mt-1.5 flex items-center justify-between gap-2.5 ${compacta ? "min-h-11" : "min-h-14"}`}>
           <p className={`min-w-0 leading-snug text-texto ${compacta ? "text-xs sm:text-[13px]" : "text-sm"}`}>
@@ -154,13 +156,26 @@ function TarjetaInscripciones({ p, compacta }: { p: ParadaHero; compacta: boolea
       </div>
 
       <div className={`flex flex-col ${compacta ? "mt-4 gap-2" : "mt-5 gap-3"}`}>
-        <Boton
-          href={`/inscripcion?estado=${p.estado.slug}`}
-          variante="marino"
-          className={compacta ? "min-h-10! w-full px-3! text-[12px]!" : "min-h-11! w-full text-[13px]!"}
-        >
-          Inscribe a tu equipo
-        </Boton>
+        {cerradas ? (
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className={`t-boton inline-flex w-full cursor-not-allowed items-center justify-center rounded-full border border-marino/15 bg-gris text-marino/45 ${
+              compacta ? "min-h-10 px-3 text-[12px]" : "min-h-11 px-5 text-[13px]"
+            }`}
+          >
+            Inscribe a tu equipo
+          </button>
+        ) : (
+          <Boton
+            href={`/inscripcion?estado=${p.estado.slug}`}
+            variante="marino"
+            className={compacta ? "min-h-10! w-full px-3! text-[12px]!" : "min-h-11! w-full text-[13px]!"}
+          >
+            Inscribe a tu equipo
+          </Boton>
+        )}
         <Boton
           href="/patrocinio"
           variante="contorno"
@@ -173,7 +188,7 @@ function TarjetaInscripciones({ p, compacta }: { p: ParadaHero; compacta: boolea
   );
 }
 
-/** Home: hasta dos paradas lado a lado (EN_JUEGO más angosta a la izquierda, INSCRIPCIONES_ABIERTAS a la derecha). */
+/** Home: hasta dos paradas lado a lado (EN_JUEGO más angosta a la izquierda, inscripciones a la derecha). */
 export async function ParadaDestacada({ paradas }: { paradas?: ParadaHero[] }) {
   const lista = paradas ?? (await obtenerParadasDestacadas());
   if (lista.length === 0) return null;

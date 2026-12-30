@@ -9,7 +9,7 @@ import { ETIQUETA_TIPO, fechaHoraVE } from "@/lib/fase2/ui";
 import type { TipoEventoPartido } from "@/lib/fase2/tipos";
 import { resolverParadaActiva } from "@/server/adapters/panel/parada";
 import { datosResumen, type DatosResumen } from "@/server/adapters/panel/resumen";
-import { rangoFechas } from "@/lib/formato";
+import { etiquetaSituacion, rangoFechas } from "@/lib/formato";
 
 export const metadata = { title: "Resumen" };
 
@@ -192,7 +192,7 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
   } else {
     cuerpo = (
       <>
-        <Protagonista titulo={nombreParada} sub={`${edicion.situacion === "INSCRIPCIONES_ABIERTAS" ? "Inscripciones abiertas" : "Próximamente"} · ${fechas}`}>
+        <Protagonista titulo={nombreParada} sub={`${etiquetaSituacion(edicion.situacion)} · ${fechas}`}>
           <Link href={rutaTorneoInteligente(d.hayGrilla)} className={BOTON_LIMA}>Empezar torneo</Link>
           {esAdmin && <AccionFase edicionId={e} ciudad={edicion.ciudad} accion="iniciar" />}
         </Protagonista>

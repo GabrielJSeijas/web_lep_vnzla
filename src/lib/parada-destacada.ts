@@ -2,7 +2,11 @@ import type { Situacion } from "./formato";
 
 type ConFecha = { situacion: Situacion; fechaInicio: Date };
 
-const SITUACIONES_DESTACADAS = new Set<Situacion>(["EN_JUEGO", "INSCRIPCIONES_ABIERTAS"]);
+const SITUACIONES_DESTACADAS = new Set<Situacion>([
+  "EN_JUEGO",
+  "INSCRIPCIONES_ABIERTAS",
+  "INSCRIPCIONES_CERRADAS",
+]);
 
 function prioridadSituacion(s: Situacion): number {
   return s === "EN_JUEGO" ? 0 : 1;
@@ -17,9 +21,9 @@ function compararParadas<T extends ConFecha>(a: T, b: T): number {
 
 /**
  * Parada que el home destaca:
- * - Solo considera paradas en `EN_JUEGO` o `INSCRIPCIONES_ABIERTAS`.
- * - Prioriza `EN_JUEGO` sobre `INSCRIPCIONES_ABIERTAS`, y desempata por fechaInicio más próxima.
- * - Si no hay ninguna en esos dos estados, devuelve null.
+ * - Solo considera paradas en `EN_JUEGO`, `INSCRIPCIONES_ABIERTAS` o `INSCRIPCIONES_CERRADAS`.
+ * - Prioriza `EN_JUEGO` sobre las de inscripciones, y desempata por fechaInicio más próxima.
+ * - Si no hay ninguna en esos estados, devuelve null.
  */
 export function elegirParadaDestacada<T extends ConFecha>(ediciones: readonly T[]): T | null {
   const activas = ediciones.filter((e) => SITUACIONES_DESTACADAS.has(e.situacion));
@@ -29,8 +33,8 @@ export function elegirParadaDestacada<T extends ConFecha>(ediciones: readonly T[
 
 /**
  * Hasta dos paradas a la vez en el home:
- * - Solo incluye paradas en `EN_JUEGO` o `INSCRIPCIONES_ABIERTAS`.
- * - `EN_JUEGO` va primero (izquierda) e `INSCRIPCIONES_ABIERTAS` después (derecha).
+ * - Solo incluye paradas en `EN_JUEGO`, `INSCRIPCIONES_ABIERTAS` o `INSCRIPCIONES_CERRADAS`.
+ * - `EN_JUEGO` va primero (izquierda) e inscripciones después (derecha).
  * - Desempate por `fechaInicio` más próxima.
  * - Cada una de un estado distinto (Caracas no ocupa los dos lugares con sus dos ediciones).
  */

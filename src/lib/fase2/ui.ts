@@ -36,6 +36,7 @@ export const ETIQUETA_RONDA: Record<RondaEliminatoria, string> = { SEMIFINAL: "S
 export const ETIQUETA_FASE: Record<SituacionEdicion, string> = {
   PROXIMAMENTE: "Próximamente",
   INSCRIPCIONES_ABIERTAS: "Inscripciones abiertas",
+  INSCRIPCIONES_CERRADAS: "Inscripciones cerradas",
   EN_JUEGO: "En juego",
   FINALIZADA: "Finalizada",
 };

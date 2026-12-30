@@ -31,7 +31,7 @@ export type ParadaFormulario = DatosFormato & {
   numero: number;
   fechaInicio: Date;
   fechaFin: Date;
-  situacion: "PROXIMAMENTE" | "INSCRIPCIONES_ABIERTAS" | "EN_JUEGO" | "FINALIZADA";
+  situacion: "PROXIMAMENTE" | "INSCRIPCIONES_ABIERTAS" | "INSCRIPCIONES_CERRADAS" | "EN_JUEGO" | "FINALIZADA";
   estado: { nombre: string; slug: string };
   sede: { nombre: string } | null;
 };

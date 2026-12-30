@@ -59,7 +59,9 @@ function CuadroDeHonor({ honor }: { honor: { campeon: string | null; segundo: st
 
 export async function TablaParada({ parada }: { parada: Parada }) {
   const sinEmpezar =
-    parada.situacion === "PROXIMAMENTE" || parada.situacion === "INSCRIPCIONES_ABIERTAS";
+    parada.situacion === "PROXIMAMENTE" ||
+    parada.situacion === "INSCRIPCIONES_ABIERTAS" ||
+    parada.situacion === "INSCRIPCIONES_CERRADAS";
   // Modo privado: no se consulta nada de tablas ni partidos. Quien juega entra con su clave.
   if (!(await obtenerConfigWeb()).resultadosPublicos) {
     if (sinEmpezar) return null;

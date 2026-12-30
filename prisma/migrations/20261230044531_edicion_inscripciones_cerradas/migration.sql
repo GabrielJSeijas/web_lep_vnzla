@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "SituacionEdicion" ADD VALUE 'INSCRIPCIONES_CERRADAS';

@@ -10,6 +10,7 @@ export function obtenerFaseOperativa(situacion: SituacionEdicion): FaseOperativa
   switch (situacion) {
     case "PROXIMAMENTE":
     case "INSCRIPCIONES_ABIERTAS":
+    case "INSCRIPCIONES_CERRADAS":
       return "PRE_TORNEO";
     case "EN_JUEGO":
       return "EN_JUEGO";
@@ -89,7 +90,7 @@ export function puedeTransicionarFaseEdicion(
     return { ok: true };
   }
 
-  // Dentro de Fase 1 (PROXIMAMENTE <-> INSCRIPCIONES_ABIERTAS): ADMIN o MESA_TECNICA
+  // Dentro de Fase 1 (PROXIMAMENTE <-> INSCRIPCIONES_ABIERTAS <-> INSCRIPCIONES_CERRADAS): ADMIN o MESA_TECNICA
   if (faseDesde === "PRE_TORNEO" && faseHacia === "PRE_TORNEO") {
     if (rol !== "ADMIN" && rol !== "MESA_TECNICA") {
       return { ok: false, error: "No tienes permisos para cambiar el estado de inscripciones." };
