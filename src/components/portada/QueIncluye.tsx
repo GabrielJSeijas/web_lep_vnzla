@@ -45,26 +45,26 @@ export function QueIncluye() {
           ))}
         </ul>
 
-        {/* Hidratación / Aguafiel en el medio */}
-        <div className="mx-auto my-5 flex w-full max-w-[260px] flex-col items-center justify-center gap-y-4 rounded-2xl bg-white px-6 py-7 shadow-[0_12px_30px_-16px_rgba(15,33,71,0.3)]">
-          <div className="text-center">
-            <p className="text-sm font-black text-[#0f2147]">Hidratación</p>
+        {/* Hidratación / Agua Fiel en el medio */}
+        <div className="mx-auto my-5 flex w-fit max-w-full flex-wrap items-center justify-center gap-x-6 gap-y-3 rounded-2xl bg-white px-7 py-5 shadow-[0_12px_30px_-16px_rgba(15,33,71,0.3)]">
+          <p className="text-base font-black text-[#0f2147]">Hidratación</p>
+          <span aria-hidden className="hidden h-12 w-[1.5px] bg-[#0f2147]/15 sm:block" />
+          <div className="-mt-1.5 flex flex-col items-center gap-0.5">
             <p className="text-[10.5px] font-bold tracking-[0.16em] text-[#5b677c] uppercase">
               Patrocinante oficial
             </p>
+            {logo ? (
+              <Image
+                src={LOGO_AGUAFIEL}
+                alt="Agua Fiel"
+                width={154}
+                height={80}
+                className="h-12 w-auto object-contain"
+              />
+            ) : (
+              <span className="text-sm font-black text-[#16296e]">Agua Fiel</span>
+            )}
           </div>
-          <span aria-hidden className="h-[1.5px] w-16 bg-[#0f2147]/15" />
-          {logo ? (
-            <Image
-              src={LOGO_AGUAFIEL}
-              alt="Agua Fiel"
-              width={154}
-              height={80}
-              className="h-20 w-auto object-contain"
-            />
-          ) : (
-            <span className="text-sm font-black text-[#16296e]">Agua Fiel</span>
-          )}
         </div>
 
         {/* Fila 2 */}

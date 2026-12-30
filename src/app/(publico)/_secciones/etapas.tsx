@@ -1,5 +1,4 @@
 import { BasesCompeticion } from "./Bases";
-import { AccesoEquipos } from "@/components/AccesoEquipos";
 import { CarruselLogos } from "@/components/CarruselLogos";
 import { getEstadosConEdiciones } from "@/server/queries/ediciones";
 import { getPatrocinantes } from "@/server/queries/patrocinantes";
@@ -69,6 +68,6 @@ export async function BloqueEtapa() {
       </>
     );
   }
-  if (hayEnJuego) return <AccesoEquipos banda />;
+  if (hayEnJuego) return null; // AccesoEquipos ya se muestra fijo arriba en portada.
   return <BasesCompeticion />;
 }
