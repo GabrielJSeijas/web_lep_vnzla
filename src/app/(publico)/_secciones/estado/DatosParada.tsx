@@ -23,7 +23,7 @@ function mesCorto(d: Date) {
   return new Intl.DateTimeFormat("es-VE", { month: "long", timeZone: "UTC" }).format(d);
 }
 
-/** Un solo hero por estado, alineado con el Heroe de portada y con el mapa de fondo a la izquierda. */
+/** Un solo hero por estado: texto a la izquierda y mapa completo de Venezuela a la derecha. */
 export function HeroEstado({ estado }: { estado: Estado }) {
   const n = estado.ediciones.length;
   const meses = [...new Set(estado.ediciones.map((e) => mesCorto(e.fechaInicio)))];
@@ -31,6 +31,21 @@ export function HeroEstado({ estado }: { estado: Estado }) {
     n === 0
       ? "Próximas paradas por anunciar"
       : `${n} ${n === 1 ? "edición" : "ediciones"} · ${meses.join(" y ")}`;
+
+  const totalParadas = estado.totalParadas;
+  const textoParada =
+    n === 1
+      ? `Parada ${estado.ediciones[0].orden}/${totalParadas}`
+      : n > 1
+        ? `Paradas ${estado.ediciones.map((e) => e.orden).join(" y ")}/${totalParadas}`
+        : null;
+
+  const tituloEdicion =
+    n === 1
+      ? `LEP ${estado.nombre} - ${estado.totalEdicionesHistorico}.ª edición`
+      : n > 1
+        ? `LEP ${estado.nombre} - ${estado.ediciones.map((e) => `${e.numero}.ª`).join(" y ")} edición`
+        : `LEP ${estado.nombre}`;
 
   const coord = CIUDADES[estado.slug];
   const punto = coord ? proyectar(VENEZUELA, coord.lat, coord.lng) : null;
@@ -52,20 +67,36 @@ export function HeroEstado({ estado }: { estado: Estado }) {
         </svg>
       </div>
 
-      {/* Mapa de Venezuela de fondo pegado a la izquierda, mostrando solo el punto de este estado */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 -left-10 z-0 w-[300px] -translate-y-1/2 opacity-80 sm:w-[390px] md:-left-4 lg:left-2 lg:w-[440px]"
-      >
-        <div className="relative">
+      {/* Contenido principal: texto alineado a la izquierda, mapa completo a la derecha */}
+      <div className="contenedor-estado relative z-10 grid items-center gap-8 py-10 sm:py-12 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10 lg:py-14">
+        <div className="text-left">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="t-antetitulo text-[#c3e72e]">Temporada {TEMPORADA}</p>
+            {textoParada && (
+              <span className="inline-flex items-center rounded-full border border-[#c3e72e]/45 bg-[#c3e72e]/15 px-3 py-0.5 text-[11px] font-extrabold tracking-wider text-[#c3e72e] uppercase">
+                {textoParada}
+              </span>
+            )}
+          </div>
+          <h1 className="mt-3 font-display text-3xl leading-[1.08] font-black tracking-tight text-white uppercase sm:text-4xl lg:text-5xl">
+            {tituloEdicion}
+          </h1>
+          <p className="mt-3 text-sm font-medium text-white/85 sm:text-base">{resumen}</p>
+        </div>
+
+        {/* Mapa completo de Venezuela + Esequibo a la derecha, solo con el punto de este estado */}
+        <div
+          aria-hidden
+          className="relative mx-auto w-[260px] shrink-0 sm:w-[300px] md:mx-0 md:w-[320px] lg:w-[360px]"
+        >
           <svg
             viewBox={`0 0 ${ANCHO_MAPA} ${VENEZUELA.alto}`}
-            className="block w-full overflow-visible"
+            className="block h-auto w-full overflow-visible"
             fill="none"
           >
             <path
               d={VENEZUELA_UNIDA}
-              className="fill-[#071026]/55 stroke-[#c3e72e]/85"
+              className="fill-[#071026]/55 stroke-[#c3e72e]/90"
               strokeWidth="1.8"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
@@ -77,25 +108,10 @@ export function HeroEstado({ estado }: { estado: Estado }) {
               style={{ left: `${punto.x * ESCALA_X}%`, top: `${punto.y}%` }}
             >
               <span className="absolute size-8 rounded-full bg-[#c3e72e]/45 motion-safe:animate-ping" />
-              <span className="relative size-4 rounded-full bg-[#c3e72e] ring-[3px] ring-white sm:size-5" />
+              <span className="relative size-4 rounded-full bg-[#c3e72e] ring-[3px] ring-white" />
             </span>
           )}
         </div>
-      </div>
-
-      {/* Gradiente sutil para asegurar contraste perfecto del texto sobre el mapa en pantallas pequeñas */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-r from-[#071026]/20 via-[#0f2147]/55 to-[#071026]/40 sm:via-[#0f2147]/35 sm:to-transparent"
-      />
-
-      {/* Contenido principal */}
-      <div className="contenedor-estado relative z-10 flex min-h-[220px] flex-col justify-center py-12 sm:min-h-[250px] sm:py-16 sm:pl-[200px] lg:pl-[280px]">
-        <p className="t-antetitulo text-[#c3e72e]">Temporada {TEMPORADA}</p>
-        <h1 className="mt-2 font-display text-4xl leading-none font-black tracking-tight text-white uppercase sm:text-5xl lg:text-6xl">
-          LEP {estado.nombre}
-        </h1>
-        <p className="mt-3 text-sm font-medium text-white/85 sm:text-base">{resumen}</p>
       </div>
     </section>
   );
