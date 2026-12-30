@@ -84,7 +84,7 @@ export default function PaginaPatrocinio() {
         </div>
       </section>
 
-      <Suspense fallback={<div className="h-64 bg-[#12265c]" />}>
+      <Suspense fallback={<div className="h-64 bg-white" />}>
         <MarcasJuntas />
       </Suspense>
     </>
