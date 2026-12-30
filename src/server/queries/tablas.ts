@@ -1,6 +1,5 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { TEMPORADA } from "@/lib/constantes";
 import { TAGS } from "@/lib/tags";
 import { db } from "../db";
 import { computeStandings, cuadroDeHonor, type FilaTabla } from "../services/standings";
@@ -71,38 +70,10 @@ export async function calcularTablas(edicionId: number): Promise<TablaCategoria[
   });
 }
 
-/** Versión pública con caché. Solo se llama cuando los resultados son públicos. */
+/** Versión pública con caché. */
 export async function getTablasEdicion(edicionId: number) {
   "use cache";
   cacheLife("hours");
   cacheTag(TAGS.tabla(edicionId), TAGS.edicion(edicionId));
   return calcularTablas(edicionId);
-}
-
-/**
- * Cuadro de Honor de las ediciones finalizadas (etapa Post-LEP). Solo nombres
- * de equipos: campeón, segundo y tercero por categoría. Es público.
- */
-export async function getCuadrosDeHonor() {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(TAGS.partidos, TAGS.ediciones, TAGS.portada);
-  const [ediciones, categorias] = await Promise.all([
-    db.edicion.findMany({
-      where: { temporada: TEMPORADA, situacion: "FINALIZADA" },
-      orderBy: { fechaInicio: "asc" },
-      select: { id: true, ciudad: true, estado: { select: { nombre: true } } },
-    }),
-    db.categoria.findMany({ select: { id: true, nombre: true, orden: true }, orderBy: { orden: "asc" } }),
-  ]);
-  const cuadros = [];
-  for (const e of ediciones) {
-    const tablas = await calcularTablas(e.id);
-    const filas = categorias.flatMap((c) => {
-      const h = tablas.find((t) => t.categoriaId === c.id)?.honor;
-      return h && h.campeon ? [{ categoria: c.nombre, ...h }] : [];
-    });
-    if (filas.length) cuadros.push({ edicionId: e.id, ciudad: e.ciudad, estado: e.estado.nombre, categorias: filas });
-  }
-  return cuadros;
 }
