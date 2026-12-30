@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BolsaEstado, ComoLlegar } from "@/app/(publico)/_secciones/estado/BolsaYLlegada";
+import { BolsaEstado } from "@/app/(publico)/_secciones/estado/BolsaYLlegada";
 import { EdicionesEstado, HeroEstado } from "@/app/(publico)/_secciones/estado/DatosParada";
 import { EdicionesPrevias } from "@/components/EdicionesPrevias";
 import { CIUDADES, SLUGS_ESTADOS } from "@/data/ciudades";
@@ -33,7 +33,6 @@ async function Contenido({ slug }: { slug: string }) {
     <>
       <HeroEstado estado={estado} />
       <EdicionesEstado estado={estado} />
-      <ComoLlegar estado={estado} />
       {/* Solo Caracas tiene ediciones previas: son las mismas tarjetas 3D del home. */}
       {slug === "caracas" && (
         <Suspense>

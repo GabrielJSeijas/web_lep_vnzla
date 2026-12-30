@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CIUDADES } from "@/data/ciudades";
 import { ESEQUIBO, proyectar, VENEZUELA, VENEZUELA_UNIDA } from "@/data/mapas";
-import { TEMPORADA } from "@/lib/constantes";
+import { DIRECCION_PENDIENTE, TEMPORADA } from "@/lib/constantes";
 import {
   CALENDARIO_FORMATO, etiquetaParada, microcopyInscripcion, rangoFechas,
 } from "@/lib/formato";
@@ -12,6 +12,7 @@ import { PARTIDOS_POR_JORNADA_CARACAS } from "@/lib/formatos";
 import { Boton } from "@/components/Boton";
 import { EtiquetaSituacion } from "@/components/EtiquetaSituacion";
 import { AvisoApertura } from "@/components/formularios/AvisoApertura";
+import { enlaceMapa } from "./BolsaYLlegada";
 
 export type Estado = NonNullable<Awaited<ReturnType<typeof getEstadoBySlug>>>;
 export type Parada = Estado["ediciones"][number];
@@ -126,25 +127,10 @@ export function TarjetaEdicion({
   const abierta = parada.situacion === "INSCRIPCIONES_ABIERTAS";
   const cerrada = parada.situacion === "INSCRIPCIONES_CERRADAS";
   const enJuegoOFin = parada.situacion === "EN_JUEGO" || parada.situacion === "FINALIZADA";
-  const enlace = parada.sede?.url;
+  const sede = parada.sede;
   const titulo = estado.ediciones.length > 1 ? etiquetaParada(parada) : `${parada.ciudad} · ${parada.numero}.ª edición`;
 
   const filas: [string, ReactNode][] = [
-    [
-      "Sede",
-      enlace ? (
-        <a
-          href={enlace}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-real underline underline-offset-2"
-        >
-          {parada.sede!.nombre} ↗
-        </a>
-      ) : (
-        (parada.sede?.nombre ?? "Sede por confirmar")
-      ),
-    ],
     ["Fechas", rangoFechas(parada.fechaInicio, parada.fechaFin)],
     ["Días", parada.formato === "CARACAS" ? "Solo los sábados" : calendario.dias],
     ["Horario", lineaHorario(parada.formato)],
@@ -246,6 +232,75 @@ export function TarjetaEdicion({
               : "¿Cómo se juega en las regiones?"}
           </Link>
         </p>
+      </div>
+
+      {/* Bloque Cómo llegar / Sede integrado dentro de la ficha */}
+      <div className={`mt-6 border-t border-marino/10 pt-5 ${sola ? "lg:col-span-2 lg:mt-2 lg:pt-6" : ""}`}>
+        <p className="t-antetitulo text-lima-oscuro">Cómo llegar</p>
+        {!sede ? (
+          <p className="mt-2 text-sm text-texto/80">Sede por confirmar. Te avisamos apenas cierre.</p>
+        ) : (
+          <div className={`mt-3 flex flex-col gap-4 ${sola ? "sm:flex-row sm:items-center sm:justify-between sm:gap-8" : ""}`}>
+            <div className="min-w-0">
+              <div className="flex items-center gap-3">
+                {sede.logoUrl && (
+                  <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-marino/15 bg-blanco p-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <h3 className="text-lg leading-tight font-extrabold text-marino uppercase">{sede.nombre}</h3>
+                  <p className="mt-0.5 text-sm text-texto/80">
+                    {sede.direccion ?? DIRECCION_PENDIENTE} · {parada.ciudad}, estado {estado.nombre}
+                  </p>
+                </div>
+              </div>
+
+              {(sede.canchas || sede.estacionamiento || sede.contacto) && (
+                <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold text-marino">
+                  {sede.canchas ? (
+                    <span className="rounded-full border border-marino/12 bg-gris px-2.5 py-0.5">
+                      {sede.canchas} {sede.canchas === 1 ? "cancha" : "canchas"}
+                    </span>
+                  ) : null}
+                  {sede.estacionamiento && (
+                    <span className="rounded-full border border-marino/12 bg-gris px-2.5 py-0.5">
+                      Estacionamiento: {sede.estacionamiento}
+                    </span>
+                  )}
+                  {sede.contacto && (
+                    <span className="rounded-full border border-marino/12 bg-gris px-2.5 py-0.5">
+                      {sede.contacto}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className={`flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2.5 ${sola ? "sm:flex-col sm:items-end" : ""}`}>
+              <Boton
+                href={enlaceMapa(
+                  `${sede.nombre}${sede.direccion ? `, ${sede.direccion}` : ""}, ${parada.ciudad}, Venezuela`,
+                )}
+                variante="contorno"
+                className="min-h-10 px-4 text-xs"
+              >
+                Abrir en Google Maps ↗
+              </Boton>
+              {sede.url && (
+                <a
+                  href={sede.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-bold text-real underline underline-offset-2"
+                >
+                  Sitio web / Instagram ↗
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </article>
   );
