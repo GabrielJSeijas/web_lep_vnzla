@@ -13,7 +13,7 @@ export type PuntoMapa = {
   ciudad: string;
   lat: number;
   lng: number;
-  etiqueta: "arriba" | "arribaIzquierda" | "abajo" | "izquierda";
+  etiqueta: "arriba" | "arribaIzquierda" | "abajo" | "izquierda" | "izquierdaLejos";
   /** Ciudad y fecha corta de cada edición, para la etiqueta del punto (una sola, salvo Caracas). */
   lineas: { ciudad: string; fecha: string }[];
   detalle: string[];
@@ -22,17 +22,20 @@ export type PuntoMapa = {
 };
 
 const posicionEtiqueta = {
-  arriba: "bottom-full left-1/2 -translate-x-1/2 text-center mb-px",
-  // Para etiquetas altas (Caracas, con dos ediciones): crece hacia la izquierda y no pisa a Nueva Esparta.
-  arribaIzquierda: "bottom-full right-1/2 translate-x-3 text-right mb-px",
+  // Nueva Esparta: desplazada a la derecha para dar aire a Caracas.
+  arriba: "bottom-full left-1/2 -translate-x-1/2 ml-5 sm:ml-8 text-center mb-1",
+  // Para etiquetas altas (Caracas, con dos ediciones): más a la derecha y arriba para no chocar con la costa ni pisar a Nueva Esparta.
+  arribaIzquierda: "bottom-full right-1/2 translate-x-9 sm:translate-x-12 text-right mb-1 sm:mb-1.5",
   abajo: "top-full left-1/2 -translate-x-1/2 text-center mt-px",
   izquierda: "right-full top-1/2 -translate-y-1/2 text-right mr-2.5 sm:mr-3.5",
+  // Solo para Zulia: aleja el texto del borde del lago de Maracaibo sin mover el punto.
+  izquierdaLejos: "right-full top-1/2 -translate-y-1/2 text-right mr-7 sm:mr-11",
 };
 
 export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
   return (
-    // El margen izquierdo deja sitio a los nombres de Maracaibo y San Cristóbal.
-    <div className="pt-14 pr-2 pb-1 pl-9 sm:pt-6 sm:pl-14">
+    // El margen superior evita que Caracas/Nueva Esparta se monten en el título; el izquierdo da sitio a Maracaibo y San Cristóbal.
+    <div className="pt-16 pr-2 pb-1 pl-16 sm:pt-20 sm:pl-24">
       <div className="relative">
         <svg viewBox={`0 0 ${ANCHO_TOTAL} ${VENEZUELA.alto}`} className="block w-full overflow-visible" role="img" aria-label="Mapa de Venezuela">
           {/* El Esequibo es parte de Venezuela: mismo relleno y contorno, sin línea punteada ni leyenda. */}
@@ -45,10 +48,10 @@ export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
             return (
               <li key={p.slug} className="absolute" style={{ left: `${x * ESCALA_X}%`, top: `${y}%` }}>
                 <Link
-                  href={p.activo ? `/inscripcion?estado=${p.slug}` : `/${p.slug}`}
+                  href={`/${p.slug}`}
                   aria-label={
                     p.activo
-                      ? `Inscribirse en LEP ${p.estado}`
+                      ? `Ver parada LEP ${p.estado}`
                       : `${p.estado}: ${p.lineas.map((l) => `${l.ciudad}, ${l.fecha}`).join(" y ")}`
                   }
                   className="group absolute -top-4 -left-4 grid size-8 place-items-center rounded-full"

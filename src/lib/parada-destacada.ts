@@ -2,31 +2,45 @@ import type { Situacion } from "./formato";
 
 type ConFecha = { situacion: Situacion; fechaInicio: Date };
 
-/**
- * Parada que el home destaca:
- * - La más cercana en empezar entre las que aún no han finalizado
- *   (independiente de si el administrador ya abrió inscripciones o no).
- * - Si no queda ninguna parada pendiente o en juego, devuelve null.
- */
-export function elegirParadaDestacada<T extends ConFecha>(ediciones: readonly T[]): T | null {
-  const activas = ediciones.filter((e) => e.situacion !== "FINALIZADA");
-  if (activas.length === 0) return null;
-  return [...activas].sort((a, b) => a.fechaInicio.getTime() - b.fechaInicio.getTime())[0] ?? null;
+const SITUACIONES_DESTACADAS = new Set<Situacion>(["EN_JUEGO", "INSCRIPCIONES_ABIERTAS"]);
+
+function prioridadSituacion(s: Situacion): number {
+  return s === "EN_JUEGO" ? 0 : 1;
+}
+
+function compararParadas<T extends ConFecha>(a: T, b: T): number {
+  const pa = prioridadSituacion(a.situacion);
+  const pb = prioridadSituacion(b.situacion);
+  if (pa !== pb) return pa - pb;
+  return a.fechaInicio.getTime() - b.fechaInicio.getTime();
 }
 
 /**
- * Hasta dos paradas a la vez en el home: las dos que empiezan antes entre las que no han terminado,
- * cada una de un estado distinto (Caracas tiene dos ediciones y no debe ocupar los dos lugares).
- * Ejemplos: en febrero, Lechería y Caracas; terminada Lechería, Caracas y Puerto Ordaz. Una puede
- * estar «En juego» y la otra en inscripciones. `estado.slug` ausente cuenta como estados distintos.
+ * Parada que el home destaca:
+ * - Solo considera paradas en `EN_JUEGO` o `INSCRIPCIONES_ABIERTAS`.
+ * - Prioriza `EN_JUEGO` sobre `INSCRIPCIONES_ABIERTAS`, y desempata por fechaInicio más próxima.
+ * - Si no hay ninguna en esos dos estados, devuelve null.
+ */
+export function elegirParadaDestacada<T extends ConFecha>(ediciones: readonly T[]): T | null {
+  const activas = ediciones.filter((e) => SITUACIONES_DESTACADAS.has(e.situacion));
+  if (activas.length === 0) return null;
+  return [...activas].sort(compararParadas)[0] ?? null;
+}
+
+/**
+ * Hasta dos paradas a la vez en el home:
+ * - Solo incluye paradas en `EN_JUEGO` o `INSCRIPCIONES_ABIERTAS`.
+ * - `EN_JUEGO` va primero (izquierda) e `INSCRIPCIONES_ABIERTAS` después (derecha).
+ * - Desempate por `fechaInicio` más próxima.
+ * - Cada una de un estado distinto (Caracas no ocupa los dos lugares con sus dos ediciones).
  */
 export function elegirParadasDestacadas<T extends ConFecha & { estado?: { slug: string } }>(
   ediciones: readonly T[],
   maximo = 2,
 ): T[] {
   const orden = ediciones
-    .filter((e) => e.situacion !== "FINALIZADA")
-    .sort((a, b) => a.fechaInicio.getTime() - b.fechaInicio.getTime());
+    .filter((e) => SITUACIONES_DESTACADAS.has(e.situacion))
+    .sort(compararParadas);
   const elegidas: T[] = [];
   for (const e of orden) {
     if (e.estado && elegidas.some((x) => x.estado?.slug === e.estado?.slug)) continue;

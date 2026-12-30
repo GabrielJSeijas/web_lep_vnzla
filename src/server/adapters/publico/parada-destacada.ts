@@ -12,7 +12,10 @@ import { db } from "../../db";
  */
 async function leerParadasVigentes() {
   const filas = await db.edicion.findMany({
-    where: { temporada: TEMPORADA, situacion: { not: "FINALIZADA" } },
+    where: {
+      temporada: TEMPORADA,
+      situacion: { in: ["EN_JUEGO", "INSCRIPCIONES_ABIERTAS"] },
+    },
     select: {
       id: true, ciudad: true, numero: true, fechaInicio: true, fechaFin: true, situacion: true, formato: true,
       estado: { select: { nombre: true, slug: true } },

@@ -5,14 +5,14 @@ export type Ciudad = {
   nombre: string;
   lat: number;
   lng: number;
-  etiqueta: "arriba" | "arribaIzquierda" | "abajo" | "izquierda";
+  etiqueta: "arriba" | "arribaIzquierda" | "abajo" | "izquierda" | "izquierdaLejos";
 };
 
 export const CIUDADES: Record<string, Ciudad> = {
   anzoategui: { nombre: "Anzoátegui", lat: 10.19, lng: -64.69, etiqueta: "abajo" },
   caracas: { nombre: "Caracas", lat: 10.49, lng: -66.88, etiqueta: "arribaIzquierda" },
   bolivar: { nombre: "Bolívar", lat: 8.3, lng: -62.72, etiqueta: "abajo" },
-  zulia: { nombre: "Zulia", lat: 10.65, lng: -71.64, etiqueta: "izquierda" },
+  zulia: { nombre: "Zulia", lat: 10.65, lng: -71.64, etiqueta: "izquierdaLejos" },
   carabobo: { nombre: "Carabobo", lat: 10.16, lng: -68.0, etiqueta: "abajo" },
   tachira: { nombre: "Táchira", lat: 7.77, lng: -72.23, etiqueta: "izquierda" },
   "nueva-esparta": { nombre: "Nueva Esparta", lat: 10.96, lng: -63.85, etiqueta: "arriba" },
