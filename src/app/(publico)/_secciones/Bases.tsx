@@ -52,8 +52,8 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
         </div>
         {/* TODO(copy: F1): rehacer con la lámina del PowerPoint de Tony cuando llegue; esta versión sigue los puntos F2 a F9. */}
 
-        {/* Dos formatos: Regiones y Caracas, con las cifras en verde */}
-        <div className="mt-12 grid gap-12 lg:grid-cols-2 lg:gap-16">
+        {/* Dos formatos: Regiones y Caracas, con las cifras alineadas verticalmente */}
+        <div className="mt-12 grid items-stretch gap-12 lg:grid-cols-2 lg:gap-16">
           {(Object.keys(FORMATOS) as Formato[]).map((f) => {
             const d = FORMATOS[f];
             const c = CALENDARIO_FORMATO[f];
@@ -62,15 +62,19 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
             return (
               <div
                 key={f}
-                className={`border-t-4 pt-7 ${esCaracas ? "border-[#c3e72e]" : "border-[#16296e]"}`}
+                className={`flex h-full flex-col border-t-4 pt-7 ${esCaracas ? "border-[#c3e72e]" : "border-[#16296e]"}`}
               >
-                <h3 className="text-3xl font-black text-[#16296e] uppercase">
-                  {esCaracas ? "Caracas" : "Regiones"}
-                </h3>
-                <p className="mt-1.5 text-sm font-semibold text-[#5b677c]">{c.dias}</p>
-                <p className="mt-0.5 text-sm font-semibold text-[#5b677c]">{lineaHorario(f)}</p>
+                <div className="flex-1 pb-6">
+                  <h3 className="text-3xl font-black text-[#16296e] uppercase">
+                    {esCaracas ? "Caracas" : "Regiones"}
+                  </h3>
+                  <p className="mt-2 text-sm font-semibold text-[#3d4c75]">{c.dias}</p>
+                  <p className="mt-1 max-w-[46ch] text-sm leading-relaxed font-medium text-[#5b677c]">
+                    {lineaHorario(f)}
+                  </p>
+                </div>
 
-                <div className="mt-7 grid grid-cols-3 gap-4 border-y border-[#16296e]/12 py-6">
+                <div className="mt-auto grid grid-cols-3 gap-4 border-y border-[#16296e]/12 py-6">
                   <div>
                     <p className="text-4xl font-black leading-none text-[#6d8700] tabular-nums sm:text-5xl">
                       {d.minimoJugadores}
@@ -82,16 +86,16 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
                       {d.partidosGarantizados}
                     </p>
                     <p className="mt-2 text-xs font-bold text-[#5b677c]">partidos garantizados</p>
-                    {!esCaracas && (
-                      <p className="mt-1 text-[11px] text-[#5b677c]">más {d.partidosFinal} si llegan a la final</p>
-                    )}
+                    <p className="mt-1 min-h-[16px] text-[11px] text-[#5b677c]">
+                      {!esCaracas ? `más ${d.partidosFinal} si llegan a la final` : ""}
+                    </p>
                   </div>
                   <div>
                     <p className="text-4xl font-black leading-none text-[#6d8700] tabular-nums sm:text-5xl">
                       {d.precioJugador}&nbsp;$
                     </p>
                     <p className="mt-2 text-xs font-bold text-[#5b677c]">por jugador</p>
-                    <p className="mt-1 text-[11px] text-[#5b677c]">{d.minimoEquipo}&nbsp;$ por equipo</p>
+                    <p className="mt-1 min-h-[16px] text-[11px] text-[#5b677c]">{d.minimoEquipo}&nbsp;$ por equipo</p>
                   </div>
                 </div>
               </div>
