@@ -1,4 +1,5 @@
-import { Tarjeta, Titulo, EmptyState } from "@/components/admin/ui";
+import { Suspense } from "react";
+import { SkeletonTabla, Tarjeta, Titulo, EmptyState } from "@/components/admin/ui";
 import { AccionDirecta, CopiarTexto } from "@/components/admin/globales/Acciones";
 import { alternarAvisoAvisado } from "@/server/actions/admin/patrocinio";
 import { requirePanel } from "@/server/auth/guardas";
@@ -7,7 +8,7 @@ import { listarSolicitudes } from "@/server/queries/admin/panel";
 export const metadata = { title: "Avisos de apertura" };
 
 // Las solicitudes de patrocinio ya no llegan por formulario: se atienden por correo y WhatsApp.
-export default async function AvisosDeApertura() {
+async function Contenido() {
   await requirePanel(["ADMIN"]);
   const [, avisos] = await listarSolicitudes();
 
@@ -50,5 +51,13 @@ export default async function AvisosDeApertura() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AvisosDeApertura() {
+  return (
+    <Suspense fallback={<SkeletonTabla />}>
+      <Contenido />
+    </Suspense>
   );
 }

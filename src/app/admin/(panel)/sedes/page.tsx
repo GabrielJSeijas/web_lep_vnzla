@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import { FormAdmin } from "@/components/admin/FormAdmin";
 import { PH } from "@/lib/placeholders";
-import { Tarjeta, Titulo, StatusBadge } from "@/components/admin/ui";
+import { SkeletonMatriz, Tarjeta, Titulo, StatusBadge } from "@/components/admin/ui";
 import { BotonEliminarSede } from "@/components/admin/globales/BotonEliminarSede";
 import { SubirLogoSede } from "@/components/admin/globales/SubirLogoSede";
 import { Lista, Texto } from "@/components/formularios/campos";
@@ -12,7 +13,7 @@ export const metadata = { title: "Sedes" };
 
 const ESTACIONAMIENTO = [{ valor: "Sí", etiqueta: "Sí" }, { valor: "No", etiqueta: "No" }];
 
-export default async function Sedes() {
+async function Contenido() {
   await requirePanel(["ADMIN"]);
   const [sedes, estados] = await Promise.all([listarSedes(), listarEstados()]);
   const opcionesEstado = estados.map((e) => ({ valor: String(e.id), etiqueta: e.nombre }));
@@ -64,5 +65,13 @@ export default async function Sedes() {
       </div>
       </div>
     </>
+  );
+}
+
+export default function Sedes() {
+  return (
+    <Suspense fallback={<SkeletonMatriz />}>
+      <Contenido />
+    </Suspense>
   );
 }
