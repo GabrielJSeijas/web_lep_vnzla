@@ -50,8 +50,10 @@ function Interruptor({ activo, etiqueta, deshabilitado, onCambiar }: { activo: b
 }
 
 function MiniLogo({ url, nombre, grande }: { url: string | null; nombre: string; grande?: boolean }) {
+  const caja = grande ? "h-14 w-16" : "h-11 w-20";
+  const marco = url ? "" : "rounded-md border border-dashed border-[var(--lep-border)] p-1";
   return (
-    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-md border border-[var(--lep-border)] bg-white p-1 ${grande ? "size-12" : "h-10 w-16"}`}>
+    <span className={`grid shrink-0 place-items-center overflow-hidden bg-white ${caja} ${marco}`}>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt={`Logo de ${nombre}`} className="max-h-full max-w-full object-contain" />
