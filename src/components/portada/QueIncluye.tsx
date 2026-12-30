@@ -46,7 +46,7 @@ export function QueIncluye() {
         </ul>
 
         {/* Hidratación / Agua Fiel en el medio */}
-        <div className="mx-auto my-5 flex max-w-xl flex-wrap items-center justify-center gap-x-7 gap-y-3 rounded-2xl bg-white px-7 py-5 shadow-[0_12px_30px_-16px_rgba(15,33,71,0.3)]">
+        <div className="mx-auto my-5 flex w-fit max-w-full flex-wrap items-center justify-center gap-x-6 gap-y-3 rounded-2xl bg-white px-7 py-5 shadow-[0_12px_30px_-16px_rgba(15,33,71,0.3)]">
           <p className="text-base font-black text-[#0f2147]">Hidratación</p>
           <span aria-hidden className="hidden h-12 w-[1.5px] bg-[#0f2147]/15 sm:block" />
           <div className="flex flex-col items-center gap-1.5">
