@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { PuestoPodio } from "@/lib/fase3/contratos";
 import type { EdicionPrevia } from "@/server/adapters/publico/ediciones-previas";
 
 const LOGOS_EQUIPOS_EDICIONES: Record<string, string> = {
@@ -24,6 +25,26 @@ const LOGOS_EQUIPOS_EDICIONES: Record<string, string> = {
   "SkyClean": "/logos/ediciones/skyclean.webp",
   "BAIC": "/logos/ediciones/baic.webp",
 };
+
+function LogoPuesto({ puesto, grande }: { puesto: PuestoPodio; grande?: boolean }) {
+  const src = puesto.logoUrl || LOGOS_EQUIPOS_EDICIONES[puesto.equipo];
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={puesto.equipo}
+        title={puesto.equipo}
+        className={`${grande ? "max-h-11" : "max-h-9"} w-auto max-w-full object-contain`}
+        loading="lazy"
+      />
+    );
+  }
+  return (
+    <span className={`text-center ${grande ? "text-xs" : "text-[11px]"} leading-tight font-bold text-[#0f2147]`}>
+      {puesto.equipo}
+    </span>
+  );
+}
 
 export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
   // Por defecto mostramos la edición más reciente (la última del arreglo).
@@ -119,20 +140,7 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
                   {/* 2.º */}
                   <div className="flex flex-col items-center">
                     <div className="mb-2.5 flex h-12 w-full items-center justify-center px-1.5">
-                      {segundo &&
-                        (LOGOS_EQUIPOS_EDICIONES[segundo.equipo] ? (
-                          <img
-                            src={LOGOS_EQUIPOS_EDICIONES[segundo.equipo]}
-                            alt={segundo.equipo}
-                            title={segundo.equipo}
-                            className="max-h-9 w-auto max-w-full object-contain"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="text-center text-[11px] leading-tight font-bold text-[#0f2147]">
-                            {segundo.equipo}
-                          </span>
-                        ))}
+                      {segundo && <LogoPuesto puesto={segundo} />}
                     </div>
                     <div className="flex h-12 w-full items-center justify-center rounded-t-xl bg-[#1e45ae] font-display text-base font-black text-white">
                       2.º
@@ -142,20 +150,7 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
                   {/* 1.º */}
                   <div className="flex flex-col items-center">
                     <div className="mb-2.5 flex h-14 w-full items-center justify-center px-1.5">
-                      {primero &&
-                        (LOGOS_EQUIPOS_EDICIONES[primero.equipo] ? (
-                          <img
-                            src={LOGOS_EQUIPOS_EDICIONES[primero.equipo]}
-                            alt={primero.equipo}
-                            title={primero.equipo}
-                            className="max-h-11 w-auto max-w-full object-contain"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="text-center text-xs leading-tight font-bold text-[#0f2147]">
-                            {primero.equipo}
-                          </span>
-                        ))}
+                      {primero && <LogoPuesto puesto={primero} grande />}
                     </div>
                     <div className="flex h-20 w-full items-center justify-center rounded-t-xl bg-[#0f2147] font-display text-xl font-black text-[#c3e72e]">
                       1.º
@@ -166,19 +161,7 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
                   <div className="flex flex-col items-center">
                     <div className="mb-2.5 flex h-12 w-full items-center justify-center px-1.5">
                       {tercero ? (
-                        LOGOS_EQUIPOS_EDICIONES[tercero.equipo] ? (
-                          <img
-                            src={LOGOS_EQUIPOS_EDICIONES[tercero.equipo]}
-                            alt={tercero.equipo}
-                            title={tercero.equipo}
-                            className="max-h-9 w-auto max-w-full object-contain"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="text-center text-[11px] leading-tight font-bold text-[#0f2147]">
-                            {tercero.equipo}
-                          </span>
-                        )
+                        <LogoPuesto puesto={tercero} />
                       ) : (
                         <span className="text-center text-[10px] font-semibold text-slate-400">
                           Por confirmar
