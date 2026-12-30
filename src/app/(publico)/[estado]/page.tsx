@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Fragment, Suspense } from "react";
+import { Suspense } from "react";
 import { BolsaEstado, ComoLlegar } from "@/app/(publico)/_secciones/estado/BolsaYLlegada";
-import { DatosParada, EncabezadoParada } from "@/app/(publico)/_secciones/estado/DatosParada";
-import { EmpresasInscritas, PatrocinantesParada, TablaParada } from "@/app/(publico)/_secciones/estado/EquiposYTabla";
-import { BloqueInscripcion } from "@/app/(publico)/_secciones/BloqueInscripcion";
+import { EdicionesEstado, HeroEstado } from "@/app/(publico)/_secciones/estado/DatosParada";
 import { EdicionesPrevias } from "@/components/EdicionesPrevias";
 import { CIUDADES, SLUGS_ESTADOS } from "@/data/ciudades";
 import { getEstadoBySlug } from "@/server/queries/ediciones";
@@ -30,28 +28,19 @@ export async function generateMetadata({ params }: PageProps<"/[estado]">): Prom
 async function Contenido({ slug }: { slug: string }) {
   const estado = await getEstadoBySlug(slug);
   if (!estado) notFound();
-  const abierta = estado.ediciones.some((e) => e.situacion === "INSCRIPCIONES_ABIERTAS");
 
   return (
     <>
-      {estado.ediciones.map((parada, i) => (
-        <Fragment key={parada.id}>
-          <EncabezadoParada estado={estado} parada={parada} primera={i === 0} />
-          <DatosParada estado={estado} parada={parada} />
-          <PatrocinantesParada estado={estado} parada={parada} />
-          <EmpresasInscritas parada={parada} />
-          <TablaParada parada={parada} />
-        </Fragment>
-      ))}
-      {abierta && <BloqueInscripcion estadoInicial={slug} titulo="h2" />}
-      {/* Solo Caracas tiene ediciones previas: son las mismas tarjetas del home. */}
+      <HeroEstado estado={estado} />
+      <EdicionesEstado estado={estado} />
+      <ComoLlegar estado={estado} />
+      {/* Solo Caracas tiene ediciones previas: son las mismas tarjetas 3D del home. */}
       {slug === "caracas" && (
         <Suspense>
           <EdicionesPrevias />
         </Suspense>
       )}
       <BolsaEstado estado={estado} />
-      <ComoLlegar estado={estado} />
     </>
   );
 }
