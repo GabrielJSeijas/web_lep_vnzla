@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Texto } from "@/components/formularios/campos";
+import { PH } from "@/lib/placeholders";
 import type { Resultado } from "@/lib/resultado";
 import { alternarCarrusel, alternarNivelMarca, crearMarca, editarMarca, eliminarMarca, subirLogoMarca } from "@/server/actions/admin/patrocinio";
 import { FormAdmin } from "../FormAdmin";
@@ -135,8 +136,8 @@ export function GestorMarcas({ marcas }: { marcas: MarcaFila[] }) {
           <h2 className="mb-3 text-lg font-extrabold text-[var(--lep-navy)]">Nueva marca</h2>
           <FormAdmin accion={crearMarca} enviar="Crear marca" limpiar>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Texto etiqueta="Nombre" nombre="nombre" required />
-              <Texto etiqueta="Marca (opcional)" nombre="marca" />
+              <Texto etiqueta="Nombre" nombre="nombre" placeholder={PH.nombreEmpresa} required />
+              <Texto etiqueta="Marca (opcional)" nombre="marca" placeholder={PH.marca} />
               <Texto etiqueta="Sector (opcional)" nombre="sector" placeholder="Por definir" />
               <label className="flex flex-col gap-1 text-sm font-semibold">
                 Logo (PNG, JPG o WebP, máx. 5 MB)
@@ -236,10 +237,10 @@ export function GestorMarcas({ marcas }: { marcas: MarcaFila[] }) {
                           <div className="mt-2 rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface-muted)] p-4">
                             <FormAdmin accion={editarMarca.bind(null, m.id)} enviar="Guardar cambios">
                               <div className="grid gap-4 sm:grid-cols-2">
-                                <Texto etiqueta="Nombre" nombre="nombre" defaultValue={m.nombre} required />
-                                <Texto etiqueta="Marca" nombre="marca" defaultValue={m.marca ?? ""} />
-                                <Texto etiqueta="Sector" nombre="sector" defaultValue={m.sector} />
-                                <Texto etiqueta="Orden en su carrusel" nombre="orden" filtro="entero" maxLength={3} defaultValue={m.patrocinante?.orden ?? m.ordenCarrusel} />
+                                <Texto etiqueta="Nombre" nombre="nombre" placeholder={PH.nombreEmpresa} defaultValue={m.nombre} required />
+                                <Texto etiqueta="Marca" nombre="marca" placeholder={PH.marca} defaultValue={m.marca ?? ""} />
+                                <Texto etiqueta="Sector" nombre="sector" placeholder={PH.sector} defaultValue={m.sector} />
+                                <Texto etiqueta="Orden en su carrusel" nombre="orden" filtro="entero" maxLength={3} placeholder={PH.orden} defaultValue={m.patrocinante?.orden ?? m.ordenCarrusel} />
                                 {m.patrocinante && m.patrocinante.nivel !== "ALIADO" && (
                                   <label className="flex flex-col gap-1 text-sm font-semibold">
                                     Nivel
