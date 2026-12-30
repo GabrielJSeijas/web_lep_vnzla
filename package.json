@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "postinstall": "prisma generate",
     "db:seed-logos": "tsx --env-file=.env prisma/seed-logos.ts",
+    "db:cargar-marcas": "tsx --env-file=.env scripts/cargar-marcas-historicas.ts",
     "db:seed-usuarios": "tsx --env-file=.env prisma/seed-usuarios.ts",
     "db:seed-demo": "tsx --env-file=.env prisma/seed-demo.ts",
     "db:limpiar-demo": "tsx --env-file=.env prisma/seed-demo.ts limpiar"
