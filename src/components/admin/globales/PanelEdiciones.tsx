@@ -176,22 +176,34 @@ export function PanelEdiciones({ ediciones, esAdmin }: { ediciones: EdicionVista
                   )}
                 </div>
 
-                <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--lep-border)] pt-3">
-                  <Link href={`/admin/ediciones/${e.id}`} className={`${BOTON_CONTORNO} whitespace-nowrap`}>
+                <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-[var(--lep-border)] pt-3">
+                  <Link
+                    href={`/admin/ediciones/${e.id}`}
+                    className={`${BOTON_CONTORNO} min-h-10! px-3! text-[12px]! whitespace-nowrap`}
+                  >
                     Editar
                   </Link>
                   <button
                     type="button"
                     onClick={() => irAParada(e.id, "/admin")}
-                    className={`${BOTON_CONTORNO} whitespace-nowrap`}
+                    className={`${BOTON_CONTORNO} min-h-10! px-3! text-[12px]! whitespace-nowrap`}
                   >
                     Resumen
                   </button>
                   {g === "pre" && (
                     <>
+                      {esAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => irAParada(e.id, "/admin/armar-torneo")}
+                          className={`${BOTON_CONTORNO} min-h-10! px-3! text-[12px]! whitespace-nowrap`}
+                        >
+                          Armar torneo
+                        </button>
+                      )}
                       <AccionDirecta
                         estilo={abiertas ? "peligro" : "lima"}
-                        className="whitespace-nowrap"
+                        className="min-h-10! px-3! text-[12px]! whitespace-nowrap"
                         accion={() =>
                           cambiarSituacion(
                             e.id,
@@ -211,15 +223,6 @@ export function PanelEdiciones({ ediciones, esAdmin }: { ediciones: EdicionVista
                       >
                         {abiertas ? "Cerrar inscripciones" : "Abrir inscripciones"}
                       </AccionDirecta>
-                      {esAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => irAParada(e.id, "/admin/armar-torneo")}
-                          className={`${BOTON_CONTORNO} whitespace-nowrap`}
-                        >
-                          Armar torneo
-                        </button>
-                      )}
                     </>
                   )}
                   {g === "juego" && <AccionFase edicionId={e.id} ciudad={e.ciudad} accion="finalizar" />}
