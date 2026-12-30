@@ -5,7 +5,7 @@ import {
   CALENDARIO_FORMATO, etiquetaParada, fechaLarga, microcopyInscripcion, rangoFechas,
 } from "@/lib/formato";
 import { lineaHorario } from "@/server/adapters/publico/bloques-horarios";
-import { getSiguienteParada, type getEstadoBySlug } from "@/server/queries/ediciones";
+import { type getEstadoBySlug } from "@/server/queries/ediciones";
 import { PARTIDOS_POR_JORNADA_CARACAS } from "@/lib/formatos";
 import { Boton } from "@/components/Boton";
 import { Encabezado } from "@/components/Encabezado";
@@ -14,8 +14,6 @@ import { AvisoApertura } from "@/components/formularios/AvisoApertura";
 
 export type Estado = NonNullable<Awaited<ReturnType<typeof getEstadoBySlug>>>;
 export type Parada = Estado["ediciones"][number];
-
-export const cupoLleno = (p: Parada) => p.cupoEquipos !== null && p.equipos.length >= p.cupoEquipos;
 
 export function EncabezadoParada({ estado, parada, primera }: { estado: Estado; parada: Parada; primera: boolean }) {
   return (
@@ -36,19 +34,8 @@ export function EncabezadoParada({ estado, parada, primera }: { estado: Estado; 
   );
 }
 
-async function CupoCompleto({ parada }: { parada: Parada }) {
-  const siguiente = await getSiguienteParada(parada.fechaInicio);
-  return (
-    <p className="text-center text-sm font-bold">
-      Cupo completo para esta parada.
-      {siguiente && ` La próxima es ${siguiente.ciudad}, el ${fechaLarga(siguiente.fechaInicio)}.`}
-    </p>
-  );
-}
-
 export async function DatosParada({ estado, parada }: { estado: Estado; parada: Parada }) {
   const calendario = CALENDARIO_FORMATO[parada.formato];
-  const lleno = cupoLleno(parada);
   const abierta = parada.situacion === "INSCRIPCIONES_ABIERTAS";
   const enlace = parada.sede?.url;
   const filas: [string, ReactNode][] = [
@@ -72,7 +59,6 @@ export async function DatosParada({ estado, parada }: { estado: Estado; parada: 
         : `${parada.partidosGarantizados} garantizados por equipo`,
     ],
     ["Categorías", parada.categorias.map((c) => c.nombre).join(" · ")],
-    ...(parada.cierreInscripciones ? [["Cierre", fechaLarga(parada.cierreInscripciones)] as [string, ReactNode]] : []),
   ];
 
   return (
@@ -84,9 +70,6 @@ export async function DatosParada({ estado, parada }: { estado: Estado; parada: 
             {fechaLarga(parada.fechaInicio)} · {parada.numero}.ª edición
           </h2>
           <p className="mt-2 text-sm font-bold text-texto/80">{calendario.nombre}</p>
-          {parada.cierreInscripciones && (
-            <p className="mt-4 text-texto">Las inscripciones cierran el {fechaLarga(parada.cierreInscripciones)}</p>
-          )}
           <p className="mt-5">
             <Link href="/bases" className="font-bold text-real underline underline-offset-2">
               {parada.formato === "CARACAS" ? "¿Cómo se juega en Caracas?" : "¿Cómo se juega en las regiones?"}
@@ -104,7 +87,7 @@ export async function DatosParada({ estado, parada }: { estado: Estado; parada: 
             ))}
           </dl>
           <div className="mt-5">
-            {abierta && !lleno ? (
+            {abierta ? (
               <>
                 <Boton href={`/inscripcion?estado=${estado.slug}`} className="w-full px-3!">
                   Inscribe a tu equipo en {parada.ciudad}
@@ -113,7 +96,6 @@ export async function DatosParada({ estado, parada }: { estado: Estado; parada: 
               </>
             ) : (
               <div className="flex flex-col gap-4">
-                {lleno && <CupoCompleto parada={parada} />}
                 <AvisoApertura
                   estado={estado.slug}
                   ciudad={parada.ciudad}

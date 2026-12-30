@@ -13,7 +13,6 @@ import { hashearClave } from "../auth/login";
 import { firmarSesion, guardarCookie, leerCookie } from "../auth/sesion";
 import { db } from "../db";
 import { notificarPreinscripcion } from "../notificaciones";
-import { cupoLleno, mensajeCupoLleno } from "../services/cupo";
 import { necesitaPromoverPrimero, normalizarNombre, siguienteSufijo } from "../services/empresas";
 import { reenvioReciente } from "../services/limites";
 import { conRespaldo, esBot, origenDe } from "./comun";
@@ -76,7 +75,7 @@ export async function preinscribir(datos: unknown): Promise<ResultadoPreinscripc
           where: { id: edicionId },
           select: {
             id: true, ciudad: true, fechaInicio: true, fechaFin: true, situacion: true,
-            formato: true, minimoJugadores: true, cupoEquipos: true, estadoId: true,
+            formato: true, minimoJugadores: true, estadoId: true,
             _count: { select: { equipos: { where: { situacion: "APROBADO" } } } },
           },
         })
@@ -94,21 +93,6 @@ export async function preinscribir(datos: unknown): Promise<ResultadoPreinscripc
           edicion.situacion === "PROXIMAMENTE"
             ? `Las inscripciones de ${edicion.ciudad} aún no están abiertas. Déjanos tu correo y te avisamos cuando abran.`
             : `Las inscripciones de ${edicion.ciudad} ya cerraron. Déjanos tu correo y te avisamos de la próxima.`,
-      };
-    }
-
-    if (cupoLleno(edicion.cupoEquipos, edicion._count.equipos)) {
-      const siguiente = await db.edicion.findFirst({
-        where: { fechaInicio: { gt: edicion.fechaFin }, situacion: { in: ["PROXIMAMENTE", "INSCRIPCIONES_ABIERTAS"] } },
-        orderBy: { fechaInicio: "asc" },
-        select: { ciudad: true, fechaInicio: true },
-      });
-      return {
-        ok: false,
-        codigo: "CUPO",
-        mensaje: mensajeCupoLleno(
-          siguiente && { ciudad: siguiente.ciudad, fecha: fechaLarga(siguiente.fechaInicio) },
-        ),
       };
     }
 
