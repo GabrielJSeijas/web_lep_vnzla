@@ -52,23 +52,23 @@ async function ContenidoHero() {
   const dosTarjetas = destacadas.length > 1;
   return (
     <div
-      className={`contenedor grid flex-1 items-center gap-6 pt-3 pb-12 lg:gap-8 ${
+      className={`contenedor grid flex-1 items-center gap-6 pt-3 pb-12 ${
         dosTarjetas
-          ? "lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]"
-          : "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]"
+          ? "lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6"
+          : "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-8"
       }`}
     >
       {/* Móvil: primero las tarjetas activas; en escritorio el mapa va a la izquierda. */}
       <div className="order-2 lg:order-1">
         <p className="t-antetitulo text-lima">Temporada 2027</p>
         <h1
-          className={`mt-1.5 max-w-[540px] leading-snug font-bold tracking-[4px] uppercase sm:tracking-[5px] ${
-            dosTarjetas ? "text-[16px] sm:text-[19px] lg:text-[21px]" : "text-[18px] sm:text-[22px] lg:text-[24px]"
+          className={`mt-1.5 max-w-[590px] leading-snug font-bold tracking-[4px] uppercase sm:tracking-[5px] ${
+            dosTarjetas ? "text-[17px] sm:text-[20px] lg:text-[22px]" : "text-[18px] sm:text-[22px] lg:text-[24px]"
           }`}
         >
           Elige dónde juega tu empresa
         </h1>
-        <div className={`w-full ${dosTarjetas ? "max-w-[520px] xl:max-w-[560px]" : "max-w-[620px] xl:max-w-[650px]"}`}>
+        <div className={`w-full ${dosTarjetas ? "max-w-[590px] xl:max-w-[610px]" : "max-w-[640px] xl:max-w-[660px]"}`}>
           <MapaVenezuela puntos={puntos} />
         </div>
       </div>

@@ -34,8 +34,8 @@ const posicionEtiqueta = {
 
 export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
   return (
-    // El margen izquierdo deja sitio a los nombres de Maracaibo y San Cristóbal.
-    <div className="pt-10 pr-2 pb-1 pl-16 sm:pt-4 sm:pl-24">
+    // El margen superior evita que Caracas/Nueva Esparta se monten en el título; el izquierdo da sitio a Maracaibo y San Cristóbal.
+    <div className="pt-16 pr-2 pb-1 pl-16 sm:pt-20 sm:pl-24">
       <div className="relative">
         <svg viewBox={`0 0 ${ANCHO_TOTAL} ${VENEZUELA.alto}`} className="block w-full overflow-visible" role="img" aria-label="Mapa de Venezuela">
           {/* El Esequibo es parte de Venezuela: mismo relleno y contorno, sin línea punteada ni leyenda. */}
