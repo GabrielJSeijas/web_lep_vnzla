@@ -129,18 +129,34 @@ export function GestorMarcas({ marcas }: { marcas: MarcaFila[] }) {
     <div className="flex flex-col gap-6">
       <div className="flex justify-end">
         <button type="button" onClick={() => setNueva((v) => !v)} className={`${BOTON_LIMA} min-h-11`} aria-expanded={nueva}>
-          + Nueva marca
+          + Nueva empresa
         </button>
       </div>
 
       {nueva && (
         <Tarjeta>
-          <h2 className="mb-3 text-lg font-extrabold text-[var(--lep-navy)]">Nueva marca</h2>
-          <FormAdmin accion={crearMarca} enviar="Crear marca" limpiar>
+          <h2 className="mb-3 text-lg font-extrabold text-[var(--lep-navy)]">Nueva empresa</h2>
+          <FormAdmin accion={crearMarca} enviar="Crear empresa" limpiar>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Texto etiqueta="Nombre" nombre="nombre" placeholder={PH.nombreEmpresa} required />
-              <Texto etiqueta="Marca (opcional)" nombre="marca" placeholder={PH.marca} />
-              <Texto etiqueta="Sector (opcional)" nombre="sector" placeholder="Por definir" />
+              <Texto
+                etiqueta="Nombre"
+                nombre="nombre"
+                placeholder={PH.nombreEmpresa}
+                ayuda="Nombre legal o interno de la empresa. Se usa si «Marca» está vacío."
+                required
+              />
+              <Texto
+                etiqueta="Marca (opcional)"
+                nombre="marca"
+                placeholder={PH.marca}
+                ayuda="Nombre comercial visible en la web y el panel (equipos, tablas y vista previa)."
+              />
+              <Texto
+                etiqueta="Sector (opcional)"
+                nombre="sector"
+                placeholder="Por definir"
+                ayuda="Rubro de la empresa (dato interno; vacío guarda «Por definir»)."
+              />
               <label className="flex flex-col gap-1 text-sm font-semibold">
                 Logo (PNG, JPG o WebP, máx. 5 MB)
                 <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-white p-2 text-sm" />
@@ -239,20 +255,68 @@ export function GestorMarcas({ marcas }: { marcas: MarcaFila[] }) {
                           <div className="mt-2 rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface-muted)] p-4">
                             <FormAdmin accion={editarMarca.bind(null, m.id)} enviar="Guardar cambios">
                               <div className="grid gap-4 sm:grid-cols-2">
-                                <Texto etiqueta="Nombre" nombre="nombre" placeholder={PH.nombreEmpresa} defaultValue={m.nombre} required />
-                                <Texto etiqueta="Marca" nombre="marca" placeholder={PH.marca} defaultValue={m.marca ?? ""} />
-                                <Texto etiqueta="Sector" nombre="sector" placeholder={PH.sector} defaultValue={m.sector} />
-                                <Texto etiqueta="Orden en su carrusel" nombre="orden" filtro="entero" maxLength={3} placeholder={PH.orden} defaultValue={m.patrocinante?.orden ?? m.ordenCarrusel} />
-                                {m.patrocinante && m.patrocinante.nivel !== "ALIADO" && (
+                                <Texto
+                                  etiqueta="Nombre"
+                                  nombre="nombre"
+                                  placeholder={PH.nombreEmpresa}
+                                  defaultValue={m.nombre}
+                                  ayuda="Nombre legal o interno de la empresa. Se usa si «Marca» está vacío."
+                                  required
+                                />
+                                <Texto
+                                  etiqueta="Marca"
+                                  nombre="marca"
+                                  placeholder={PH.marca}
+                                  defaultValue={m.marca ?? ""}
+                                  ayuda="Nombre comercial visible en la web y el panel (equipos, tablas y vista previa)."
+                                />
+                                <Texto
+                                  etiqueta="Sector"
+                                  nombre="sector"
+                                  placeholder={PH.sector}
+                                  defaultValue={m.sector}
+                                  ayuda="Rubro de la empresa (dato interno; vacío guarda «Por definir»)."
+                                />
+                                {(esPrincipal(m) || esAliado(m)) && (
+                                  <Texto
+                                    etiqueta={esPrincipal(m) ? "Orden en Principales" : "Orden en Aliados"}
+                                    nombre="ordenPatrocinante"
+                                    filtro="entero"
+                                    maxLength={3}
+                                    placeholder={PH.orden}
+                                    defaultValue={m.patrocinante!.orden}
+                                    ayuda="Posición en este carrusel (0, 1, 2…). Menor número sale primero; en empate, orden alfabético."
+                                  />
+                                )}
+                                {m.mostrarEnCarrusel && (
+                                  <Texto
+                                    etiqueta="Orden en Equipos"
+                                    nombre="ordenEquipos"
+                                    filtro="entero"
+                                    maxLength={3}
+                                    placeholder={PH.orden}
+                                    defaultValue={m.ordenCarrusel}
+                                    ayuda="Posición en este carrusel (0, 1, 2…). Menor número sale primero; en empate, orden alfabético."
+                                  />
+                                )}
+                                {esPrincipal(m) && (
                                   <label className="flex flex-col gap-1 text-sm font-semibold">
                                     Nivel
-                                    <select name="nivel" defaultValue={m.patrocinante.nivel} className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-white px-3">
+                                    <select name="nivel" defaultValue={m.patrocinante!.nivel} className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-white px-3">
                                       <option value="CIRCUITO">Patrocinante del circuito</option>
                                       <option value="REGIONAL">Patrocinante regional</option>
                                     </select>
+                                    <span className="text-xs font-normal text-[var(--lep-text-muted)]">
+                                      Define si patrocina todo el circuito o solo una parada.
+                                    </span>
                                   </label>
                                 )}
                               </div>
+                              {!esPrincipal(m) && !esAliado(m) && !m.mostrarEnCarrusel && (
+                                <p className="mt-3 text-xs text-[var(--lep-text-muted)]">
+                                  Enciende un interruptor para definir su posición en el carrusel.
+                                </p>
+                              )}
                             </FormAdmin>
                             <div className="mt-3 border-t border-[var(--lep-border)] pt-3">
                               {puedeBorrar ? (

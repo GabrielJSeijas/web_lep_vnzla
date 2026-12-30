@@ -14,10 +14,11 @@ import { accion, formAObjeto, invalidar, MENSAJE_GUARDADO, validar } from "./bas
 const PANEL = ["ADMIN"] as const; // Circuito global: solo administrador.
 
 const esquemaMarca = z.object({
-  nombre: texto("Falta el nombre de la marca", 2),
+  nombre: texto("Falta el nombre de la empresa", 2),
   marca: z.string().trim().max(120).optional(),
   sector: z.string().trim().max(120).optional(),
-  orden: z.coerce.number().int().min(0).max(999).optional(),
+  ordenPatrocinante: z.coerce.number().int().min(0).max(999).optional(),
+  ordenEquipos: z.coerce.number().int().min(0).max(999).optional(),
 });
 
 const SECTOR_POR_DEFECTO = "Por definir";
@@ -74,7 +75,7 @@ export async function crearMarca(_prev: Resultado | null, fd: FormData) {
       return emp;
     });
     invalidar(...TAGS_MARCAS);
-    return { ok: true, mensaje: `Marca «${e.marca || e.nombre}» creada.` };
+    return { ok: true, mensaje: `Empresa «${e.marca || e.nombre}» creada.` };
   });
 }
 
@@ -93,7 +94,7 @@ export async function editarMarca(empresaId: number, _prev: Resultado | null, fd
           nombre: v.datos.nombre,
           marca: v.datos.marca || null,
           sector: v.datos.sector || SECTOR_POR_DEFECTO,
-          ...(v.datos.orden !== undefined ? { ordenCarrusel: v.datos.orden } : {}),
+          ...(v.datos.ordenEquipos !== undefined ? { ordenCarrusel: v.datos.ordenEquipos } : {}),
         },
       });
       if (emp.patrocinante) {
@@ -101,7 +102,10 @@ export async function editarMarca(empresaId: number, _prev: Resultado | null, fd
           emp.patrocinante.nivel === "ALIADO" ? "ALIADO" : nivelPedido === "REGIONAL" ? "REGIONAL" : "CIRCUITO";
         await tx.patrocinante.update({
           where: { id: emp.patrocinante.id },
-          data: { nivel, ...(v.datos.orden !== undefined ? { orden: v.datos.orden } : {}) },
+          data: {
+            nivel,
+            ...(v.datos.ordenPatrocinante !== undefined ? { orden: v.datos.ordenPatrocinante } : {}),
+          },
         });
       }
       await registrar(sesion, "marca.editar", "Empresa", empresaId, undefined, tx);
