@@ -326,8 +326,20 @@ export function EdicionesEstado({ estado }: { estado: Estado }) {
   if (estado.ediciones.length === 0) return null;
   const sola = estado.ediciones.length === 1;
   return (
-    <section className="sobre-claro bg-[#f4f6fa] py-14 md:py-16">
-      <div className="contenedor-estado">
+    <section className="sobre-claro relative isolate overflow-hidden bg-gradient-to-b from-white via-[#f8fafc] to-[#f1f5f9] py-14 md:py-16">
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div
+          className="absolute inset-0 opacity-60"
+          style={{
+            backgroundImage: "radial-gradient(rgba(22,41,110,0.08) 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        />
+        <div className="absolute -top-24 -right-24 size-[420px] rounded-full bg-[#c3e72e]/[0.14] blur-[110px]" />
+        <div className="absolute -bottom-24 -left-24 size-[420px] rounded-full bg-[#c3e72e]/[0.12] blur-[110px]" />
+        <div className="absolute top-1/2 left-1/2 size-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1e45ae]/[0.05] blur-[120px]" />
+      </div>
+      <div className="contenedor-estado relative z-10">
         <div className={sola ? "" : "grid items-stretch gap-6 lg:grid-cols-2"}>
           {estado.ediciones.map((parada) => (
             <TarjetaEdicion key={parada.id} estado={estado} parada={parada} sola={sola} />
