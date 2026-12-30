@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import { FormAdmin } from "@/components/admin/FormAdmin";
 import { PH } from "@/lib/placeholders";
-import { StatusBadge, Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
+import { SkeletonMatriz, StatusBadge, Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { AccionDirecta } from "@/components/admin/globales/Acciones";
 import { Pestanas } from "@/components/admin/globales/Pestanas";
 import { Lista, Texto } from "@/components/formularios/campos";
@@ -11,7 +12,7 @@ import { listarEmpresas, listarPatrocinantes } from "@/server/queries/admin/pane
 
 export const metadata = { title: "Patrocinantes y logos" };
 
-export default async function Patrocinantes({ searchParams }: PageProps<"/admin/patrocinio">) {
+async function Contenido({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePanel(["ADMIN"]);
   const q = await searchParams;
   const tab = (Array.isArray(q.tab) ? q.tab[0] : q.tab) === "empresas" ? "empresas" : "patrocinantes";
@@ -119,5 +120,13 @@ export default async function Patrocinantes({ searchParams }: PageProps<"/admin/
         </>
       )}
     </div>
+  );
+}
+
+export default function Patrocinantes({ searchParams }: PageProps<"/admin/patrocinio">) {
+  return (
+    <Suspense fallback={<SkeletonMatriz />}>
+      <Contenido searchParams={searchParams} />
+    </Suspense>
   );
 }
