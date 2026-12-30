@@ -64,7 +64,10 @@ function TarjetaEnJuego({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
         {p.sede ? (
           <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam="lg" />
         ) : (
-          <span aria-hidden className="size-16 shrink-0" />
+          <span
+            aria-hidden
+            className="grid size-16 shrink-0 place-items-center rounded-full border border-dashed border-marino/25 bg-marino/[0.02]"
+          />
         )}
         <p className={`leading-snug text-texto ${compacta ? "max-w-[190px] text-xs" : "text-sm"}`}>
           {p.sede ? `Sede ${p.sede.nombre}, ${p.ciudad}` : "Sede por confirmar"}
@@ -120,7 +123,12 @@ function TarjetaInscripciones({ p, compacta }: { p: ParadaHero; compacta: boolea
           {p.sede ? (
             <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam={compacta ? "sm" : "md"} />
           ) : (
-            <span aria-hidden className={compacta ? "size-11 shrink-0" : "size-14 shrink-0"} />
+            <span
+              aria-hidden
+              className={`shrink-0 rounded-full border border-dashed border-marino/25 bg-marino/[0.02] ${
+                compacta ? "size-11" : "size-14"
+              }`}
+            />
           )}
         </div>
 
