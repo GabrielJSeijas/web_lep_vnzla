@@ -19,10 +19,6 @@ export type Parada = Estado["ediciones"][number];
 const ANCHO_MAPA = Math.ceil(ESEQUIBO.maxX) + 4;
 const ESCALA_X = VENEZUELA.ancho / ANCHO_MAPA;
 
-function mesCorto(d: Date) {
-  return new Intl.DateTimeFormat("es-VE", { month: "long", timeZone: "UTC" }).format(d);
-}
-
 function unirLista(items: string[]) {
   if (items.length <= 1) return items[0] ?? "";
   if (items.length === 2) return `${items[0]} y ${items[1]}`;
@@ -32,11 +28,6 @@ function unirLista(items: string[]) {
 /** Un solo hero por estado: texto a la izquierda y mapa completo de Venezuela a la derecha. */
 export function HeroEstado({ estado }: { estado: Estado }) {
   const n = estado.ediciones.length;
-  const meses = [...new Set(estado.ediciones.map((e) => mesCorto(e.fechaInicio)))];
-  const resumen =
-    n === 0
-      ? "Próximas paradas por anunciar"
-      : `${n} ${n === 1 ? "edición" : "ediciones"} · ${unirLista(meses)}`;
 
   const totalParadas = estado.totalParadas;
   const textoParada =
@@ -81,7 +72,11 @@ export function HeroEstado({ estado }: { estado: Estado }) {
           <h1 className="mt-3 font-display text-3xl leading-[1.08] font-black tracking-tight text-white uppercase sm:text-4xl lg:text-5xl">
             {tituloEdicion}
           </h1>
-          <p className="mt-3 text-sm font-medium text-white/85 sm:text-base">{resumen}</p>
+          {n === 0 && (
+            <p className="mt-3 text-sm font-medium text-white/85 sm:text-base">
+              Próximas paradas por anunciar
+            </p>
+          )}
         </div>
 
         {/* Mapa completo de Venezuela + Esequibo a la derecha, solo con el punto de este estado */}
