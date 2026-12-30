@@ -82,7 +82,7 @@ async function ContenidoHero() {
 
 export function Heroe() {
   return (
-    <section id="temporada" className="relative isolate flex min-h-[calc(100svh-86px)] flex-col text-blanco">
+    <section id="temporada" className="relative isolate flex min-h-[calc(100svh-91px)] flex-col text-blanco">
       <FotoFondo src={FOTOS.heroe} preload />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5] overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e]">
         {/* Planos geométricos diagonales de profundidad (sin líneas verdes) */}

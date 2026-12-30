@@ -13,7 +13,7 @@ export function MarcoFormulario({
   children: ReactNode;
 }) {
   return (
-    <div className="relative isolate min-h-[calc(100svh-76px)] overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] py-12 pb-20 sm:py-16">
+    <div className="relative isolate min-h-[calc(100svh-81px)] overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] py-12 pb-20 sm:py-16">
       <svg
         aria-hidden
         viewBox="0 0 1440 1200"

@@ -28,27 +28,19 @@ export function Logo({
   return <span className="inline-block rounded-lg bg-blanco p-1.5">{imagen}</span>;
 }
 
-/**
- * Slot compacto reservado para el encabezado de la sidebar del panel /admin (W-02).
- * TODO(asset): reemplazar por la versión definitiva del logo oficial LEP cuando se guarde.
- */
+/** Logo del encabezado de la barra lateral del panel /admin: el oficial con los tres colores. */
 export function LogoPanelPlaceholder({
   compacto = false,
 }: {
   compacto?: boolean;
 }) {
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-[8px] font-black tracking-tight select-none ${
-        compacto ? "h-[34px] w-[34px] text-[12px]" : "h-[30px] w-[30px] text-[12px]"
-      }`}
-      style={{
-        background: "var(--lep-lime, #c4f200)",
-        color: "var(--lep-navy, #0f2147)",
-      }}
-      aria-label="LEP Panel"
-    >
-      LEP
-    </div>
+    <Image
+      src="/brand/logo-lep-color.png"
+      alt="LEP Panel"
+      width={293}
+      height={400}
+      className={compacto ? "h-[42px] w-auto shrink-0" : "h-[44px] w-auto shrink-0"}
+    />
   );
 }

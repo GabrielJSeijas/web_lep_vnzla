@@ -132,7 +132,7 @@ export function PantallaLogin({
 
         <div className="relative z-10 flex items-center gap-4">
           <Link href="/" className="shrink-0">
-            <Logo color="blanco" className="h-11 w-auto sm:h-12" />
+            <Logo color="color" className="h-14 w-auto sm:h-16" />
           </Link>
           <span aria-hidden className="h-8 w-[3px] rounded-full bg-[#c3e72e]" />
           <p className="text-[11px] font-black leading-tight tracking-[0.18em] text-white/80 uppercase">
