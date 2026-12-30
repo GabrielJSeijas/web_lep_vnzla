@@ -8,23 +8,6 @@ import { db } from "../../db";
 import { registrar } from "../../services/auditoria";
 import { accion, invalidar } from "./base";
 
-/** Visibilidad de tablas y resultados: solo ADMIN. */
-export async function guardarVisibilidad(_prev: Resultado | null, fd: FormData) {
-  return accion(["ADMIN"], async (sesion) => {
-    const v = String(fd.get("visibilidad") ?? "");
-    if (v !== "publico" && v !== "privado") return { ok: false, mensaje: "Elige una opción." };
-    const resultadosPublicos = v === "publico";
-    await db.configuracionWeb.upsert({
-      where: { id: 1 },
-      update: { resultadosPublicos, actualizadoPor: sesion.usuario },
-      create: { id: 1, resultadosPublicos, actualizadoPor: sesion.usuario },
-    });
-    await registrar(sesion, "configuracion.visibilidad", "ConfiguracionWeb", 1, { resultadosPublicos });
-    invalidar(TAGS.config, TAGS.portada, TAGS.ediciones, TAGS.partidos);
-    return { ok: true, mensaje: resultadosPublicos ? "Las tablas y resultados ahora son públicos." : "Las tablas y resultados ahora son solo para equipos." };
-  });
-}
-
 /** Mínimo global de jugadores aprobados para aprobar una inscripción (no retroactivo): solo ADMIN. */
 export async function guardarMinJugadoresParaAprobar(minimo: number): Promise<Resultado> {
   return accion(["ADMIN"], async (sesion) => {

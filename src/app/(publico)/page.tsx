@@ -5,7 +5,6 @@ import { EdicionesPrevias } from "@/components/EdicionesPrevias";
 import { FranjaBolsa } from "@/components/portada/Bolsa";
 import { ComoFunciona } from "@/components/portada/ComoFunciona";
 import { BloqueEtapa } from "./_secciones/etapas";
-import { UltimosResultados } from "./_secciones/portada/EmpresasYResultados";
 import { Heroe } from "./_secciones/portada/Heroe";
 import { Intercambio } from "@/components/portada/Intercambio";
 import { Lepworking } from "@/components/portada/Lepworking";
@@ -35,9 +34,6 @@ export default function Portada() {
       <QueIncluye /> {/* 8 */}
       <Lepworking /> {/* 11 */}
       <FranjaBolsa /> {/* 12 */}
-      <Suspense>
-        <UltimosResultados /> {/* 14 */}
-      </Suspense>
       <Suspense>
         <EdicionesPrevias />
       </Suspense>
