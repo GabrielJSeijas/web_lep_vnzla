@@ -12,14 +12,17 @@ import { obtenerParadasDestacadas } from "@/server/adapters/publico/parada-desta
 function LogoSede({
   slug,
   nombre,
+  logoUrl,
   tam = "md",
 }: {
   slug: string;
   nombre: string;
+  logoUrl?: string | null;
   tam?: "sm" | "md" | "lg";
 }) {
-  const ruta = `/logos/sedes/${slug}.png`;
-  const hay = existsSync(join(process.cwd(), "public", ruta));
+  const rutaLocal = `/logos/sedes/${slug}.png`;
+  const hayLocal = !logoUrl && existsSync(join(process.cwd(), "public", rutaLocal));
+  const srcFinal = logoUrl ?? (hayLocal ? rutaLocal : null);
   const iniciales = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const px = tam === "lg" ? 64 : tam === "md" ? 56 : 44;
   const claseCaja = tam === "lg" ? "size-16" : tam === "md" ? "size-14" : "size-11";
@@ -28,8 +31,13 @@ function LogoSede({
     <span
       className={`grid shrink-0 place-items-center overflow-hidden rounded-full border border-marino/15 bg-blanco ${claseCaja}`}
     >
-      {hay ? (
-        <Image src={ruta} alt={nombre} width={px} height={px} className="size-full object-contain p-1" />
+      {srcFinal ? (
+        logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={srcFinal} alt={nombre} className="size-full object-contain p-1" />
+        ) : (
+          <Image src={srcFinal} alt={nombre} width={px} height={px} className="size-full object-contain p-1" />
+        )
       ) : (
         <span aria-hidden className={`${claseTexto} font-black text-marino/60`}>
           {iniciales}
@@ -62,7 +70,7 @@ function TarjetaEnJuego({ p, compacta }: { p: ParadaHero; compacta: boolean }) {
 
       <div className="my-3 flex flex-col items-center gap-2">
         {p.sede ? (
-          <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam="lg" />
+          <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} logoUrl={p.sede.logoUrl} tam="lg" />
         ) : (
           <span
             aria-hidden
@@ -121,7 +129,7 @@ function TarjetaInscripciones({ p, compacta }: { p: ParadaHero; compacta: boolea
             {p.sede ? `Sede ${p.sede.nombre}, ${p.ciudad}` : "Sede por confirmar"}
           </p>
           {p.sede ? (
-            <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} tam={compacta ? "sm" : "md"} />
+            <LogoSede slug={p.sede.slug} nombre={p.sede.nombre} logoUrl={p.sede.logoUrl} tam={compacta ? "sm" : "md"} />
           ) : (
             <span
               aria-hidden

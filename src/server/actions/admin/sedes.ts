@@ -6,6 +6,7 @@ import { esquemaSede } from "@/lib/schemas";
 import { TAGS } from "@/lib/tags";
 import { db } from "../../db";
 import { registrar } from "../../services/auditoria";
+import { ErrorAlmacenamiento, guardarArchivo } from "../../storage";
 import { accion, formAObjeto, invalidar, MENSAJE_GUARDADO, validar } from "./base";
 
 const PANEL = ["ADMIN"] as const; // Circuito global: solo administrador.
@@ -56,4 +57,46 @@ export async function borrarSede(id: number): Promise<Resultado> {
     invalidar(TAGS.sedes);
     return { ok: true, mensaje: "Sede eliminada." };
   });
+}
+
+/** Sube o reemplaza el logo de una sede usando el helper compartido de S0. */
+export async function subirLogoSede(sedeId: number, fd: FormData): Promise<Resultado & { logoUrl?: string }> {
+  const r = await accion(PANEL, async (sesion) => {
+    const sede = await db.sede.findUnique({ where: { id: sedeId }, select: { id: true, nombre: true } });
+    if (!sede) return { ok: false, mensaje: "No encontramos esa sede." };
+
+    const archivo = fd.get("logo");
+    if (!(archivo instanceof File) || archivo.size === 0) {
+      return { ok: false, mensaje: "Selecciona un archivo PNG, JPG, WebP o PDF." };
+    }
+
+    try {
+      const guardado = await guardarArchivo(archivo, { carpeta: "logos/sedes" });
+      await db.sede.update({
+        where: { id: sede.id },
+        data: { logoUrl: guardado.url },
+      });
+      const edicionesAfectadas = await db.edicion.findMany({
+        where: { sedeId: sede.id },
+        select: { id: true },
+      });
+      await registrar(sesion, "sede.subirLogo", "Sede", sede.id, {
+        proveedor: guardado.proveedor,
+        contentType: guardado.contentType,
+        bytes: guardado.bytes,
+      });
+      invalidar(
+        TAGS.sedes,
+        TAGS.ediciones,
+        TAGS.portada,
+        ...edicionesAfectadas.map((e) => TAGS.edicion(e.id)),
+      );
+      return { ok: true, mensaje: "Logo de sede actualizado.", logoUrl: guardado.url } as Resultado;
+    } catch (e) {
+      const msg =
+        e instanceof ErrorAlmacenamiento ? e.message : "No pudimos subir el archivo. Intenta de nuevo.";
+      return { ok: false, mensaje: msg };
+    }
+  });
+  return r as Resultado & { logoUrl?: string };
 }
