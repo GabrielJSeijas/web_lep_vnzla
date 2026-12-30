@@ -33,7 +33,7 @@ export function FranjaBolsa() {
   return (
     <section
       id="bolsa"
-      className="relative isolate overflow-hidden border-y border-white/10 bg-gradient-to-br from-[#071026] via-[#0f2147] to-[#16296e] py-16 text-blanco md:py-20"
+      className="relative isolate overflow-hidden border-y border-white/10 bg-gradient-to-br from-[#071026] via-[#0f2147] to-[#16296e] py-14 text-blanco md:py-[72px]"
     >
       <svg
         aria-hidden
@@ -47,23 +47,23 @@ export function FranjaBolsa() {
       </svg>
 
       <div className="contenedor">
-        <div className="mx-auto grid max-w-4xl items-stretch gap-6 md:grid-cols-2">
+        <div className="mx-auto grid max-w-4xl items-stretch gap-5 md:grid-cols-2">
           {/* Cápsula 1: equipo buscando refuerzo */}
-          <div className="flex flex-col items-center justify-between gap-7 rounded-[40px] border border-white/15 bg-white/[0.07] px-8 py-10 text-center shadow-[0_20px_48px_-22px_rgba(0,0,0,0.55)] backdrop-blur-sm transition hover:border-[#c3e72e]/50 hover:bg-white/[0.1]">
-            <div className="flex flex-col items-center gap-4">
-              <span className="grid size-13 place-items-center rounded-full bg-[#c3e72e]/15 text-[#c3e72e] ring-1 ring-[#c3e72e]/35">
+          <div className="flex flex-col items-center justify-between gap-4 rounded-[36px] border border-white/15 bg-white/[0.07] px-7 py-6 text-center shadow-[0_20px_48px_-22px_rgba(0,0,0,0.55)] backdrop-blur-sm transition hover:border-[#c3e72e]/50 hover:bg-white/[0.1]">
+            <div className="flex flex-col items-center gap-2.5">
+              <span className="grid size-10 place-items-center rounded-full bg-[#c3e72e]/15 text-[#c3e72e] ring-1 ring-[#c3e72e]/35">
                 <IconoEquipo />
               </span>
-              <h2 className="max-w-[18ch] text-xl leading-snug font-black text-balance uppercase sm:text-2xl">
+              <h2 className="max-w-[20ch] text-lg leading-snug font-black text-balance uppercase sm:text-xl">
                 ¿Eres un equipo buscando un refuerzo?
               </h2>
-              <p className="max-w-[30ch] text-sm leading-relaxed text-white/75">
+              <p className="max-w-[32ch] text-xs leading-relaxed text-white/75 sm:text-[13px]">
                 Publica tu categoría y recibe jugadores listos para sumarse a tu nómina.
               </p>
             </div>
             <Link
               href="/bolsa?tipo=jugador"
-              className="group inline-flex min-h-12 w-full max-w-[240px] items-center justify-center gap-2 rounded-full bg-[#c3e72e] px-7 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:bg-[#d2f542] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
+              className="group inline-flex min-h-11 w-full max-w-[220px] items-center justify-center gap-2 rounded-full bg-[#c3e72e] px-6 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:bg-[#d2f542] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
             >
               <span>Soy un equipo</span>
               <IconoFlecha />
@@ -71,21 +71,21 @@ export function FranjaBolsa() {
           </div>
 
           {/* Cápsula 2: jugador buscando equipo */}
-          <div className="flex flex-col items-center justify-between gap-7 rounded-[40px] border border-white/20 bg-[#1e45ae]/60 px-8 py-10 text-center shadow-[0_20px_48px_-22px_rgba(0,0,0,0.55)] backdrop-blur-sm transition hover:border-white/45 hover:bg-[#1e45ae]/75">
-            <div className="flex flex-col items-center gap-4">
-              <span className="grid size-13 place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/30">
+          <div className="flex flex-col items-center justify-between gap-4 rounded-[36px] border border-white/20 bg-[#1e45ae]/60 px-7 py-6 text-center shadow-[0_20px_48px_-22px_rgba(0,0,0,0.55)] backdrop-blur-sm transition hover:border-white/45 hover:bg-[#1e45ae]/75">
+            <div className="flex flex-col items-center gap-2.5">
+              <span className="grid size-10 place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/30">
                 <IconoJugador />
               </span>
-              <h2 className="max-w-[20ch] text-xl leading-snug font-black text-balance uppercase sm:text-2xl">
+              <h2 className="max-w-[22ch] text-lg leading-snug font-black text-balance uppercase sm:text-xl">
                 ¿Eres un jugador que quiere reforzar un equipo?
               </h2>
-              <p className="max-w-[30ch] text-sm leading-relaxed text-white/80">
+              <p className="max-w-[32ch] text-xs leading-relaxed text-white/80 sm:text-[13px]">
                 Registra tu perfil para que los equipos empresariales puedan contactarte.
               </p>
             </div>
             <Link
               href="/bolsa?tipo=equipo"
-              className="group inline-flex min-h-12 w-full max-w-[240px] items-center justify-center gap-2 rounded-full bg-blanco px-7 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="group inline-flex min-h-11 w-full max-w-[220px] items-center justify-center gap-2 rounded-full bg-blanco px-6 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <span>Soy jugador</span>
               <IconoFlecha />
