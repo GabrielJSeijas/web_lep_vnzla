@@ -40,11 +40,9 @@ export function HeroEstado({ estado }: { estado: Estado }) {
 
   const totalParadas = estado.totalParadas;
   const textoParada =
-    n === 1
-      ? `Parada ${estado.ediciones[0].orden}/${totalParadas}`
-      : n > 1
-        ? `Paradas ${unirLista(estado.ediciones.map((e) => String(e.orden)))}/${totalParadas}`
-        : null;
+    n > 0
+      ? `Parada ${unirLista(estado.ediciones.map((e) => `${e.orden}/${totalParadas}`))}`
+      : null;
 
   const tituloEdicion =
     n === 1
