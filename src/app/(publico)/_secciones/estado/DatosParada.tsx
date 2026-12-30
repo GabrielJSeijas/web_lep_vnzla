@@ -131,6 +131,21 @@ export function TarjetaEdicion({
   const titulo = estado.ediciones.length > 1 ? etiquetaParada(parada) : `${parada.ciudad} · ${parada.numero}.ª edición`;
 
   const filas: [string, ReactNode][] = [
+    [
+      "Sede",
+      sede?.url ? (
+        <a
+          href={sede.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-real underline underline-offset-2"
+        >
+          {sede.nombre} ↗
+        </a>
+      ) : (
+        (sede?.nombre ?? "Sede por confirmar")
+      ),
+    ],
     ["Fechas", rangoFechas(parada.fechaInicio, parada.fechaFin)],
     ["Días", parada.formato === "CARACAS" ? "Solo los sábados" : calendario.dias],
     ["Horario", lineaHorario(parada.formato)],
