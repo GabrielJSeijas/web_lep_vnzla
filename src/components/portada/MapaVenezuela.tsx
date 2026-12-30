@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ESEQUIBO, proyectar, VENEZUELA } from "@/data/mapas";
+import { ESEQUIBO, proyectar, VENEZUELA, VENEZUELA_UNIDA } from "@/data/mapas";
 
 /** El Esequibo se sale del cuadro original: el lienzo se ensancha lo justo para que entre completo. */
 const ANCHO_TOTAL = Math.ceil(ESEQUIBO.maxX) + 4;
@@ -38,23 +38,8 @@ export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
     <div className="pt-14 pr-2 pb-1 pl-16 sm:pt-10 sm:pl-24">
       <div className="relative">
         <svg viewBox={`0 0 ${ANCHO_TOTAL} ${VENEZUELA.alto}`} className="block w-full overflow-visible" role="img" aria-label="Mapa de Venezuela">
-          {/* El Esequibo es parte de Venezuela: una sola silueta, con un solo contorno por fuera.
-              Relleno unido (grupo con opacidad, sin costura) y contorno recortado para que no se dibuje la frontera interior. */}
-          <defs>
-            <mask id="mapa-ve-exterior" maskUnits="userSpaceOnUse" x="-50" y="-50" width={ANCHO_TOTAL + 100} height={VENEZUELA.alto + 100}>
-              <rect x="-50" y="-50" width={ANCHO_TOTAL + 100} height={VENEZUELA.alto + 100} fill="white" />
-              <path d={ESEQUIBO.d} fill="black" />
-              <path d={VENEZUELA.d} fill="black" />
-            </mask>
-          </defs>
-          <g opacity="0.7" className="fill-pie stroke-pie" strokeWidth="1" strokeLinejoin="round" vectorEffect="non-scaling-stroke">
-            <path d={ESEQUIBO.d} vectorEffect="non-scaling-stroke" />
-            <path d={VENEZUELA.d} vectorEffect="non-scaling-stroke" />
-          </g>
-          <g mask="url(#mapa-ve-exterior)" fill="none" className="stroke-lima" strokeWidth="4" strokeLinejoin="round">
-            <path d={ESEQUIBO.d} vectorEffect="non-scaling-stroke" />
-            <path d={VENEZUELA.d} vectorEffect="non-scaling-stroke" />
-          </g>
+          {/* El Esequibo es parte de Venezuela: una sola silueta con un solo contorno (sin raya en la frontera con Bolívar). */}
+          <path d={VENEZUELA_UNIDA} className="fill-pie/70 stroke-lima" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
         <ul>
           {puntos.map((p) => {
