@@ -23,6 +23,12 @@ function mesCorto(d: Date) {
   return new Intl.DateTimeFormat("es-VE", { month: "long", timeZone: "UTC" }).format(d);
 }
 
+function unirLista(items: string[]) {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} y ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+}
+
 /** Un solo hero por estado: texto a la izquierda y mapa completo de Venezuela a la derecha. */
 export function HeroEstado({ estado }: { estado: Estado }) {
   const n = estado.ediciones.length;
@@ -30,21 +36,21 @@ export function HeroEstado({ estado }: { estado: Estado }) {
   const resumen =
     n === 0
       ? "Próximas paradas por anunciar"
-      : `${n} ${n === 1 ? "edición" : "ediciones"} · ${meses.join(" y ")}`;
+      : `${n} ${n === 1 ? "edición" : "ediciones"} · ${unirLista(meses)}`;
 
   const totalParadas = estado.totalParadas;
   const textoParada =
     n === 1
       ? `Parada ${estado.ediciones[0].orden}/${totalParadas}`
       : n > 1
-        ? `Paradas ${estado.ediciones.map((e) => e.orden).join(" y ")}/${totalParadas}`
+        ? `Paradas ${unirLista(estado.ediciones.map((e) => String(e.orden)))}/${totalParadas}`
         : null;
 
   const tituloEdicion =
     n === 1
       ? `LEP ${estado.nombre} - ${estado.totalEdicionesHistorico}.ª edición`
       : n > 1
-        ? `LEP ${estado.nombre} - ${estado.ediciones.map((e) => `${e.numero}.ª`).join(" y ")} edición`
+        ? `LEP ${estado.nombre} - ${unirLista(estado.ediciones.map((e) => `${e.numero}.ª`))} edición`
         : `LEP ${estado.nombre}`;
 
   const coord = CIUDADES[estado.slug];

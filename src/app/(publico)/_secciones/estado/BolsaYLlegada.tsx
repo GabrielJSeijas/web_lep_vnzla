@@ -53,9 +53,21 @@ export function MapaPendiente() {
 }
 
 export function ComoLlegar({ estado }: { estado: Estado }) {
-  const sedes = new Map(
-    estado.ediciones.flatMap((e) => (e.sede ? [[e.sede.slug, { ...e.sede, ciudad: e.ciudad }] as const] : [])),
-  );
+  type SedeAgrupada = NonNullable<Estado["ediciones"][number]["sede"]> & {
+    ciudad: string;
+    numeros: number[];
+  };
+  const sedes = new Map<string, SedeAgrupada>();
+  for (const e of estado.ediciones) {
+    if (!e.sede) continue;
+    const prev = sedes.get(e.sede.slug);
+    if (prev) {
+      prev.numeros.push(e.numero);
+    } else {
+      sedes.set(e.sede.slug, { ...e.sede, ciudad: e.ciudad, numeros: [e.numero] });
+    }
+  }
+  const variasSedes = sedes.size > 1;
 
   return (
     <section className="sobre-claro bg-gris py-16">
@@ -69,7 +81,10 @@ export function ComoLlegar({ estado }: { estado: Estado }) {
           [...sedes.values()].map((s) => (
             <div key={s.slug} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
               <div>
-                <p className="t-antetitulo text-lima-oscuro">Cómo llegar</p>
+                <p className="t-antetitulo text-lima-oscuro">
+                  Cómo llegar
+                  {variasSedes ? ` · ${s.numeros.map((num) => `${num}.ª`).join(" y ")} edición` : ""}
+                </p>
                 <div className="mt-3 flex items-center gap-3.5">
                   {s.logoUrl && (
                     <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-marino/15 bg-blanco p-1">
