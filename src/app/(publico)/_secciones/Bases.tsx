@@ -95,7 +95,7 @@ export async function BasesCompeticion({ titulo = "h2" }: { titulo?: "h1" | "h2"
                       {d.precioJugador}&nbsp;$
                     </p>
                     <p className="mt-2 text-xs font-bold text-[#5b677c]">por jugador</p>
-                    <p className="mt-1 min-h-[16px] text-[11px] text-[#5b677c]">{d.minimoEquipo}&nbsp;$ por equipo</p>
+                    <p className="mt-1 min-h-[16px] text-[11px] text-[#5b677c]">mín. {d.minimoEquipo}&nbsp;$ por equipo</p>
                   </div>
                 </div>
               </div>
