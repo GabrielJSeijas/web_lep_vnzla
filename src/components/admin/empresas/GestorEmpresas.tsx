@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useState, useTransition } from "react";
 import { Texto } from "@/components/formularios/campos";
@@ -479,14 +478,7 @@ export function GestorEmpresas({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-[var(--lep-text-muted)]">
-          Para activar qué logos salen en portada y ordenar los carruseles, ve a{" "}
-          <Link href="/admin/carruseles" className="font-bold text-[var(--lep-navy)] underline">
-            Carruseles
-          </Link>
-          .
-        </p>
+      <div className="flex justify-end">
         <button
           type="button"
           onClick={() => setNueva((v) => !v)}
