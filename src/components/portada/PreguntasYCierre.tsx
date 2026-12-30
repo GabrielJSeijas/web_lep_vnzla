@@ -19,7 +19,7 @@ const PREGUNTAS: [string, ReactNode][] = [
       En regiones, <strong>60 $</strong> por jugador,{" "}
       <Link href="/#que-incluye" className={enlace}>todo incluido</Link>, mínimo <strong>240 $</strong> por equipo de{" "}
       <strong>4</strong>. En Caracas, <strong>85 $</strong> por jugador, mínimo <strong>850 $</strong> por equipo de{" "}
-      <strong>10</strong>. Se factura a la empresa en bolívares a la tasa del BCV, más IVA
+      <strong>10</strong>. Se factura a la empresa en bolívares a la tasa del BCV, IVA incluido
     </>,
   ],
   [
