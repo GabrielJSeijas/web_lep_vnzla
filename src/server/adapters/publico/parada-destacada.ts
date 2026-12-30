@@ -19,7 +19,7 @@ async function leerParadasVigentes() {
     select: {
       id: true, ciudad: true, numero: true, fechaInicio: true, fechaFin: true, situacion: true, formato: true,
       estado: { select: { nombre: true, slug: true } },
-      sede: { select: { nombre: true, slug: true } },
+      sede: { select: { nombre: true, slug: true, logoUrl: true } },
     },
   });
   return filas;

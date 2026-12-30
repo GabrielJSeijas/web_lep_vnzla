@@ -172,6 +172,7 @@ model Sede {
   lng        Decimal? @db.Decimal(9, 6)
   canchas    Int?
   fotos      String[]
+  logoUrl    String?  // Logo de la sede (Vercel Blob en prod / public/uploads en dev)
   contacto   String?
   estacionamiento String?
   url        String?  // sitio web o Instagram de la sede
