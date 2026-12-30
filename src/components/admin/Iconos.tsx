@@ -128,6 +128,19 @@ export function IconoSedes(props: IconoProps) {
   );
 }
 
+export function IconoEmpresas(props: IconoProps) {
+  return (
+    <Svg {...props}>
+      <rect x="4" y="3" width="16" height="18" rx="1.5" />
+      <path d="M9 21v-4h6v4" />
+      <path d="M8 7h2" />
+      <path d="M14 7h2" />
+      <path d="M8 11h2" />
+      <path d="M14 11h2" />
+    </Svg>
+  );
+}
+
 export function IconoPatrocinantes(props: IconoProps) {
   return (
     <Svg {...props}>

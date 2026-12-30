@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import { FormAdmin } from "@/components/admin/FormAdmin";
 import { PH } from "@/lib/placeholders";
-import { Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
+import { SkeletonTabla, Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { Texto } from "@/components/formularios/campos";
 import { ControlesCifra } from "@/components/admin/globales/FilaCifra";
 import { guardarCifra } from "@/server/actions/admin/patrocinio";
@@ -9,7 +10,7 @@ import { listarCifras } from "@/server/queries/admin/panel";
 
 export const metadata = { title: "Cifras de portada" };
 
-export default async function Cifras() {
+async function Contenido() {
   await requirePanel(["ADMIN"]);
   const cifras = await listarCifras();
   const campos = (c?: (typeof cifras)[number]) => (
@@ -45,5 +46,13 @@ export default async function Cifras() {
         </Tarjeta>
       </div>
     </div>
+  );
+}
+
+export default function Cifras() {
+  return (
+    <Suspense fallback={<SkeletonTabla />}>
+      <Contenido />
+    </Suspense>
   );
 }
