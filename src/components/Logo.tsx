@@ -8,7 +8,7 @@ import Image from "next/image";
 export const LOGO_CON_RECUADRO = false;
 
 export function Logo({
-  color = "blanco",
+  color = "color",
   className = "h-[46px] w-auto",
 }: {
   color?: "blanco" | "marino" | "color";
