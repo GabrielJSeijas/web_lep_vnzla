@@ -1,7 +1,7 @@
 import type { Logo } from "@/server/queries/compartido";
 
 /**
- * Logos de la temporada 2026 mientras el panel no tenga patrocinantes cargados.
+ * Logos de la temporada 2026: se muestran solo mientras el panel no tenga ninguna marca activa.
  * TODO(asset): cuando los logos 2027 estén en el panel (Patrocinio), el home los toma de allí
  * y este archivo deja de usarse. Los logos de `ediciones/` son WebP optimizados.
  */
@@ -68,12 +68,3 @@ export const PATROCINANTES_2026 = {
   aliados: aLogos(ALIADOS, -200),
   equipos: aLogos(EQUIPOS, -300),
 };
-
-/**
- * Usa los logos del panel solo si son reales. Los recortes de prueba del tablero
- * (`/logos/empresas/`, que traen partes de los logos vecinos) se ignoran y se muestran los de 2026.
- */
-export function logosVisibles(delPanel: Logo[], respaldo: Logo[]): Logo[] {
-  const hayDePrueba = delPanel.some((l) => l.logoUrl?.startsWith("/logos/empresas/"));
-  return delPanel.length > 0 && !hayDePrueba ? delPanel : respaldo;
-}

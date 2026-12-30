@@ -30,6 +30,12 @@ export const listarSedes = () =>
     include: { estado: { select: { nombre: true } }, _count: { select: { ediciones: true } } },
   });
 
+/** Siguiente número de edición disponible por estado en la temporada (para sugerirlo al crear). */
+export async function siguientesNumerosEdicion(temporada: number): Promise<Record<number, number>> {
+  const filas = await db.edicion.groupBy({ by: ["estadoId"], where: { temporada }, _max: { numero: true } });
+  return Object.fromEntries(filas.map((f) => [f.estadoId, (f._max.numero ?? 0) + 1]));
+}
+
 export const listarEdiciones = () =>
   db.edicion.findMany({
     orderBy: [{ temporada: "desc" }, { fechaInicio: "asc" }],
@@ -119,18 +125,15 @@ export const bolsaParaModerar = () =>
     include: { estado: { select: { nombre: true } }, categoria: { select: { nombre: true } } },
   });
 
-export const listarPatrocinantes = () =>
-  db.patrocinante.findMany({
-    orderBy: [{ nivel: "asc" }, { orden: "asc" }],
-    include: {
-      empresa: { select: { id: true, nombre: true, marca: true, logoUrl: true } },
-    },
-  });
-
-export const listarEmpresas = () =>
+/** Todas las marcas (empresas) con su lugar en los tres carruseles y si ya jugaron o se preinscribieron. */
+export const listarMarcas = () =>
   db.empresa.findMany({
     orderBy: { nombre: "asc" },
-    select: { id: true, nombre: true, marca: true, logoUrl: true, mostrarEnCarrusel: true },
+    select: {
+      id: true, nombre: true, marca: true, sector: true, logoUrl: true, mostrarEnCarrusel: true, ordenCarrusel: true,
+      patrocinante: { select: { id: true, nivel: true, logoUrl: true, orden: true } },
+      _count: { select: { equipos: true, preinscripciones: true } },
+    },
   });
 
 export const listarCifras = () => db.cifra.findMany({ orderBy: { orden: "asc" } });

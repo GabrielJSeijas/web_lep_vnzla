@@ -70,7 +70,7 @@ export function EquipoShell({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <Link href="/equipo" className="shrink-0" aria-label="Ir a Mi Equipo">
-              <Logo color="blanco" className="h-10 w-auto sm:h-11" />
+              <Logo color="color" className="h-11 w-auto sm:h-12" />
             </Link>
 
             <span

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { NAVEGACION, RIF } from "@/lib/constantes";
 import {
@@ -30,7 +31,7 @@ export function Pie() {
       <div className="contenedor py-14">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <Logo className="h-[68px] w-auto" />
+            <Logo color="color" className="h-[73px] w-auto" />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
               <strong className="text-white">Liga Empresarial de Pádel de Venezuela.</strong>{" "}
               Conectamos empresas dentro y fuera de la cancha en todo el país
@@ -92,8 +93,17 @@ export function Pie() {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/50 sm:flex-row">
-          {/* TODO(asset): logo de la Federación Venezolana de Pádel junto a «Avalada por…» (H40). */}
-          <p>Avalada por la Federación Venezolana de Pádel</p>
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-start">
+            <p>Avalada por la Federación Venezolana de Pádel</p>
+            {/* Sobre recuadro blanco: el nombre de la federación va en azul y no se lee sobre el fondo oscuro. */}
+            <Image
+              src="/brand/logo-fvp.png"
+              alt="Federación Venezolana de Pádel"
+              width={600}
+              height={304}
+              className="h-12 w-auto rounded-lg bg-white p-1.5"
+            />
+          </div>
           {RIF && <p>RIF: {RIF}</p>}
         </div>
       </div>

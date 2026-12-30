@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Fragment, Suspense } from "react";
 import { BolsaEstado, ComoLlegar } from "@/app/(publico)/_secciones/estado/BolsaYLlegada";
-import { cupoLleno, DatosParada, EncabezadoParada } from "@/app/(publico)/_secciones/estado/DatosParada";
+import { DatosParada, EncabezadoParada } from "@/app/(publico)/_secciones/estado/DatosParada";
 import { EmpresasInscritas, PatrocinantesParada, TablaParada } from "@/app/(publico)/_secciones/estado/EquiposYTabla";
 import { BloqueInscripcion } from "@/app/(publico)/_secciones/BloqueInscripcion";
 import { EdicionesPrevias } from "@/components/EdicionesPrevias";
@@ -30,9 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/[estado]">): Prom
 async function Contenido({ slug }: { slug: string }) {
   const estado = await getEstadoBySlug(slug);
   if (!estado) notFound();
-  const abierta = estado.ediciones.some(
-    (e) => e.situacion === "INSCRIPCIONES_ABIERTAS" && !cupoLleno(e),
-  );
+  const abierta = estado.ediciones.some((e) => e.situacion === "INSCRIPCIONES_ABIERTAS");
 
   return (
     <>

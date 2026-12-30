@@ -1,11 +1,12 @@
 import { CarruselLogos } from "@/components/CarruselLogos";
-import { PATROCINANTES_2026, logosVisibles } from "@/data/patrocinantes";
+import { PATROCINANTES_2026 } from "@/data/patrocinantes";
 import { marcasPorJerarquia } from "@/server/adapters/publico/marcas";
 import { getEmpresasCarrusel } from "@/server/queries/empresas";
 
 const MASCARA = "linear-gradient(to right, transparent, black 6%, black 94%, transparent)";
 
-function Fila({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Fila({ titulo, hay, children }: { titulo: string; hay: boolean; children: React.ReactNode }) {
+  if (!hay) return null;
   return (
     <div className="mt-10 first:mt-0">
       <h3 className="contenedor text-center font-display text-xl font-black tracking-[0.14em] text-[#0f2147] uppercase md:text-2xl">
@@ -25,20 +26,26 @@ function Fila({ titulo, children }: { titulo: string; children: React.ReactNode 
  * Van al final del inicio y en la página de patrocinio. TODO(P9): Tony confirma qué principales siguen en 2027.
  */
 export async function MarcasJuntas() {
-  const [{ principales, aliados }, equipos] = await Promise.all([marcasPorJerarquia(), getEmpresasCarrusel()]);
+  const [m, eq] = await Promise.all([marcasPorJerarquia(), getEmpresasCarrusel()]);
+  // Mientras el panel no tenga ninguna marca activa se usan los logos de 2026; con alguna, manda el panel
+  // (si el administrador apaga un carrusel completo, ese carrusel desaparece).
+  const hayPanel = m.principales.length + m.aliados.length + eq.length > 0;
+  const principales = hayPanel ? m.principales : PATROCINANTES_2026.principales;
+  const aliados = hayPanel ? m.aliados : PATROCINANTES_2026.aliados;
+  const equipos = hayPanel ? eq : PATROCINANTES_2026.equipos;
   return (
     <section
       id="marcas"
       className="sobre-claro relative isolate overflow-hidden bg-white py-14 text-[#0f2147] md:py-[72px]"
     >
-      <Fila titulo="Patrocinantes principales">
-        <CarruselLogos logos={logosVisibles(principales, PATROCINANTES_2026.principales)} version="marcasPrincipales" />
+      <Fila titulo="Patrocinantes principales" hay={principales.length > 0}>
+        <CarruselLogos logos={principales} version="marcasPrincipales" />
       </Fila>
-      <Fila titulo="Aliados">
-        <CarruselLogos logos={logosVisibles(aliados, PATROCINANTES_2026.aliados)} version="marcasAliados" />
+      <Fila titulo="Aliados" hay={aliados.length > 0}>
+        <CarruselLogos logos={aliados} version="marcasAliados" />
       </Fila>
-      <Fila titulo="Equipos">
-        <CarruselLogos logos={logosVisibles(equipos, PATROCINANTES_2026.equipos)} version="marcasEquipos" />
+      <Fila titulo="Equipos" hay={equipos.length > 0}>
+        <CarruselLogos logos={equipos} version="marcasEquipos" />
       </Fila>
     </section>
   );

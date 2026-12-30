@@ -1,20 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calcularCaducidad } from "./bolsa";
 import { alertasDeCategoria } from "./categorias";
-import { cupoLleno, mensajeCupoLleno } from "./cupo";
 import { encontrarParecidas, normalizarNombre, siguienteSufijo } from "./empresas";
-
-describe("cupo", () => {
-  it("sin cupo nunca está lleno", () => expect(cupoLleno(null, 99)).toBe(false));
-  it("se llena al alcanzar el cupo", () => {
-    expect(cupoLleno(8, 7)).toBe(false);
-    expect(cupoLleno(8, 8)).toBe(true);
-  });
-  it("mensaje literal", () =>
-    expect(mensajeCupoLleno({ ciudad: "Caracas", fecha: "6 de marzo" })).toBe(
-      "Cupo completo para esta parada. La próxima es Caracas, el 6 de marzo.",
-    ));
-});
 
 describe("caducidad de la bolsa", () => {
   const hoy = new Date("2027-01-10T00:00:00Z");

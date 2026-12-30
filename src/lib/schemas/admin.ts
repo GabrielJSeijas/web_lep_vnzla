@@ -12,12 +12,6 @@ const fecha = (error: string) =>
     .regex(/^\d{4}-\d{2}-\d{2}$/, { error })
     .transform((v) => new Date(`${v}T00:00:00.000Z`));
 
-const fechaOpcional = z
-  .string()
-  .optional()
-  .transform((v) => (v ? new Date(`${v}T00:00:00.000Z`) : null))
-  .refine((d) => d === null || !Number.isNaN(d.getTime()), { error: "Fecha inválida" });
-
 export const esquemaEdicion = z
   .object({
     estadoId: entero("Elige el estado", 1),
@@ -26,14 +20,8 @@ export const esquemaEdicion = z
     numero: entero("Falta el número de edición", 1),
     fechaInicio: fecha("Falta la fecha de inicio"),
     fechaFin: fecha("Falta la fecha de fin"),
-    cierreInscripciones: fechaOpcional,
+    // Precio, mínimos y partidos no se editan: el servidor los copia de FORMATOS[formato].
     formato: z.enum(["INTERIOR", "CARACAS"], { error: "Elige el formato" }),
-    precioJugador: z.coerce.number({ error: "Falta el precio" }).min(0),
-    minimoEquipo: z.coerce.number({ error: "Falta el mínimo por equipo" }).min(0),
-    minimoJugadores: entero("Falta el mínimo de jugadores", 1),
-    partidosGarantizados: entero("Faltan los partidos garantizados", 0),
-    partidosFinal: entero("Faltan los partidos de final", 0),
-    cupoEquipos: z.string().optional().transform((v) => (v ? Number(v) : null)),
     categorias: z.array(z.enum(CODIGOS_CATEGORIA)).min(1, { error: "Elige al menos una categoría" }),
   })
   .refine((e) => e.fechaFin >= e.fechaInicio, {
@@ -100,6 +88,3 @@ export const esquemaUsuario = z.object({
   correo: opcional(),
 });
 
-export const esquemaMinJugadores = z.object({
-  minJugadoresParaAprobar: entero("El mínimo debe ser un número entero desde 0", 0),
-});

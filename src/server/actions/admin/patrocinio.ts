@@ -1,82 +1,204 @@
 "use server";
 
 import "server-only";
+import type { NivelPatrocinio } from "@prisma/client";
 import * as z from "zod";
 import type { Resultado } from "@/lib/resultado";
-import { esquemaCifra, esquemaPatrocinante, texto } from "@/lib/schemas";
+import { esquemaCifra, texto } from "@/lib/schemas";
 import { TAGS } from "@/lib/tags";
 import { db } from "../../db";
 import { registrar } from "../../services/auditoria";
+import { ErrorAlmacenamiento, guardarArchivo } from "../../storage";
 import { accion, formAObjeto, invalidar, MENSAJE_GUARDADO, validar } from "./base";
 
 const PANEL = ["ADMIN"] as const; // Circuito global: solo administrador.
 
-const esquemaEmpresa = z.object({
-  nombre: texto("Falta el nombre de la empresa", 2),
+const esquemaMarca = z.object({
+  nombre: texto("Falta el nombre de la marca", 2),
   marca: z.string().trim().max(120).optional(),
-  sector: texto("Falta el sector", 2),
-  // TODO Vercel Blob: hoy el logo es una ruta en /public (p. ej. /logos/empresas/x.png)
-  // o una URL. Cuando esté Blob, aquí se sube el archivo y se guarda su URL.
-  logoUrl: z.string().trim().max(300).optional(),
+  sector: z.string().trim().max(120).optional(),
+  orden: z.coerce.number().int().min(0).max(999).optional(),
 });
 
-export async function crearEmpresa(_prev: Resultado | null, fd: FormData) {
+const SECTOR_POR_DEFECTO = "Por definir";
+const TAGS_MARCAS = [TAGS.patrocinantes, TAGS.empresas, TAGS.portada] as const;
+
+/** Siguiente posición en el carrusel de patrocinantes (los nuevos van al final de su grupo). */
+async function siguienteOrden(tx: Pick<typeof db, "patrocinante">, niveles: NivelPatrocinio[]) {
+  const ult = await tx.patrocinante.aggregate({ where: { nivel: { in: niveles } }, _max: { orden: true } });
+  return (ult._max.orden ?? 0) + 1;
+}
+
+const NIVELES_PRINCIPALES_BD: NivelPatrocinio[] = ["CIRCUITO", "REGIONAL"];
+
+/** Sube el logo con el helper común. Devuelve la URL o un resultado de error listo para mostrar. */
+async function guardarLogo(fd: FormData): Promise<{ url: string } | { url: null; error?: Resultado }> {
+  const archivo = fd.get("logo");
+  if (!(archivo instanceof File) || archivo.size === 0) return { url: null };
+  try {
+    const g = await guardarArchivo(archivo, { carpeta: "logos/empresas" });
+    return { url: g.url };
+  } catch (e) {
+    if (e instanceof ErrorAlmacenamiento) return { url: null, error: { ok: false, mensaje: e.message } };
+    throw e;
+  }
+}
+
+/** Crea una marca (Empresa) con logo opcional y, si se pide, la enciende en los carruseles. */
+export async function crearMarca(_prev: Resultado | null, fd: FormData) {
   return accion(PANEL, async (sesion) => {
-    const v = validar(esquemaEmpresa, formAObjeto(fd));
+    const v = validar(esquemaMarca, formAObjeto(fd));
     if (!v.ok) return v.resultado;
-    const e = await db.empresa.create({
-      data: { nombre: v.datos.nombre, marca: v.datos.marca || null, sector: v.datos.sector, logoUrl: v.datos.logoUrl || null },
+    const logo = await guardarLogo(fd);
+    if ("error" in logo && logo.error) return logo.error;
+    const principal = fd.get("principal") === "on";
+    const aliado = fd.get("aliado") === "on" && !principal; // no puede ser principal y aliado a la vez
+    const equipo = fd.get("equipo") === "on";
+
+    const e = await db.$transaction(async (tx) => {
+      const emp = await tx.empresa.create({
+        data: {
+          nombre: v.datos.nombre,
+          marca: v.datos.marca || null,
+          sector: v.datos.sector || SECTOR_POR_DEFECTO,
+          logoUrl: logo.url,
+          mostrarEnCarrusel: equipo,
+        },
+      });
+      if (principal || aliado) {
+        const nivel: NivelPatrocinio = principal ? "CIRCUITO" : "ALIADO";
+        const orden = await siguienteOrden(tx, principal ? NIVELES_PRINCIPALES_BD : ["ALIADO"]);
+        await tx.patrocinante.create({ data: { empresaId: emp.id, nivel, orden } });
+      }
+      await registrar(sesion, "marca.crear", "Empresa", emp.id, { nombre: emp.nombre, principal, aliado, equipo }, tx);
+      return emp;
     });
-    await registrar(sesion, "empresa.crear", "Empresa", e.id, { nombre: e.nombre });
-    invalidar(TAGS.empresas);
+    invalidar(...TAGS_MARCAS);
+    return { ok: true, mensaje: `Marca «${e.marca || e.nombre}» creada.` };
+  });
+}
+
+/** Edita nombre, marca, sector y posición en su carrusel. */
+export async function editarMarca(empresaId: number, _prev: Resultado | null, fd: FormData) {
+  return accion(PANEL, async (sesion) => {
+    const v = validar(esquemaMarca, formAObjeto(fd));
+    if (!v.ok) return v.resultado;
+    const nivelPedido = fd.get("nivel");
+    await db.$transaction(async (tx) => {
+      const emp = await tx.empresa.findUnique({ where: { id: empresaId }, select: { patrocinante: { select: { id: true, nivel: true } } } });
+      if (!emp) throw new Error("Empresa inexistente");
+      await tx.empresa.update({
+        where: { id: empresaId },
+        data: {
+          nombre: v.datos.nombre,
+          marca: v.datos.marca || null,
+          sector: v.datos.sector || SECTOR_POR_DEFECTO,
+          ...(v.datos.orden !== undefined ? { ordenCarrusel: v.datos.orden } : {}),
+        },
+      });
+      if (emp.patrocinante) {
+        const nivel: NivelPatrocinio =
+          emp.patrocinante.nivel === "ALIADO" ? "ALIADO" : nivelPedido === "REGIONAL" ? "REGIONAL" : "CIRCUITO";
+        await tx.patrocinante.update({
+          where: { id: emp.patrocinante.id },
+          data: { nivel, ...(v.datos.orden !== undefined ? { orden: v.datos.orden } : {}) },
+        });
+      }
+      await registrar(sesion, "marca.editar", "Empresa", empresaId, undefined, tx);
+    });
+    invalidar(...TAGS_MARCAS);
     return MENSAJE_GUARDADO;
   });
 }
 
-/** id = 0 crea el patrocinante; si no, lo edita. Un patrocinante por empresa. */
-export async function guardarPatrocinante(id: number, _prev: Resultado | null, fd: FormData) {
+/** Sube o cambia el logo: actualiza la empresa y, si el patrocinante tenía uno propio, también ese. */
+export async function subirLogoMarca(empresaId: number, fd: FormData): Promise<Resultado> {
   return accion(PANEL, async (sesion) => {
-    const v = validar(esquemaPatrocinante, formAObjeto(fd));
-    if (!v.ok) return v.resultado;
-    const { logoUrl, ...d } = v.datos;
-    const dup = await db.patrocinante.findFirst({
-      where: { empresaId: d.empresaId, NOT: id ? { id } : undefined },
-      select: { id: true },
-    });
-    if (dup) return { ok: false, errores: { empresaId: "Esa empresa ya es patrocinante" } };
-
+    const emp = await db.empresa.findUnique({ where: { id: empresaId }, select: { id: true, patrocinante: { select: { id: true, logoUrl: true } } } });
+    if (!emp) return { ok: false, mensaje: "No encontramos esa marca." };
+    const logo = await guardarLogo(fd);
+    if ("error" in logo && logo.error) return logo.error;
+    if (!logo.url) return { ok: false, mensaje: "Selecciona un archivo PNG, JPG o WebP." };
     await db.$transaction(async (tx) => {
-      const datos = { ...d, logoUrl: logoUrl || null };
-      const p = id ? await tx.patrocinante.update({ where: { id }, data: datos }) : await tx.patrocinante.create({ data: datos });
-      await registrar(sesion, id ? "patrocinante.editar" : "patrocinante.crear", "Patrocinante", p.id, undefined, tx);
-      return p;
+      await tx.empresa.update({ where: { id: empresaId }, data: { logoUrl: logo.url } });
+      if (emp.patrocinante?.logoUrl) await tx.patrocinante.update({ where: { id: emp.patrocinante.id }, data: { logoUrl: logo.url } });
+      await registrar(sesion, "marca.logo", "Empresa", empresaId, undefined, tx);
     });
-    invalidar(TAGS.patrocinantes, TAGS.portada);
-    return MENSAJE_GUARDADO;
+    invalidar(...TAGS_MARCAS);
+    return { ok: true, mensaje: "Logo actualizado." };
   });
 }
 
-export async function quitarPatrocinante(id: number): Promise<Resultado> {
+/**
+ * Enciende o apaga una marca en «principales» o «aliados». Son excluyentes: al encender una se apaga la otra.
+ * Apagar quita al patrocinante (y sus impresiones), nunca la empresa.
+ */
+export async function alternarNivelMarca(empresaId: number, grupo: "principal" | "aliado"): Promise<Resultado> {
   return accion(PANEL, async (sesion) => {
+    const emp = await db.empresa.findUnique({ where: { id: empresaId }, select: { patrocinante: { select: { id: true, nivel: true } } } });
+    if (!emp) return { ok: false, mensaje: "No encontramos esa marca." };
+    const p = emp.patrocinante;
+    const esPrincipal = p ? NIVELES_PRINCIPALES_BD.includes(p.nivel) : false;
+    const esAliado = p?.nivel === "ALIADO";
+    const estabaEncendido = grupo === "principal" ? esPrincipal : esAliado;
+
     await db.$transaction(async (tx) => {
-      await tx.impresionMarca.deleteMany({ where: { patrocinanteId: id } });
-      await tx.patrocinante.delete({ where: { id } });
-      await registrar(sesion, "patrocinante.quitar", "Patrocinante", id, undefined, tx);
+      if (estabaEncendido && p) {
+        await tx.impresionMarca.deleteMany({ where: { patrocinanteId: p.id } });
+        await tx.patrocinante.delete({ where: { id: p.id } });
+      } else if (p) {
+        // Estaba en el otro grupo: pasa a este, al final de la fila.
+        const nivel: NivelPatrocinio = grupo === "principal" ? "CIRCUITO" : "ALIADO";
+        const orden = await siguienteOrden(tx, grupo === "principal" ? NIVELES_PRINCIPALES_BD : ["ALIADO"]);
+        await tx.patrocinante.update({ where: { id: p.id }, data: { nivel, orden } });
+      } else {
+        const nivel: NivelPatrocinio = grupo === "principal" ? "CIRCUITO" : "ALIADO";
+        const orden = await siguienteOrden(tx, grupo === "principal" ? NIVELES_PRINCIPALES_BD : ["ALIADO"]);
+        await tx.patrocinante.create({ data: { empresaId, nivel, orden } });
+      }
+      await registrar(sesion, "marca.nivel", "Empresa", empresaId, { grupo, encendido: !estabaEncendido }, tx);
     });
-    invalidar(TAGS.patrocinantes, TAGS.portada);
-    return { ok: true, mensaje: "Patrocinante quitado." };
+    invalidar(...TAGS_MARCAS);
+    return { ok: true, mensaje: estabaEncendido ? "Quitada del carrusel." : "Agregada al carrusel." };
   });
 }
 
-/** Activa o quita una empresa de «Empresas que ya jugaron». */
+/** Activa o quita una empresa de «Equipos» en la portada. Independiente de principal y aliado. */
 export async function alternarCarrusel(empresaId: number): Promise<Resultado> {
   return accion(PANEL, async (sesion) => {
     const e = await db.empresa.findUnique({ where: { id: empresaId }, select: { mostrarEnCarrusel: true } });
-    if (!e) return { ok: false, mensaje: "No encontramos esa empresa." };
+    if (!e) return { ok: false, mensaje: "No encontramos esa marca." };
     await db.empresa.update({ where: { id: empresaId }, data: { mostrarEnCarrusel: !e.mostrarEnCarrusel } });
     await registrar(sesion, "empresa.carrusel", "Empresa", empresaId, { mostrar: !e.mostrarEnCarrusel });
-    invalidar(TAGS.empresas, TAGS.portada);
+    invalidar(...TAGS_MARCAS);
     return { ok: true, mensaje: e.mostrarEnCarrusel ? "Quitada del carrusel." : "Agregada al carrusel." };
+  });
+}
+
+/** Borra la marca solo si nunca jugó ni se preinscribió. Si no, solo se apagan sus interruptores. */
+export async function eliminarMarca(empresaId: number): Promise<Resultado> {
+  return accion(PANEL, async (sesion) => {
+    const emp = await db.empresa.findUnique({
+      where: { id: empresaId },
+      select: { _count: { select: { equipos: true, preinscripciones: true } }, patrocinante: { select: { id: true, usuarioId: true } } },
+    });
+    if (!emp) return { ok: false, mensaje: "No encontramos esa marca." };
+    if (emp._count.equipos > 0 || emp._count.preinscripciones > 0) {
+      return { ok: false, mensaje: "Esta marca tiene equipos o inscripciones: no se puede borrar. Apaga sus interruptores para sacarla de los carruseles." };
+    }
+    if (emp.patrocinante?.usuarioId) {
+      return { ok: false, mensaje: "Esta marca tiene un usuario de patrocinante: no se puede borrar. Apaga sus interruptores." };
+    }
+    await db.$transaction(async (tx) => {
+      if (emp.patrocinante) {
+        await tx.impresionMarca.deleteMany({ where: { patrocinanteId: emp.patrocinante.id } });
+        await tx.patrocinante.delete({ where: { id: emp.patrocinante.id } });
+      }
+      await tx.empresa.delete({ where: { id: empresaId } });
+      await registrar(sesion, "marca.eliminar", "Empresa", empresaId, undefined, tx);
+    });
+    invalidar(...TAGS_MARCAS);
+    return { ok: true, mensaje: "Marca eliminada." };
   });
 }
 

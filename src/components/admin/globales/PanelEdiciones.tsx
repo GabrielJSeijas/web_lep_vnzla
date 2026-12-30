@@ -163,8 +163,7 @@ export function PanelEdiciones({ ediciones, esAdmin }: { ediciones: EdicionVista
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
                   <p className="whitespace-nowrap">
-                    <b>{e.equipos}</b>
-                    {e.cupo ? ` / ${e.cupo}` : ""} equipos
+                    <b>{e.equipos}</b> equipos
                   </p>
                   {e.categorias.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">

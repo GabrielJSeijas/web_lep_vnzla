@@ -8,7 +8,6 @@ export type DatosResumen = {
   preNuevas: number;
   ultimasPre: { id: number; empresa: string; logoUrl: string | null; categorias: string[]; creadaEn: string }[];
   equiposAprobados: number;
-  cupo: number | null;
   jugadoresPorRevisar: number;
   bolsaPendiente: number;
   hayGrilla: boolean;
@@ -40,7 +39,6 @@ const contarSeries = (filas: { id: number; serieId: string | null }[]) =>
 export async function datosResumen(edicion: {
   id: number;
   estadoId: number;
-  cupoEquipos: number | null;
   formato?: string;
   estadoJornadas?: string;
 }): Promise<DatosResumen> {
@@ -139,7 +137,6 @@ export async function datosResumen(edicion: {
     preNuevas,
     ultimasPre: ultimas.map((p) => ({ id: p.id, empresa: p.empresa, logoUrl: p.empresaRef?.logoUrl ?? null, categorias: p.categorias, creadaEn: p.creadaEn.toISOString() })),
     equiposAprobados: aprobados,
-    cupo: edicion.cupoEquipos,
     jugadoresPorRevisar: porRevisar,
     bolsaPendiente: bolsa,
     hayGrilla: edicion.estadoJornadas === "PUBLICADAS" || programados > 0,

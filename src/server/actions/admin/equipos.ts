@@ -7,7 +7,6 @@ import { esquemaUsuario } from "@/lib/schemas";
 import { db } from "../../db";
 import { hashearClave } from "../../auth/login";
 import { resolverReglasPorPosicion } from "../../adapters/armar-torneo/resolver";
-import { cupoLleno } from "../../services/cupo";
 import { puedeEditarEdicion } from "../../services/ediciones-fase";
 import { necesitaPromoverPrimero, siguienteSufijo } from "../../services/empresas";
 import { registrarEventoPartido } from "../../services/eventos";
@@ -178,8 +177,8 @@ export async function crearUsuarioEquipo(equipoId: number, _prev: Resultado | nu
 
 /**
  * Asignación manual (sin inscripción): empresa existente o nueva, un equipo
- * en una categoría de la edición, y opcionalmente su credencial. Respeta el
- * cupo y las categorías de la edición, y calcula la letra A/B/C igual que al
+ * en una categoría de la edición, y opcionalmente su credencial. Respeta las
+ * categorías de la edición y calcula la letra A/B/C igual que al
  * aprobar una inscripción.
  */
 export async function asignarEquipoManual(_prev: Resultado | null, fd: FormData) {
@@ -191,16 +190,12 @@ export async function asignarEquipoManual(_prev: Resultado | null, fd: FormData)
     if (!edicionId || !categoriaId) return { ok: false, mensaje: "Elige la edición y la categoría." };
     if (!eleccion && !nombreNuevo) return { ok: false, mensaje: "Elige una empresa o escribe el nombre de una nueva." };
 
-    const [edicion, aprobados, enEdicion] = await Promise.all([
-      db.edicion.findUnique({ where: { id: edicionId }, select: { cupoEquipos: true } }),
-      db.equipo.count({ where: { edicionId, situacion: "APROBADO" } }),
+    const [edicion, enEdicion] = await Promise.all([
+      db.edicion.findUnique({ where: { id: edicionId }, select: { id: true } }),
       db.edicionCategoria.findUnique({ where: { edicionId_categoriaId: { edicionId, categoriaId } }, select: { categoriaId: true } }),
     ]);
     if (!edicion) return { ok: false, mensaje: "No encontramos esa edición." };
     if (!enEdicion) return { ok: false, mensaje: "Esa categoría no está en la edición." };
-    if (cupoLleno(edicion.cupoEquipos, aprobados)) {
-      return { ok: false, mensaje: "El cupo de esta edición está completo." };
-    }
 
     const usuario = String(fd.get("usuario") ?? "").trim().toLowerCase();
     const clave = String(fd.get("clave") ?? "");

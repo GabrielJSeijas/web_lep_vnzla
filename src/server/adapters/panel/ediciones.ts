@@ -20,7 +20,6 @@ export type EdicionVista = {
   sede: string | null;
   sedeLogoUrl: string | null;
   equipos: number;
-  cupo: number | null;
   categorias: string[];
 };
 
@@ -53,7 +52,6 @@ export async function edicionesDelCircuito(): Promise<EdicionVista[]> {
     sede: e.sede?.nombre ?? null,
     sedeLogoUrl: resolverLogoSede(e.sede),
     equipos: e._count.equipos,
-    cupo: e.cupoEquipos,
     categorias: e.categorias.map((c) => c.categoria.codigo).sort(),
   }));
 }

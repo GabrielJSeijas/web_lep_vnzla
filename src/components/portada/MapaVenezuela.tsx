@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ESEQUIBO, proyectar, VENEZUELA } from "@/data/mapas";
+import { ESEQUIBO, proyectar, VENEZUELA, VENEZUELA_UNIDA } from "@/data/mapas";
 
 /** El Esequibo se sale del cuadro original: el lienzo se ensancha lo justo para que entre completo. */
 const ANCHO_TOTAL = Math.ceil(ESEQUIBO.maxX) + 4;
@@ -38,9 +38,8 @@ export function MapaVenezuela({ puntos }: { puntos: PuntoMapa[] }) {
     <div className="pt-14 pr-2 pb-1 pl-16 sm:pt-10 sm:pl-24">
       <div className="relative">
         <svg viewBox={`0 0 ${ANCHO_TOTAL} ${VENEZUELA.alto}`} className="block w-full overflow-visible" role="img" aria-label="Mapa de Venezuela">
-          {/* El Esequibo es parte de Venezuela: mismo relleno y contorno, sin línea punteada ni leyenda. */}
-          <path d={ESEQUIBO.d} className="fill-pie/70 stroke-lima" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-          <path d={VENEZUELA.d} className="fill-pie/70 stroke-lima" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {/* El Esequibo es parte de Venezuela: una sola silueta con un solo contorno (sin raya en la frontera con Bolívar). */}
+          <path d={VENEZUELA_UNIDA} className="fill-pie/70 stroke-lima" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
         <ul>
           {puntos.map((p) => {

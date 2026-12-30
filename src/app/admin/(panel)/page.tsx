@@ -198,7 +198,7 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
         </Protagonista>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi href={rutaPreinscripciones({ estado: "nueva" })} valor={d.preNuevas} titulo="Preinscripciones pendientes" />
-          <Kpi href={rutaEquipos()} valor={d.cupo ? `${d.equiposAprobados} / ${d.cupo}` : d.equiposAprobados} titulo="Equipos aprobados" />
+          <Kpi href={rutaEquipos()} valor={d.equiposAprobados} titulo="Equipos aprobados" />
           <Kpi href={rutaEquipos({ filtro: "pendientes" })} valor={d.jugadoresPorRevisar} titulo="Jugadores por revisar" />
           <Kpi href={rutaBolsa({ tab: "revisar" })} valor={d.bolsaPendiente} titulo="Refuerzos pendientes" />
         </div>
@@ -232,7 +232,7 @@ async function ResumenContenido({ searchParams }: { searchParams: PageProps<"/ad
             <dl className="grid gap-2 text-sm">
               <div><dt className="text-xs font-bold text-[var(--lep-text-muted)] uppercase">Fechas</dt><dd>{fechas}</dd></div>
               <div><dt className="text-xs font-bold text-[var(--lep-text-muted)] uppercase">Sede</dt><dd>{edicion.sede?.nombre ?? "Sede por confirmar"}</dd></div>
-              <div><dt className="text-xs font-bold text-[var(--lep-text-muted)] uppercase">Cupo</dt><dd>{edicion.cupoEquipos ? `${d.equiposAprobados} de ${edicion.cupoEquipos} equipos` : `${d.equiposAprobados} equipos`}</dd></div>
+              <div><dt className="text-xs font-bold text-[var(--lep-text-muted)] uppercase">Equipos</dt><dd>{d.equiposAprobados} equipos</dd></div>
             </dl>
             <div className="mt-3 flex flex-wrap gap-2"><Link href={rutaPreinscripciones()} className={BOTON_CONTORNO}>Preinscripciones</Link><Link href={rutaEquipos()} className={BOTON_CONTORNO}>Equipos</Link></div>
           </Bloque>

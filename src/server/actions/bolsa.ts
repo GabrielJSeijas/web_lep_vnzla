@@ -25,7 +25,8 @@ export async function publicarEnBolsa(datos: unknown): Promise<Resultado> {
 
     const [edicion, categoria] = await Promise.all([
       db.edicion.findFirst({
-        where: { id: d.edicionId, temporada: TEMPORADA, situacion: { in: ["PROXIMAMENTE", "INSCRIPCIONES_ABIERTAS"] } },
+        // Se aceptan publicaciones mientras la parada no haya terminado (también con inscripciones cerradas o en juego).
+        where: { id: d.edicionId, temporada: TEMPORADA, situacion: { not: "FINALIZADA" } },
         select: {
           estadoId: true,
           ciudad: true,

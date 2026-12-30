@@ -2,7 +2,6 @@ import { FormAdmin } from "@/components/admin/FormAdmin";
 import { PH } from "@/lib/placeholders";
 import { Subtitulo, Tarjeta, Titulo } from "@/components/admin/ui";
 import { Texto } from "@/components/formularios/campos";
-import { AjustesTabs } from "@/components/admin/globales/Pestanas";
 import { ControlesCifra } from "@/components/admin/globales/FilaCifra";
 import { guardarCifra } from "@/server/actions/admin/patrocinio";
 import { requirePanel } from "@/server/auth/guardas";
@@ -23,7 +22,6 @@ export default async function Cifras() {
   return (
     <div className="mx-auto max-w-[1020px]">
       <Titulo sub="Las cifras de la franja de la portada. Las cifras de la guía son las únicas autorizadas.">Ajustes del sitio</Titulo>
-      <AjustesTabs activa="cifras" />
       <Tarjeta className="sticky top-2 z-10 mb-6 shadow-sm">
         <p className="mb-2 text-xs font-extrabold tracking-wide text-[var(--lep-text-muted)] uppercase">Vista previa de la franja</p>
         {cifras.length === 0 ? <p className="text-sm">Aún no hay cifras.</p> : (
