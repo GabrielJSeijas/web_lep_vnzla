@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-// Cada paso es un enlace: ciudad → mapa; inscribes → formulario; categoría → Fórmula LEP; relaciones → empresas.
+// Cada paso es un enlace: ciudad → mapa; inscribes → formulario; categoría → Fórmula LEP; relaciones → Lepworking.
 const PASOS: { titulo: string; texto: string; href: string }[] = [
   { titulo: "Eliges tu ciudad", texto: "8 torneos en 7 ciudades, elige dónde quieres jugar", href: "/#temporada" },
   {
@@ -10,7 +10,7 @@ const PASOS: { titulo: string; texto: string; href: string }[] = [
     href: "/inscripcion",
   },
   { titulo: "Juegas tu categoría", texto: "6 partidos garantizados en regiones, 18 en Caracas", href: "/bases" },
-  { titulo: "Te quedan las relaciones", texto: "Conociste a las empresas con las que querías hablar", href: "/#equipos" },
+  { titulo: "Te quedan las relaciones", texto: "Conociste a las empresas con las que querías hablar", href: "/#lepworking" },
 ];
 
 /** Las cantidades van en número y destacadas. */
@@ -65,7 +65,7 @@ export function ComoFunciona() {
             Así se entra
           </p>
           <h2 className="mt-2 text-3xl font-black tracking-tight text-[#16296e] uppercase sm:text-4xl lg:whitespace-nowrap">
-            <span className="text-[1.35em] text-[#6d8700]">4</span> pasos para estar en la cancha
+            <span className="text-[1.35em] text-[#c3e72e]">4</span> pasos para estar en la cancha
           </h2>
         </div>
 
