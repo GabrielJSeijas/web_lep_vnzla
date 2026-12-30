@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { PuestoPodio } from "@/lib/fase3/contratos";
 import type { EdicionPrevia } from "@/server/adapters/publico/ediciones-previas";
 
@@ -244,19 +244,58 @@ function EscenarioPodio({
 export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
   // Por defecto mostramos la edición más reciente (la última del arreglo).
   const [indice, setIndice] = useState(lista.length - 1);
+  const touchStartX = useRef<number | null>(null);
   const actual = lista[indice];
 
   const puedeAnterior = indice > 0;
   const puedeSiguiente = indice < lista.length - 1;
   const fechasLimpias = (actual.fechas ?? "Jugada").replace(/\s*\(solo sábados\)/i, "");
 
+  function mover(delta: 1 | -1) {
+    setIndice((i) => Math.max(0, Math.min(lista.length - 1, i + delta)));
+  }
+
+  function onTouchStart(e: React.TouchEvent) {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  }
+
+  function onTouchEnd(e: React.TouchEvent) {
+    if (touchStartX.current === null || lista.length <= 1) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const dx = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(dx) >= 40) {
+      mover(dx < 0 ? 1 : -1);
+    }
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (lista.length <= 1) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      mover(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      mover(1);
+    }
+  }
+
   return (
-    <div className="mx-auto mt-6 max-w-5xl">
+    <div
+      role="region"
+      aria-roledescription="carrusel"
+      aria-label="Cuadro de honor de ediciones previas"
+      tabIndex={lista.length > 1 ? 0 : undefined}
+      onKeyDown={onKeyDown}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      className="mx-auto mt-6 max-w-5xl touch-pan-y rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c3e72e]"
+    >
       {/* Selector limpio y ligero (sin barra pesada) para que los podios sean protagonistas */}
       <div className="mx-auto flex max-w-2xl items-center justify-center gap-4 sm:gap-6">
         <button
           type="button"
-          onClick={() => setIndice((i) => Math.max(0, i - 1))}
+          onClick={() => mover(-1)}
           disabled={!puedeAnterior}
           aria-label="Ver edición anterior"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0f2147]/25 text-base font-black text-[#0f2147] transition hover:border-[#0f2147] hover:bg-[#0f2147] hover:text-[#c3e72e] disabled:cursor-not-allowed disabled:opacity-25"
@@ -275,7 +314,7 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
 
         <button
           type="button"
-          onClick={() => setIndice((i) => Math.min(lista.length - 1, i + 1))}
+          onClick={() => mover(1)}
           disabled={!puedeSiguiente}
           aria-label="Ver edición más reciente"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0f2147]/25 text-base font-black text-[#0f2147] transition hover:border-[#0f2147] hover:bg-[#0f2147] hover:text-[#c3e72e] disabled:cursor-not-allowed disabled:opacity-25"
