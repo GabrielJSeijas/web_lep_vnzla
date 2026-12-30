@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CIUDADES } from "@/data/ciudades";
+import { ESEQUIBO, proyectar, VENEZUELA, VENEZUELA_UNIDA } from "@/data/mapas";
 import { TEMPORADA } from "@/lib/constantes";
 import {
   CALENDARIO_FORMATO, etiquetaParada, microcopyInscripcion, rangoFechas,
@@ -8,18 +10,20 @@ import { lineaHorario } from "@/server/adapters/publico/bloques-horarios";
 import { type getEstadoBySlug } from "@/server/queries/ediciones";
 import { PARTIDOS_POR_JORNADA_CARACAS } from "@/lib/formatos";
 import { Boton } from "@/components/Boton";
-import { Encabezado } from "@/components/Encabezado";
 import { EtiquetaSituacion } from "@/components/EtiquetaSituacion";
 import { AvisoApertura } from "@/components/formularios/AvisoApertura";
 
 export type Estado = NonNullable<Awaited<ReturnType<typeof getEstadoBySlug>>>;
 export type Parada = Estado["ediciones"][number];
 
+const ANCHO_MAPA = Math.ceil(ESEQUIBO.maxX) + 4;
+const ESCALA_X = VENEZUELA.ancho / ANCHO_MAPA;
+
 function mesCorto(d: Date) {
   return new Intl.DateTimeFormat("es-VE", { month: "long", timeZone: "UTC" }).format(d);
 }
 
-/** Un solo hero por estado (no se repite cuando Caracas tiene 2 ediciones). */
+/** Un solo hero por estado, alineado con el Heroe de portada y con el mapa de fondo a la izquierda. */
 export function HeroEstado({ estado }: { estado: Estado }) {
   const n = estado.ediciones.length;
   const meses = [...new Set(estado.ediciones.map((e) => mesCorto(e.fechaInicio)))];
@@ -28,15 +32,72 @@ export function HeroEstado({ estado }: { estado: Estado }) {
       ? "Próximas paradas por anunciar"
       : `${n} ${n === 1 ? "edición" : "ediciones"} · ${meses.join(" y ")}`;
 
+  const coord = CIUDADES[estado.slug];
+  const punto = coord ? proyectar(VENEZUELA, coord.lat, coord.lng) : null;
+
   return (
-    <Encabezado
-      antetitulo={`Temporada ${TEMPORADA}`}
-      titulo={`LEP ${estado.nombre}`}
-      subtitulo={resumen}
-      foto={estado.fotoUrl}
-      nivel="h1"
-      preload
-    />
+    <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] text-blanco">
+      {/* Planos geométricos diagonales y malla de puntos (mismo lenguaje visual del Heroe) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <svg viewBox="0 0 1440 420" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" fill="none">
+          <defs>
+            <pattern id={`puntosEstado-${estado.slug}`} width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.15" fill="#ffffff" fillOpacity="0.14" />
+            </pattern>
+          </defs>
+          <polygon points="820,0 1440,0 1440,420 620,420" fill="#1e45ae" fillOpacity="0.28" />
+          <polygon points="1080,0 1440,0 1440,420 880,420" fill="#091530" fillOpacity="0.45" />
+          <line x1="818" y1="0" x2="618" y2="420" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="1.4" />
+          <rect x="1080" y="0" width="360" height="420" fill={`url(#puntosEstado-${estado.slug})`} />
+        </svg>
+      </div>
+
+      {/* Mapa de Venezuela de fondo pegado a la izquierda, mostrando solo el punto de este estado */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 -left-10 z-0 w-[300px] -translate-y-1/2 opacity-80 sm:w-[390px] md:-left-4 lg:left-2 lg:w-[440px]"
+      >
+        <div className="relative">
+          <svg
+            viewBox={`0 0 ${ANCHO_MAPA} ${VENEZUELA.alto}`}
+            className="block w-full overflow-visible"
+            fill="none"
+          >
+            <path
+              d={VENEZUELA_UNIDA}
+              className="fill-[#071026]/55 stroke-[#c3e72e]/85"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {punto && (
+            <span
+              className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center"
+              style={{ left: `${punto.x * ESCALA_X}%`, top: `${punto.y}%` }}
+            >
+              <span className="absolute size-8 rounded-full bg-[#c3e72e]/45 motion-safe:animate-ping" />
+              <span className="relative size-4 rounded-full bg-[#c3e72e] ring-[3px] ring-white sm:size-5" />
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Gradiente sutil para asegurar contraste perfecto del texto sobre el mapa en pantallas pequeñas */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-r from-[#071026]/20 via-[#0f2147]/55 to-[#071026]/40 sm:via-[#0f2147]/35 sm:to-transparent"
+      />
+
+      {/* Contenido principal */}
+      <div className="contenedor-estado relative z-10 flex min-h-[220px] flex-col justify-center py-12 sm:min-h-[250px] sm:py-16 sm:pl-[200px] lg:pl-[280px]">
+        <p className="t-antetitulo text-[#c3e72e]">Temporada {TEMPORADA}</p>
+        <h1 className="mt-2 font-display text-4xl leading-none font-black tracking-tight text-white uppercase sm:text-5xl lg:text-6xl">
+          LEP {estado.nombre}
+        </h1>
+        <p className="mt-3 text-sm font-medium text-white/85 sm:text-base">{resumen}</p>
+      </div>
+    </section>
   );
 }
 
