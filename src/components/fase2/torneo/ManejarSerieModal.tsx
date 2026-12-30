@@ -47,6 +47,8 @@ export interface SerieParaManejar {
   visitanteLogo: string | null;
   duelos: DueloSerieVista[];
   tiebreak?: { local: number; visitante: number } | null;
+  /** Nombres de jugadores ya alineados en esta serie que luego pasaron a baja/rechazado. */
+  nombresHistoricos?: Record<number, string>;
 }
 
 type DueloEstado = {
@@ -462,6 +464,12 @@ export function ManejarSerieModal({
                       style={{ borderColor: "var(--lep-border-strong)" }}
                     >
                       <option value="">Jugador {slot + 1}…</option>
+                      {d.local[slot] &&
+                        !jugadoresLocal.some((j) => String(j.id) === d.local[slot]) && (
+                          <option value={d.local[slot]}>
+                            {serie.nombresHistoricos?.[Number(d.local[slot])] ?? `Jugador #${d.local[slot]}`} (baja)
+                          </option>
+                        )}
                       {jugadoresLocal.map((j) => {
                         const yaElegido =
                           elegidosLocal.has(String(j.id)) &&
@@ -586,6 +594,12 @@ export function ManejarSerieModal({
                       style={{ borderColor: "var(--lep-border-strong)" }}
                     >
                       <option value="">Jugador {slot + 1}…</option>
+                      {d.visitante[slot] &&
+                        !jugadoresVisitante.some((j) => String(j.id) === d.visitante[slot]) && (
+                          <option value={d.visitante[slot]}>
+                            {serie.nombresHistoricos?.[Number(d.visitante[slot])] ?? `Jugador #${d.visitante[slot]}`} (baja)
+                          </option>
+                        )}
                       {jugadoresVisitante.map((j) => {
                         const yaElegido =
                           elegidosVis.has(String(j.id)) &&

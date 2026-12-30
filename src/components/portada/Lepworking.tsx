@@ -1,5 +1,5 @@
-import Image from "next/image";
-import { FOTOS } from "@/data/fotos";
+import { FOTOS_LEPWORKING } from "@/data/fotos";
+import { CarruselLepworking } from "./CarruselLepworking";
 
 export function Lepworking() {
   const momentos = [
@@ -35,18 +35,7 @@ export function Lepworking() {
             aria-hidden
             className="absolute -right-3 -bottom-3 h-full w-full rounded-3xl bg-[#c3e72e]"
           />
-          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-[#0f2147] shadow-xl">
-            {FOTOS.lepworking && (
-              <Image
-                src={FOTOS.lepworking}
-                alt="Lepworking"
-                fill
-                sizes="(min-width: 1024px) 480px, 100vw"
-                className="object-cover"
-                loading="lazy"
-              />
-            )}
-          </div>
+          <CarruselLepworking slides={FOTOS_LEPWORKING} />
         </div>
 
         <div className="lg:col-span-7">

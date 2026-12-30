@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AccesoEquipos } from "@/components/AccesoEquipos";
 import { EdicionesPrevias } from "@/components/EdicionesPrevias";
 import { FranjaBolsa } from "@/components/portada/Bolsa";
 import { ComoFunciona } from "@/components/portada/ComoFunciona";
@@ -25,8 +26,9 @@ export default function Portada() {
     <>
       <Heroe /> {/* 2 */}
       <Intercambio /> {/* 3 */}
+      <AccesoEquipos banda /> {/* fijo: acceso al portal de equipos */}
       <Suspense>
-        <BloqueEtapa /> {/* según la etapa: acceso de equipos o Cuadro de Honor */}
+        <BloqueEtapa /> {/* Fórmula LEP o Cuadro de Honor según etapa */}
       </Suspense>
       <QuienesSomos /> {/* 6 */}
       <ComoFunciona /> {/* 7 */}

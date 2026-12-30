@@ -160,7 +160,19 @@ export function PanelEquipos({
               <button type="button" onClick={() => setVer(false)} className={`${BOTON_CONTORNO} self-start lg:hidden`}>← Volver a la lista</button>
               <header className="flex items-stretch gap-3">
                 <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border border-[var(--lep-border)] bg-[var(--lep-surface)] p-4">
-                  <h2 className="truncate text-xl font-extrabold text-[var(--lep-navy)]">{actual.nombre}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate text-xl font-extrabold text-[var(--lep-navy)]">{actual.nombre}</h2>
+                    {!soloLectura && !editando && (
+                      <button
+                        type="button"
+                        onClick={() => setEditando(true)}
+                        title="Editar nombre y datos del equipo"
+                        className="rounded-md border border-[var(--lep-border-strong)] px-2 py-0.5 text-[11px] font-bold text-[var(--lep-navy)] hover:bg-[var(--lep-surface-muted)]"
+                      >
+                        Editar nombre
+                      </button>
+                    )}
+                  </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <CategoryChip>{actual.categoria}</CategoryChip>
                     <StatusBadge tono={actual.situacion === "APROBADO" ? "activo" : "neutro"}>{textoSituacion[actual.situacion]}</StatusBadge>
@@ -224,7 +236,12 @@ export function PanelEquipos({
                     {pendientes.map((j) => (
                       <li key={j.id} className="py-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div><p className="font-bold">{j.nombre}</p><p className="text-xs text-[var(--lep-text-muted)]">{j.cedula ?? "Sin cédula"} · {j.categoria ?? "—"}</p></div>
+                          <div>
+                            <p className="font-bold">{j.apellido ? `${j.nombre} ${j.apellido}` : j.nombre}</p>
+                            <p className="text-xs text-[var(--lep-text-muted)]">
+                              {j.cedula ?? "Sin cédula"} · Fed: {etiquetaNivelPadel(j.categoriaFederacion) ?? "—"} · LEP: {etiquetaNivelPadel(j.categoriaLep) ?? "—"}
+                            </p>
+                          </div>
                           {!soloLectura && (
                             <Decision nombre={j.nombre} valor="pendiente" deshabilitado={!revisionJugadores || pendiente}
                               onCambio={(v) => v === "aprobado" ? correr(() => resolverJugador({ equipoId: actual.id, jugadorId: j.id, estado: "APROBADO", nota: "", esAprobado: false })) : (setRechazando(j.id), setNotaRechazo(""))} />
@@ -270,13 +287,9 @@ export function PanelEquipos({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <p className="font-bold">{j.apellido ? `${j.nombre} ${j.apellido}` : j.nombre}</p>
                             {!j.cedula && <StatusBadge tono="alerta">Sin cédula</StatusBadge>}
-                            <span className="rounded-md bg-[var(--lep-navy)] px-1.5 py-0.5 text-[11px] font-bold text-white">
-                              LEP: {etiquetaNivelPadel(j.categoriaLep) ?? "—"}
-                            </span>
                           </div>
                           <p className="text-xs text-[var(--lep-text-muted)]">
-                            {j.cedula ?? "Cédula pendiente"} · {j.categoria ?? "—"}
-                            {j.categoriaFederacion ? ` · Fed: ${etiquetaNivelPadel(j.categoriaFederacion)}` : ""}
+                            {j.cedula ?? "Cédula pendiente"} · Fed: {etiquetaNivelPadel(j.categoriaFederacion) ?? "—"} · LEP: {etiquetaNivelPadel(j.categoriaLep) ?? "—"}
                           </p>
                         </div>
                         {!soloLectura && (
@@ -359,7 +372,7 @@ export function PanelEquipos({
             onCancelar={() => setConfirmar(null)} onConfirmar={() => correr(() => alternarAcceso(actual.id))} />
           <ConfirmDialog abierto={confirmar?.tipo === "rechazarAprobado"} variante="motivo" riesgo titulo={`Pasar a rechazado: ${confirmar?.tipo === "rechazarAprobado" ? confirmar.jugador.nombre : ""}`} descripcion="El jugador sale de la nómina aprobada del equipo. Queda en «Rechazados en historial» con tu motivo." textoConfirmar="Pasar a rechazado" cargando={pendiente}
             onCancelar={() => setConfirmar(null)} onConfirmar={(motivo) => confirmar?.tipo === "rechazarAprobado" && correr(() => resolverJugador({ equipoId: actual.id, jugadorId: confirmar.jugador.id, estado: "RECHAZADO", nota: motivo, esAprobado: true }))} />
-          <ConfirmDialog abierto={confirmar?.tipo === "eliminarJugador"} variante="simple" riesgo titulo={`Quitar a ${confirmar?.tipo === "eliminarJugador" ? confirmar.jugador.nombre : ""}`} descripcion="Se elimina este jugador de la nómina del equipo. Esta acción queda registrada en la auditoría." textoConfirmar="Quitar jugador" cargando={pendiente}
+          <ConfirmDialog abierto={confirmar?.tipo === "eliminarJugador"} variante="simple" riesgo titulo={`Quitar a ${confirmar?.tipo === "eliminarJugador" ? confirmar.jugador.nombre : ""}`} descripcion="Si no tiene partidos cargados se elimina de la nómina. Si ya jugó en alguna serie, conserva sus partidos previos, deja de aparecer en nuevas alineaciones y pasa a «Rechazados en historial»." textoConfirmar="Quitar jugador" cargando={pendiente}
             onCancelar={() => setConfirmar(null)} onConfirmar={() => confirmar?.tipo === "eliminarJugador" && correr(() => eliminarJugadorAdmin(actual.id, confirmar.jugador.id))} />
         </>
       )}
@@ -368,7 +381,6 @@ export function PanelEquipos({
         <ModalJugadorAdmin
           equipoId={actual.id}
           equipos={equipos}
-          categorias={opciones.categorias}
           jugador={modalJugador.jugador}
           onCerrar={() => setModalJugador({ abierto: false, jugador: null })}
           onGuardado={(msg) => {
@@ -394,16 +406,24 @@ export function PanelEquipos({
 
 const BOTON_NAVY_LOCAL = `${BOTON_CONTORNO} border-[var(--lep-navy)]`;
 
-function FormDatos({ equipo, pendiente, onGuardar, onCancelar }: { equipo: EquipoVista; pendiente: boolean; onGuardar: (d: { capitan: string; sufijo: string; posicionFinal: string }) => void; onCancelar: () => void }) {
+function FormDatos({ equipo, pendiente, onGuardar, onCancelar }: { equipo: EquipoVista; pendiente: boolean; onGuardar: (d: { marca: string; capitan: string; sufijo: string; posicionFinal: string }) => void; onCancelar: () => void }) {
+  const [marca, setMarca] = useState(equipo.marca ?? equipo.empresaNombre);
   const [capitan, setCapitan] = useState(equipo.capitan ?? "");
   const [sufijo, setSufijo] = useState(equipo.sufijo);
   const [puesto, setPuesto] = useState(equipo.posicionFinal ? String(equipo.posicionFinal) : "");
   return (
-    <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); onGuardar({ capitan, sufijo, posicionFinal: puesto }); }}>
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onGuardar({ marca, capitan, sufijo, posicionFinal: puesto }); }}>
+      <label className="sm:col-span-2">
+        <span className="text-xs font-bold text-[var(--lep-text-muted)]">Nombre visible del equipo (marca)</span>
+        <input className={INPUT} value={marca} maxLength={120} placeholder={equipo.empresaNombre} onChange={(e) => setMarca(e.target.value)} />
+        <span className="mt-1 block text-[11px] text-[var(--lep-text-soft)]">Si lo dejas vacío, se usa el nombre legal de la empresa ({equipo.empresaNombre}).</span>
+      </label>
       <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Capitán</span><input className={INPUT} value={capitan} placeholder="Nombre y apellido del capitán" onChange={(e) => setCapitan(e.target.value)} /></label>
-      <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Letra (A, B, C…)</span><input className={INPUT} value={sufijo} maxLength={1} placeholder="A" onChange={(e) => setSufijo(e.target.value.replace(/[^a-hA-H]/g, "").toUpperCase())} /></label>
-      <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Puesto final (1, 2 o 3)</span><input className={INPUT} inputMode="numeric" value={puesto} maxLength={1} placeholder="1, 2 o 3" onChange={(e) => setPuesto(e.target.value.replace(/\D/g, ""))} /></label>
-      <div className="flex flex-wrap gap-2 sm:col-span-3"><button type="submit" disabled={pendiente} className={BOTON_LIMA}>Guardar</button><button type="button" className={BOTON_CONTORNO} onClick={onCancelar}>Cancelar</button></div>
+      <div className="grid grid-cols-2 gap-3">
+        <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Letra (A, B, C…)</span><input className={INPUT} value={sufijo} maxLength={1} placeholder="A" onChange={(e) => setSufijo(e.target.value.replace(/[^a-hA-H]/g, "").toUpperCase())} /></label>
+        <label><span className="text-xs font-bold text-[var(--lep-text-muted)]">Puesto final (1–3)</span><input className={INPUT} inputMode="numeric" value={puesto} maxLength={1} placeholder="1, 2 o 3" onChange={(e) => setPuesto(e.target.value.replace(/\D/g, ""))} /></label>
+      </div>
+      <div className="flex flex-wrap gap-2 sm:col-span-2"><button type="submit" disabled={pendiente} className={BOTON_LIMA}>Guardar</button><button type="button" className={BOTON_CONTORNO} onClick={onCancelar}>Cancelar</button></div>
     </form>
   );
 }

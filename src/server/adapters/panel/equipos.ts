@@ -10,6 +10,8 @@ export type EquipoVista = {
   id: number;
   nombre: string;
   empresaId: number;
+  empresaNombre: string;
+  marca: string | null;
   logoUrl: string | null;
   categoriaId: number;
   categoria: string;
@@ -74,6 +76,8 @@ export async function equiposDeParada(edicionId: number): Promise<EquipoVista[]>
       id: f.id,
       nombre: nombreEquipo(f),
       empresaId: f.empresaId,
+      empresaNombre: f.empresa.nombre,
+      marca: f.empresa.marca,
       logoUrl: f.logoUrl ?? f.empresa.logoUrl,
       categoriaId: f.categoriaId,
       categoria: f.categoria.nombre,

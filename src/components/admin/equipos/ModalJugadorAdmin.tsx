@@ -11,14 +11,12 @@ import { useToast } from "../ToastProvider";
 export function ModalJugadorAdmin({
   equipoId,
   equipos,
-  categorias,
   jugador,
   onCerrar,
   onGuardado,
 }: {
   equipoId: number;
   equipos: EquipoVista[];
-  categorias: { id: number; nombre: string; codigo: string }[];
   jugador: JugadorEquipoVista | null;
   onCerrar: () => void;
   onGuardado: (mensaje: string) => void;
@@ -32,9 +30,6 @@ export function ModalJugadorAdmin({
   const [celular, setCelular] = useState(jugador?.celular ?? "");
   const [correo, setCorreo] = useState(jugador?.correo ?? "");
   const [instagram, setInstagram] = useState(jugador?.instagram ?? "");
-  const [categoriaDeclaradaId, setCategoriaDeclaradaId] = useState(
-    jugador?.categoriaDeclaradaId ? String(jugador.categoriaDeclaradaId) : "",
-  );
   const [categoriaFederacion, setCategoriaFederacion] = useState(jugador?.categoriaFederacion ?? "");
   const [categoriaLep, setCategoriaLep] = useState(jugador?.categoriaLep ?? "");
   const [estado, setEstado] = useState<EstadoJugador>(jugador?.estado ?? "APROBADO");
@@ -53,7 +48,6 @@ export function ModalJugadorAdmin({
       celular: celular || null,
       correo: correo || null,
       instagram: instagram || null,
-      categoriaDeclaradaId: categoriaDeclaradaId ? Number(categoriaDeclaradaId) : null,
       categoriaFederacion: categoriaFederacion || null,
       categoriaLep: categoriaLep || null,
       estado,
@@ -133,17 +127,6 @@ export function ModalJugadorAdmin({
           <label>
             <span className={label}>Instagram</span>
             <input className={INPUT} placeholder="@usuario" value={instagram} onChange={(e) => setInstagram(e.target.value)} />
-          </label>
-          <label>
-            <span className={label}>Categoría declarada</span>
-            <select className={INPUT} value={categoriaDeclaradaId} onChange={(e) => setCategoriaDeclaradaId(e.target.value)}>
-              <option value="">Sin especificar</option>
-              {categorias.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
           </label>
           <label>
             <span className={label}>Categoría Federación</span>

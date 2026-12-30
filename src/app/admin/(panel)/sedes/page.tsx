@@ -2,6 +2,7 @@ import { FormAdmin } from "@/components/admin/FormAdmin";
 import { PH } from "@/lib/placeholders";
 import { Tarjeta, Titulo, StatusBadge } from "@/components/admin/ui";
 import { BotonEliminarSede } from "@/components/admin/globales/BotonEliminarSede";
+import { SubirLogoSede } from "@/components/admin/globales/SubirLogoSede";
 import { Lista, Texto } from "@/components/formularios/campos";
 import { guardarSede } from "@/server/actions/admin/sedes";
 import { requirePanel } from "@/server/auth/guardas";
@@ -53,6 +54,7 @@ export default async function Sedes() {
                 <StatusBadge tono="neutro">{s._count.ediciones} {s._count.ediciones === 1 ? "edición" : "ediciones"}</StatusBadge>
               </summary>
               <div className="mt-4 flex flex-col gap-4">
+                <SubirLogoSede sedeId={s.id} nombre={s.nombre} logoUrl={s.logoUrl} />
                 <FormAdmin accion={guardarSede.bind(null, s.id)} validacion="sede">{campos(s)}</FormAdmin>
                 <div><BotonEliminarSede id={s.id} nombre={s.nombre} ediciones={s._count.ediciones} /></div>
               </div>

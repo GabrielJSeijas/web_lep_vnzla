@@ -38,11 +38,26 @@ export async function editarEquipo(id: number, _prev: Resultado | null, fd: Form
     });
     if (choque) return { ok: false, errores: { sufijo: "Esa empresa ya tiene un equipo con esa letra en la categoría" } };
 
-    await db.equipo.update({
-      where: { id },
-      data: { sufijo, capitan: String(fd.get("capitan") ?? "").trim() || null, posicionFinal },
+    const tieneMarca = fd.has("marca");
+    const marcaRaw = String(fd.get("marca") ?? "").trim();
+    if (marcaRaw.length > 120) {
+      return { ok: false, errores: { marca: "El nombre del equipo es demasiado largo" } };
+    }
+    const marca = marcaRaw || null;
+
+    await db.$transaction(async (tx) => {
+      await tx.equipo.update({
+        where: { id },
+        data: { sufijo, capitan: String(fd.get("capitan") ?? "").trim() || null, posicionFinal },
+      });
+      if (tieneMarca) {
+        await tx.empresa.update({
+          where: { id: equipo.empresaId },
+          data: { marca },
+        });
+      }
+      await registrar(sesion, "equipo.editar", "Equipo", id, tieneMarca ? { actualizoMarca: true } : undefined, tx);
     });
-    await registrar(sesion, "equipo.editar", "Equipo", id);
     invalidar(...tagsDeEquipo(equipo.edicionId));
     return MENSAJE_GUARDADO;
   });

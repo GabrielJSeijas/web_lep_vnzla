@@ -33,13 +33,14 @@ async function equipoDe(id: number) {
   });
 }
 
-export async function guardarDatosEquipo(equipoId: number, d: { capitan: string; sufijo: string; posicionFinal: string }): Promise<Resultado> {
+export async function guardarDatosEquipo(equipoId: number, d: { marca?: string; capitan: string; sufijo: string; posicionFinal: string }): Promise<Resultado> {
   const r = await accion(PANEL, async (sesion) => {
     const eq = await equipoDe(equipoId);
     if (!eq) return { ok: false, mensaje: "No encontramos ese equipo." };
     const bloqueo = await soloLectura(sesion, eq.edicionId);
     if (bloqueo) return bloqueo;
     const fd = new FormData();
+    if (d.marca !== undefined) fd.set("marca", d.marca);
     fd.set("capitan", d.capitan);
     fd.set("sufijo", d.sufijo);
     fd.set("posicionFinal", d.posicionFinal);
@@ -279,7 +280,12 @@ export async function editarJugadorAdmin(equipoId: number, jugadorId: number, da
   });
 }
 
-/** Elimina un jugador del equipo desde el panel Admin/Mesa técnica (con auditoría). */
+/**
+ * Quita un jugador del equipo desde el panel Admin/Mesa técnica (con auditoría).
+ * Si ya tiene partidos registrados en `PartidoJugador`, no lo borra: lo pasa a
+ * `RECHAZADO` («Rechazados en historial») para conservar sus partidos previos
+ * y sacarlo de las nuevas alineaciones.
+ */
 export async function eliminarJugadorAdmin(equipoId: number, jugadorId: number): Promise<Resultado> {
   return accion(PANEL, async (sesion) => {
     const eq = await equipoDe(equipoId);
@@ -287,12 +293,46 @@ export async function eliminarJugadorAdmin(equipoId: number, jugadorId: number):
     const bloqueo = await soloLectura(sesion, eq.edicionId);
     if (bloqueo) return bloqueo;
 
-    const borrado = await db.jugador.deleteMany({
+    const actual = await db.jugador.findFirst({
       where: { id: jugadorId, equipoId: eq.id },
+      select: { id: true },
     });
-    if (borrado.count === 0) return { ok: false, mensaje: "No encontramos ese jugador en el equipo." };
+    if (!actual) return { ok: false, mensaje: "No encontramos ese jugador en el equipo." };
 
-    await registrar(sesion, "jugador.eliminarAdmin", "Equipo", eq.id, { jugadorId });
+    const partidosPrevios = await db.partidoJugador.count({
+      where: { jugadorId: actual.id },
+    });
+
+    if (partidosPrevios > 0) {
+      await db.jugador.update({
+        where: { id: actual.id },
+        data: {
+          estado: "RECHAZADO",
+          notaRechazo: "Dado de baja de la nómina",
+        },
+      });
+      await registrar(sesion, "jugador.eliminarAdmin", "Equipo", eq.id, {
+        jugadorId: actual.id,
+        modo: "baja_con_historial",
+        partidosPrevios,
+      });
+      invalidarEquipo(eq.edicionId);
+      return {
+        ok: true,
+        mensaje:
+          "El jugador tiene partidos cargados: pasó a «Rechazados en historial» para conservar sus resultados y dejar de aparecer en nuevas alineaciones.",
+      };
+    }
+
+    await db.jugador.deleteMany({
+      where: { id: actual.id, equipoId: eq.id },
+    });
+
+    await registrar(sesion, "jugador.eliminarAdmin", "Equipo", eq.id, {
+      jugadorId: actual.id,
+      modo: "eliminado",
+      partidosPrevios: 0,
+    });
     invalidarEquipo(eq.edicionId);
     return { ok: true, mensaje: "Jugador eliminado de la nómina." };
   });

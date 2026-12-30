@@ -49,6 +49,7 @@ export interface PartidoHorarioCaracas {
   ganadorId: number | null;
   duelos: DueloSerieVista[];
   tiebreak?: { local: number; visitante: number; ganadorId: number | null } | null;
+  nombresHistoricos?: Record<number, string>;
 }
 
 export interface HorariosGrillaCaracasViewProps {
@@ -194,6 +195,7 @@ export function HorariosGrillaCaracasView({
       visitanteLogo: p.visitanteLogo,
       duelos: p.duelos,
       tiebreak: p.tiebreak ? { local: p.tiebreak.local, visitante: p.tiebreak.visitante } : null,
+      nombresHistoricos: p.nombresHistoricos,
     });
   }
 
