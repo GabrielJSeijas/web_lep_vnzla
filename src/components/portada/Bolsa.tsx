@@ -71,21 +71,21 @@ export function FranjaBolsa() {
           </div>
 
           {/* Cápsula 2: jugador buscando equipo */}
-          <div className="flex flex-col items-center justify-between gap-4 rounded-[36px] border border-white/20 bg-[#1e45ae]/60 px-7 py-6 text-center shadow-[0_20px_48px_-22px_rgba(0,0,0,0.55)] backdrop-blur-sm transition hover:border-white/45 hover:bg-[#1e45ae]/75">
+          <div className="flex flex-col items-center justify-between gap-4 rounded-[36px] border border-white/15 bg-white/[0.07] px-7 py-6 text-center shadow-[0_20px_48px_-22px_rgba(0,0,0,0.55)] backdrop-blur-sm transition hover:border-[#c3e72e]/50 hover:bg-white/[0.1]">
             <div className="flex flex-col items-center gap-2.5">
-              <span className="grid size-10 place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/30">
+              <span className="grid size-10 place-items-center rounded-full bg-[#c3e72e]/15 text-[#c3e72e] ring-1 ring-[#c3e72e]/35">
                 <IconoJugador />
               </span>
               <h2 className="max-w-[22ch] text-lg leading-snug font-black text-balance uppercase sm:text-xl">
                 ¿Eres un jugador que quiere reforzar un equipo?
               </h2>
-              <p className="max-w-[32ch] text-xs leading-relaxed text-white/80 sm:text-[13px]">
+              <p className="max-w-[32ch] text-xs leading-relaxed text-white/75 sm:text-[13px]">
                 Registra tu perfil para que los equipos empresariales puedan contactarte.
               </p>
             </div>
             <Link
               href="/bolsa?tipo=equipo"
-              className="group inline-flex min-h-11 w-full max-w-[220px] items-center justify-center gap-2 rounded-full bg-blanco px-6 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="group inline-flex min-h-11 w-full max-w-[220px] items-center justify-center gap-2 rounded-full bg-[#c3e72e] px-6 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] transition hover:bg-[#d2f542] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
             >
               <span>Soy jugador</span>
               <IconoFlecha />
