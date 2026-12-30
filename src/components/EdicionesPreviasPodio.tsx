@@ -99,31 +99,29 @@ function EscenarioPodio({
       >
         <defs>
           <linearGradient id={gradCentro} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#c3e72e" stopOpacity="0.24" />
-            <stop offset="45%" stopColor="#ffffff" stopOpacity="0.32" />
+            <stop offset="0%" stopColor="#c3e72e" stopOpacity="0" />
+            <stop offset="18%" stopColor="#c3e72e" stopOpacity="0.2" />
+            <stop offset="55%" stopColor="#ffffff" stopOpacity="0.22" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
           <linearGradient id={gradIzq} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1e45ae" stopOpacity="0.14" />
-            <stop offset="55%" stopColor="#ffffff" stopOpacity="0.24" />
+            <stop offset="0%" stopColor="#1e45ae" stopOpacity="0" />
+            <stop offset="22%" stopColor="#1e45ae" stopOpacity="0.12" />
+            <stop offset="60%" stopColor="#ffffff" stopOpacity="0.16" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
           <linearGradient id={gradDer} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0f2147" stopOpacity="0.12" />
-            <stop offset="55%" stopColor="#ffffff" stopOpacity="0.22" />
+            <stop offset="0%" stopColor="#0f2147" stopOpacity="0" />
+            <stop offset="22%" stopColor="#0f2147" stopOpacity="0.1" />
+            <stop offset="60%" stopColor="#ffffff" stopOpacity="0.16" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        {/* Haces de luz sutiles (sin fondo sólido) */}
-        <polygon points="148,0 212,0 250,140 110,140" fill={`url(#${gradCentro})`} />
-        <polygon points="44,8 96,8 122,155 18,155" fill={`url(#${gradIzq})`} />
-        <polygon points="264,8 316,8 342,158 238,158" fill={`url(#${gradDer})`} />
-
-        {/* Óvalos de foco */}
-        <ellipse cx="180" cy="4" rx="34" ry="4.5" fill="#ffffff" fillOpacity="0.7" />
-        <ellipse cx="70" cy="11" rx="26" ry="3.5" fill="#ffffff" fillOpacity="0.55" />
-        <ellipse cx="290" cy="11" rx="26" ry="3.5" fill="#ffffff" fillOpacity="0.55" />
+        {/* Haces de luz suaves sin borde superior cortado */}
+        <polygon points="140,0 220,0 250,145 110,145" fill={`url(#${gradCentro})`} />
+        <polygon points="38,8 102,8 122,158 18,158" fill={`url(#${gradIzq})`} />
+        <polygon points="258,8 322,8 342,162 238,162" fill={`url(#${gradDer})`} />
 
         {/* Confeti en los colores de la web */}
         {CONFETI.map((c, idx) => (
@@ -203,14 +201,14 @@ function EscenarioPodio({
         </g>
       </svg>
 
-      {/* Logos de los equipos flotando sobre cada escalón */}
-      <div className="pointer-events-auto absolute top-[28%] left-[4%] flex h-[27%] w-[28%] items-end justify-center px-1">
+      {/* Logos de los equipos flotando con aire sobre cada escalón */}
+      <div className="pointer-events-auto absolute top-[24%] left-[4%] flex h-[28%] w-[28%] items-end justify-center px-1">
         {segundo && <LogoPuesto puesto={segundo} />}
       </div>
-      <div className="pointer-events-auto absolute top-[12%] left-[32%] flex h-[31%] w-[36%] items-end justify-center px-1">
+      <div className="pointer-events-auto absolute top-[9%] left-[32%] flex h-[31%] w-[36%] items-end justify-center px-1">
         {primero && <LogoPuesto puesto={primero} grande />}
       </div>
-      <div className="pointer-events-auto absolute top-[30%] left-[68%] flex h-[27%] w-[28%] items-end justify-center px-1">
+      <div className="pointer-events-auto absolute top-[26%] left-[68%] flex h-[28%] w-[28%] items-end justify-center px-1">
         {tercero ? (
           <LogoPuesto puesto={tercero} />
         ) : (
@@ -247,69 +245,43 @@ export function EdicionesPreviasPodio({ lista }: { lista: EdicionPrevia[] }) {
   // Por defecto mostramos la edición más reciente (la última del arreglo).
   const [indice, setIndice] = useState(lista.length - 1);
   const actual = lista[indice];
-  const numero = String(indice + 1).padStart(2, "0");
 
   const puedeAnterior = indice > 0;
   const puedeSiguiente = indice < lista.length - 1;
+  const fechasLimpias = (actual.fechas ?? "Jugada").replace(/\s*\(solo sábados\)/i, "");
 
   return (
-    <div className="mx-auto mt-10 max-w-5xl">
-      {/* Cabecera de la edición activa con flechas */}
-      <div className="relative flex flex-col items-center justify-between gap-4 overflow-hidden rounded-3xl bg-[#0f2147] px-6 py-5 text-white shadow-xl md:flex-row md:px-8">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 right-24 -translate-y-1/2 font-display text-[130px] leading-none font-black tracking-[-0.06em] text-transparent select-none md:text-[150px]"
-          style={{ WebkitTextStroke: "2px rgba(195, 231, 46, 0.14)" }}
+    <div className="mx-auto mt-6 max-w-5xl">
+      {/* Selector limpio y ligero (sin barra pesada) para que los podios sean protagonistas */}
+      <div className="mx-auto flex max-w-2xl items-center justify-center gap-4 sm:gap-6">
+        <button
+          type="button"
+          onClick={() => setIndice((i) => Math.max(0, i - 1))}
+          disabled={!puedeAnterior}
+          aria-label="Ver edición anterior"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0f2147]/25 text-base font-black text-[#0f2147] transition hover:border-[#0f2147] hover:bg-[#0f2147] hover:text-[#c3e72e] disabled:cursor-not-allowed disabled:opacity-25"
         >
-          {numero}
-        </span>
+          ←
+        </button>
 
-        <div className="relative flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => setIndice((i) => Math.max(0, i - 1))}
-            disabled={!puedeAnterior}
-            aria-label="Ver edición anterior"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg font-black text-white transition hover:bg-[#c3e72e] hover:text-[#0f2147] disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            ←
-          </button>
-
-          <div>
-            <p className="font-display text-xl font-black tracking-tight text-white md:text-2xl">
-              {actual.titulo}
-            </p>
-            <p className="mt-0.5 text-xs font-medium text-white/75">
-              {(actual.fechas ?? "Jugada").replace(/\s*\(solo sábados\)/i, "")}
-            </p>
-            {actual.lugar && (
-              <p className="mt-1 text-xs font-bold text-[#c3e72e] sm:hidden">
-                Sede: {actual.lugar}
-              </p>
-            )}
-          </div>
+        <div className="min-w-0 text-center">
+          <p className="font-display text-lg font-black tracking-tight text-[#0f2147] sm:text-xl">
+            {actual.titulo}
+          </p>
+          <p className="mt-0.5 text-xs font-medium text-[#0f2147]/65 sm:text-[13px]">
+            {actual.lugar ? `${fechasLimpias} · ${actual.lugar}` : fechasLimpias}
+          </p>
         </div>
 
-        <div className="relative flex items-center gap-5">
-          {actual.lugar && (
-            <div className="hidden border-r border-white/15 pr-5 text-right sm:block">
-              <p className="text-[10px] font-black tracking-[0.2em] text-[#c3e72e] uppercase">
-                Sede
-              </p>
-              <p className="text-sm font-extrabold text-white">{actual.lugar}</p>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setIndice((i) => Math.min(lista.length - 1, i + 1))}
-            disabled={!puedeSiguiente}
-            aria-label="Ver edición más reciente"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg font-black text-white transition hover:bg-[#c3e72e] hover:text-[#0f2147] disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            →
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setIndice((i) => Math.min(lista.length - 1, i + 1))}
+          disabled={!puedeSiguiente}
+          aria-label="Ver edición más reciente"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0f2147]/25 text-base font-black text-[#0f2147] transition hover:border-[#0f2147] hover:bg-[#0f2147] hover:text-[#c3e72e] disabled:cursor-not-allowed disabled:opacity-25"
+        >
+          →
+        </button>
       </div>
 
       {/* Podio 3D sin fondo (se adapta al color de la franja) */}
