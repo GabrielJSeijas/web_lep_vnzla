@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Boton } from "@/components/Boton";
 import { MarcasJuntas } from "@/components/portada/MarcasJuntas";
-import { CORREO, WHATSAPP_URL, whatsappConMensaje } from "@/lib/contacto";
+import { CORREO, WHATSAPP_URL, gmailConAsunto, whatsappConMensaje } from "@/lib/contacto";
 
 export const metadata: Metadata = {
   title: "Patrocina la liga",
@@ -75,7 +75,7 @@ export default function PaginaPatrocinio() {
           </p>
           <p className="mt-6 text-xl font-extrabold">Si quieres patrocinar, escríbenos</p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <Boton href={`mailto:${CORREO}`}>Escribir a {CORREO}</Boton>
+            <Boton href={gmailConAsunto("Consulta de patrocinio · LEP 2027")}>Escribir a {CORREO}</Boton>
             <Boton href={WHATSAPP_URL} variante="secundario">Escribir por WhatsApp</Boton>
           </div>
         </div>
@@ -105,8 +105,8 @@ export default function PaginaPatrocinio() {
 
           <ul className="mt-12 grid items-stretch gap-5 md:grid-cols-3 lg:gap-6">
             {NIVELES.map((n) => {
-              const asunto = encodeURIComponent(`Consulta de patrocinio ${n.nombre} · LEP 2027`);
-              const cuerpo = encodeURIComponent(
+              const urlGmail = gmailConAsunto(
+                `Consulta de patrocinio ${n.nombre} · LEP 2027`,
                 `Hola, quiero información sobre el nivel de patrocinio ${n.nombre} para la temporada 2027 de la LEP.`,
               );
               const urlWhatsApp = whatsappConMensaje(
@@ -148,7 +148,9 @@ export default function PaginaPatrocinio() {
                       Escribir por WhatsApp →
                     </a>
                     <a
-                      href={`mailto:${CORREO}?subject=${asunto}&body=${cuerpo}`}
+                      href={urlGmail}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className={`text-xs font-bold underline underline-offset-4 transition ${n.enlaceCorreo}`}
                     >
                       Enviar correo ({CORREO})
