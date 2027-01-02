@@ -54,7 +54,9 @@ export async function guardarSede(id: number, _prev: Resultado | null, fd: FormD
     if (!v.ok) return v.resultado;
     const d = v.datos;
 
-    const existente = id ? await db.sede.findUnique({ where: { id }, select: { slug: true, estadoId: true } }) : null;
+    const existente = id
+      ? await db.sede.findUnique({ where: { id }, select: { slug: true, estadoId: true, canchas: true } })
+      : null;
     if (id && !existente) {
       return { ok: false, mensaje: "No encontramos esa sede." };
     }
@@ -64,6 +66,15 @@ export async function guardarSede(id: number, _prev: Resultado | null, fd: FormD
         return {
           ok: false,
           mensaje: "Esta sede tiene paradas asignadas. Reasígnalas en Ediciones para cambiar el estado.",
+        };
+      }
+    }
+    if (existente && existente.canchas !== d.canchas) {
+      const enJuego = await db.edicion.count({ where: { sedeId: id, situacion: "EN_JUEGO" } });
+      if (enJuego > 0) {
+        return {
+          ok: false,
+          mensaje: "Aún no puedes actualizar las canchas de esta sede, hay un torneo en juego.",
         };
       }
     }

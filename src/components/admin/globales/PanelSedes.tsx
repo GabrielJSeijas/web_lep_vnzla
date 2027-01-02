@@ -22,6 +22,7 @@ export type SedeVista = {
   mapaUrl: string | null;
   logoUrl: string | null;
   edicionesCount: number;
+  tieneEnJuego?: boolean;
 };
 
 type Filtro = "todas" | "confirmadas" | "pendientes";

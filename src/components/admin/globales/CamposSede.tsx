@@ -74,15 +74,28 @@ export function CamposSede({
           2. Operación y enlaces
         </legend>
         <div className="mt-2 grid gap-4 sm:grid-cols-2">
-          <Texto
-            etiqueta="Canchas disponibles"
-            nombre="canchas"
-            filtro="entero"
-            maxLength={2}
-            placeholder={PH.canchas}
-            defaultValue={s?.canchas ?? ""}
-            ayuda="Cantidad de canchas que se usará cuando armes el torneo en esta sede."
-          />
+          {s?.tieneEnJuego ? (
+            <div className="flex flex-col gap-1 text-sm font-semibold">
+              <span>Canchas disponibles</span>
+              <input type="hidden" name="canchas" value={s.canchas ?? ""} />
+              <div className="flex min-h-11 items-center rounded-lg border border-[var(--lep-border)] bg-[var(--lep-surface-muted)] px-3 text-sm font-semibold text-[var(--lep-text)]">
+                {s.canchas ?? "Sin confirmar"}
+              </div>
+              <span className="text-xs font-normal text-[var(--lep-text-muted)]">
+                Aún no puedes actualizar las canchas de esta sede, hay un torneo en juego.
+              </span>
+            </div>
+          ) : (
+            <Texto
+              etiqueta="Canchas disponibles"
+              nombre="canchas"
+              filtro="entero"
+              maxLength={2}
+              placeholder={PH.canchas}
+              defaultValue={s?.canchas ?? ""}
+              ayuda="Cantidad de canchas que se usará cuando armes el torneo en esta sede."
+            />
+          )}
           <Lista
             etiqueta="Estacionamiento"
             nombre="estacionamiento"

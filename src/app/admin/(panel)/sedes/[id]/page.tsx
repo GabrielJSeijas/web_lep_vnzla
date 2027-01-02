@@ -20,12 +20,13 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
   const id = Number(idParam);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const [sedeRaw, estados] = await Promise.all([
+  const [sedeRaw, estados, enJuegoCount] = await Promise.all([
     db.sede.findUnique({
       where: { id },
       include: { estado: { select: { nombre: true } }, _count: { select: { ediciones: true } } },
     }),
     listarEstados(),
+    db.edicion.count({ where: { sedeId: id, situacion: "EN_JUEGO" } }),
   ]);
   if (!sedeRaw) notFound();
 
@@ -44,6 +45,7 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
     mapaUrl: sedeRaw.mapaUrl,
     logoUrl: sedeRaw.logoUrl,
     edicionesCount: sedeRaw._count.ediciones,
+    tieneEnJuego: enJuegoCount > 0,
   };
 
   return (
