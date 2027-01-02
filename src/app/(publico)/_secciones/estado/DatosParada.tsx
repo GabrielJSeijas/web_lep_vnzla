@@ -12,7 +12,6 @@ import { PARTIDOS_POR_JORNADA_CARACAS } from "@/lib/formatos";
 import { Boton } from "@/components/Boton";
 import { EtiquetaSituacion } from "@/components/EtiquetaSituacion";
 import { AvisoApertura } from "@/components/formularios/AvisoApertura";
-import { enlaceMapa } from "./BolsaYLlegada";
 
 export type Estado = NonNullable<Awaited<ReturnType<typeof getEstadoBySlug>>>;
 export type Parada = Estado["ediciones"][number];
@@ -293,30 +292,29 @@ export function TarjetaEdicion({
               )}
             </div>
 
-            <div className={`flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2.5 ${sola ? "sm:flex-col sm:items-end" : ""}`}>
-              <Boton
-                href={
-                  sede.mapaUrl ||
-                  enlaceMapa(
-                    `${sede.nombre}${sede.direccion ? `, ${sede.direccion}` : ""}, ${parada.ciudad}, Venezuela`,
-                  )
-                }
-                variante="contorno"
-                className="min-h-10 px-4 text-xs"
-              >
-                Abrir en Google Maps ↗
-              </Boton>
-              {sede.url && (
-                <a
-                  href={sede.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-bold text-real underline underline-offset-2"
-                >
-                  Sitio web / Instagram ↗
-                </a>
-              )}
-            </div>
+            {(sede.mapaUrl || sede.url) && (
+              <div className={`flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2.5 ${sola ? "sm:flex-col sm:items-end" : ""}`}>
+                {sede.mapaUrl && (
+                  <Boton
+                    href={sede.mapaUrl}
+                    variante="contorno"
+                    className="min-h-10 px-4 text-xs"
+                  >
+                    Abrir en Google Maps ↗
+                  </Boton>
+                )}
+                {sede.url && (
+                  <a
+                    href={sede.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-bold text-real underline underline-offset-2"
+                  >
+                    Sitio web / Instagram ↗
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
