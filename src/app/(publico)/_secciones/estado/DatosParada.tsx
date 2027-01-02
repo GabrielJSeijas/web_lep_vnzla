@@ -252,7 +252,7 @@ export function TarjetaEdicion({
       <div className={`mt-6 border-t border-marino/10 pt-5 ${sola ? "lg:col-span-2 lg:mt-2 lg:pt-6" : ""}`}>
         <p className="t-antetitulo text-lima-oscuro">Cómo llegar</p>
         {!sede ? (
-          <p className="mt-2 text-sm text-texto/80">Sede por confirmar. Te avisamos apenas cierre.</p>
+          <p className="mt-2 text-sm text-texto/80">Sede por confirmar. Publicaremos la ubicación exacta apenas esté definida.</p>
         ) : (
           <div className={`mt-3 flex flex-col gap-4 ${sola ? "sm:flex-row sm:items-center sm:justify-between sm:gap-8" : ""}`}>
             <div className="min-w-0">

@@ -75,7 +75,7 @@ export function ComoLlegar({ estado }: { estado: Estado }) {
         {sedes.size === 0 ? (
           <div>
             <h2 className="t-antetitulo text-lima-oscuro">Cómo llegar</h2>
-            <p className="t-texto mt-4 text-texto">Sede por confirmar. Te avisamos apenas cierre.</p>
+            <p className="t-texto mt-4 text-texto">Sede por confirmar. Publicaremos la ubicación exacta apenas esté definida.</p>
           </div>
         ) : (
           [...sedes.values()].map((s) => (
