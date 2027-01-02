@@ -22,6 +22,7 @@ export const selectEdicion = {
       logoUrl: true,
       direccion: true,
       url: true,
+      mapaUrl: true,
       canchas: true,
       estacionamiento: true,
       contacto: true,

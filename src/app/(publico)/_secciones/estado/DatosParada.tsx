@@ -295,9 +295,12 @@ export function TarjetaEdicion({
 
             <div className={`flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2.5 ${sola ? "sm:flex-col sm:items-end" : ""}`}>
               <Boton
-                href={enlaceMapa(
-                  `${sede.nombre}${sede.direccion ? `, ${sede.direccion}` : ""}, ${parada.ciudad}, Venezuela`,
-                )}
+                href={
+                  sede.mapaUrl ||
+                  enlaceMapa(
+                    `${sede.nombre}${sede.direccion ? `, ${sede.direccion}` : ""}, ${parada.ciudad}, Venezuela`,
+                  )
+                }
                 variante="contorno"
                 className="min-h-10 px-4 text-xs"
               >

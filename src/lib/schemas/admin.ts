@@ -44,6 +44,7 @@ export const esquemaSede = z.object({
   estacionamiento: opcional(250),
   // Solo https: el valor termina en un enlace público.
   url: z.union([z.literal(""), z.url({ protocol: /^https$/, error: "Escribe la dirección completa, con https://" }).max(250)]).optional(),
+  mapaUrl: z.union([z.literal(""), z.url({ protocol: /^https$/, error: "Escribe el enlace completo de Google Maps, con https://" }).max(500)]).optional(),
 });
 
 export const esquemaPartido = z

@@ -27,6 +27,7 @@ async function Contenido() {
       <Texto etiqueta="Canchas disponibles" nombre="canchas" filtro="entero" maxLength={2} placeholder={PH.canchas} defaultValue={s?.canchas ?? ""} ayuda="Cantidad de canchas que se usará cuando armes el torneo en esta sede." />
       <Texto etiqueta="Contacto" nombre="contacto" placeholder={PH.contactoSede} defaultValue={s?.contacto ?? ""} />
       <Texto etiqueta="Sitio web o Instagram" nombre="url" type="url" placeholder={PH.url} defaultValue={s?.url ?? ""} ayuda="Dirección completa, con https://" />
+      <Texto etiqueta="Enlace de Google Maps (opcional)" nombre="mapaUrl" type="url" placeholder={PH.mapaUrl} defaultValue={s?.mapaUrl ?? ""} ayuda="Si se deja vacío, «Abrir en Google Maps» buscará por nombre, dirección y ciudad." />
       <Lista etiqueta="Estacionamiento" nombre="estacionamiento" vacio="Sin confirmar" opciones={ESTACIONAMIENTO.concat(s?.estacionamiento && !ESTACIONAMIENTO.some((o) => o.valor === s.estacionamiento) ? [{ valor: s.estacionamiento, etiqueta: s.estacionamiento }] : [])} defaultValue={s?.estacionamiento ?? ""} />
       {!s && (
         <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">

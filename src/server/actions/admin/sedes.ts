@@ -78,6 +78,7 @@ export async function guardarSede(id: number, _prev: Resultado | null, fd: FormD
       contacto: d.contacto || null,
       estacionamiento: d.estacionamiento || null,
       url: d.url || null,
+      mapaUrl: d.mapaUrl || null,
       ...(logoUrl ? { logoUrl } : {}),
     };
     const sede = id
