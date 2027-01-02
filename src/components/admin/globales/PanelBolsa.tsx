@@ -21,6 +21,7 @@ export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: Publicacio
   const [tab, setTab] = useState<Tab>(tabInicial);
   const [tipo, setTipo] = useState<"todos" | PublicacionVista["tipo"]>("todos");
   const [categoria, setCategoria] = useState("todas");
+  const [edicion, setEdicion] = useState("todas");
   const [busca, setBusca] = useState("");
 
   const cuentas = useMemo(
@@ -31,6 +32,7 @@ export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: Publicacio
     [filas],
   );
   const categorias = useMemo(() => [...new Set(filas.map((f) => f.categoria))].sort(), [filas]);
+  const ediciones = useMemo(() => [...new Set(filas.map((f) => f.edicion))].sort(), [filas]);
   const visibles = useMemo(() => {
     const q = sinTildes(busca.trim());
     return filas.filter(
@@ -38,9 +40,10 @@ export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: Publicacio
         f.pestana === tab &&
         (tipo === "todos" || f.tipo === tipo) &&
         (categoria === "todas" || f.categoria === categoria) &&
-        (!q || sinTildes(`${f.nombre} ${f.ubicacion} ${f.nota ?? ""}`).includes(q)),
+        (edicion === "todas" || f.edicion === edicion) &&
+        (!q || sinTildes(`${f.nombre} ${f.ubicacion} ${f.edicion} ${f.nota ?? ""}`).includes(q)),
     );
-  }, [filas, tab, tipo, categoria, busca]);
+  }, [filas, tab, tipo, categoria, edicion, busca]);
 
   function elegirTab(t: Tab) {
     setTab(t);
@@ -58,8 +61,10 @@ export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: Publicacio
           </Pildora>
         ))}
       </div>
-      <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_180px_180px]">
-        <Buscador valor={busca} onCambio={setBusca} placeholder="Buscar por nombre, ciudad o nota" etiqueta="Buscar solicitudes" />
+      <div className="mb-4 flex flex-wrap gap-2">
+        <div className="min-w-[220px] flex-1">
+          <Buscador valor={busca} onCambio={setBusca} placeholder="Buscar por nombre, ciudad o nota" etiqueta="Buscar solicitudes" />
+        </div>
         <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)} className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-[var(--lep-surface)] px-3 text-sm text-[var(--lep-navy)] lg:min-h-10">
           <option value="todos">Todos los tipos</option>
           <option value="BUSCO_EQUIPO">Busca equipo</option>
@@ -69,12 +74,16 @@ export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: Publicacio
           <option value="todas">Todas las categorías</option>
           {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
+        <select aria-label="Edición" value={edicion} onChange={(e) => setEdicion(e.target.value)} className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-[var(--lep-surface)] px-3 text-sm text-[var(--lep-navy)] lg:min-h-10">
+          <option value="todas">Todas las ediciones</option>
+          {ediciones.map((ed) => <option key={ed} value={ed}>{ed}</option>)}
+        </select>
       </div>
 
       {visibles.length === 0 ? (
         <EmptyState
           titulo={VACIOS[tab]}
-          descripcion={busca || tipo !== "todos" || categoria !== "todas" ? "Prueba con otros filtros." : "Cuando llegue una solicitud desde /refuerzos, aparecerá aquí."}
+          descripcion={busca || tipo !== "todos" || categoria !== "todas" || edicion !== "todas" ? "Prueba con otros filtros." : "Cuando llegue una solicitud desde /refuerzos, aparecerá aquí."}
         />
       ) : (
         <ul className="grid gap-3" aria-label="Solicitudes de refuerzo">

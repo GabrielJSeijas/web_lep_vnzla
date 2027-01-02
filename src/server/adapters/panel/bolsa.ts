@@ -6,6 +6,7 @@ export type PublicacionVista = {
   tipo: "BUSCO_EQUIPO" | "BUSCO_JUGADOR";
   nombre: string;
   ubicacion: string;
+  edicion: string;
   categoria: string;
   posicion: string | null;
   nota: string | null;
@@ -37,13 +38,20 @@ export async function publicacionesBolsa(filtro?: {
     where,
     orderBy: { creadaEn: "desc" },
     take: 300,
-    include: { estado: { select: { nombre: true } }, categoria: { select: { nombre: true } } },
+    include: {
+      estado: { select: { nombre: true } },
+      categoria: { select: { nombre: true } },
+      edicion: { select: { ciudad: true, numero: true, temporada: true } },
+    },
   });
   return filas.map((b) => ({
     id: b.id,
     tipo: b.tipo,
     nombre: b.nombre,
     ubicacion: `${b.ciudad}, ${b.estado.nombre}`,
+    edicion: b.edicion
+      ? `${b.edicion.ciudad} · ${b.edicion.numero}.ª (${b.edicion.temporada})`
+      : `${b.estado.nombre} (sin edición)`,
     categoria: b.categoria.nombre,
     posicion: b.posicion,
     nota: b.nota,
