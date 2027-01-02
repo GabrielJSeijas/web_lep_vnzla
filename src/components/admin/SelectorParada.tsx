@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { etiquetaSituacion } from "@/lib/formato";
-import { IconoBuscar, IconoCheck, IconoChevronAbajo } from "./Iconos";
+import { IconoBuscar, IconoCheck, IconoChevronAbajo, IconoSedes } from "./Iconos";
 import { StatusBadge } from "./ui";
 
 export type FaseParada = "EN_JUEGO" | "PRE_TORNEO" | "FINALIZADA";
@@ -135,21 +135,27 @@ export function SelectorParada({
         }}
         title={
           colapsada && paradaActiva
-            ? `${paradaActiva.ciudad} · ${etiquetaFase(paradaActiva.fase)}`
+            ? `${paradaActiva.ciudad} · ${etiquetaBadge(paradaActiva)}`
             : undefined
         }
         aria-haspopup="listbox"
         aria-expanded={abierto}
-        className={`w-full cursor-pointer rounded-[10px] border text-left transition-opacity ${enRutaGlobal ? "opacity-55 hover:opacity-85" : "opacity-100"
+        className={`relative w-full cursor-pointer rounded-[10px] border text-left transition-opacity ${enRutaGlobal ? "opacity-55 hover:opacity-85" : "opacity-100"
           } ${colapsada
-            ? "flex h-10 items-center justify-center border-white/15 bg-white/10 text-[12px] font-extrabold text-white"
+            ? "flex h-10 items-center justify-center border-white/15 bg-white/10 text-white hover:bg-white/[0.15]"
             : "border-white/15 bg-white/[0.06] px-2.5 py-2 text-white hover:bg-white/[0.1]"
           }`}
       >
         {colapsada ? (
-          <span>
-            {(paradaActiva?.ciudad ?? "P").slice(0, 2).toUpperCase()}
-          </span>
+          <>
+            <IconoSedes size={18} />
+            {paradaActiva?.situacion === "EN_JUEGO" && (
+              <span
+                aria-hidden
+                className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#c3e72e] ring-2 ring-[#0f2147]"
+              />
+            )}
+          </>
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
