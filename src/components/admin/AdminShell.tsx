@@ -43,6 +43,7 @@ import {
   IconoResumen,
   IconoSedes,
   IconoGrupos,
+  IconoSalir,
   IconoTorneo,
   IconoUsuarios,
   type IconoProps,
@@ -785,7 +786,7 @@ export function AdminShell({
 
         <nav
           aria-label="Navegación principal del panel"
-          className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
+          className={`flex-1 overflow-x-hidden overflow-y-auto py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent] ${colapsada ? "px-2" : "px-2.5"}`}
         >
           {!mostrarAlcanceGlobal && renderNavParada(colapsada)}
 
@@ -824,9 +825,9 @@ export function AdminShell({
                 type="submit"
                 title={`Salir (${usuario})`}
                 aria-label="Salir"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-white/[0.14] bg-white/[0.06] text-[11px] font-extrabold text-[#e2e8f0] transition hover:bg-white/[0.14] hover:text-white"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-white/[0.14] bg-white/[0.06] text-[#e2e8f0] transition hover:bg-white/[0.14] hover:text-white"
               >
-                ⏻
+                <IconoSalir size={16} />
               </button>
             </form>
           )}
