@@ -42,6 +42,7 @@ import {
   IconoPreinscripciones,
   IconoResumen,
   IconoSedes,
+  IconoGrupos,
   IconoTorneo,
   IconoUsuarios,
   type IconoProps,
@@ -346,7 +347,7 @@ export function AdminShell({
         id: "torneo",
         label: "Grupos",
         href: rutaGrupos(),
-        icono: IconoTorneo,
+        icono: IconoGrupos,
         activo: (p) =>
           p.startsWith("/admin/fase2/grupos") ||
           p.startsWith("/admin/resultados"),

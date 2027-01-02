@@ -61,6 +61,17 @@ export function IconoEquipos(props: IconoProps) {
   );
 }
 
+export function IconoGrupos(props: IconoProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <line x1="3" y1="9.5" x2="21" y2="9.5" />
+      <line x1="3" y1="14.75" x2="21" y2="14.75" />
+      <line x1="9.5" y1="9.5" x2="9.5" y2="20" />
+    </Svg>
+  );
+}
+
 export function IconoTorneo(props: IconoProps) {
   return (
     <Svg {...props}>
