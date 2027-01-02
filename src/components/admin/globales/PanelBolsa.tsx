@@ -31,8 +31,14 @@ export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: Publicacio
     }),
     [filas],
   );
-  const categorias = useMemo(() => [...new Set(filas.map((f) => f.categoria))].sort(), [filas]);
-  const ediciones = useMemo(() => [...new Set(filas.map((f) => f.edicion))].sort(), [filas]);
+  const categorias = useMemo(
+    () => [...new Set(filas.map((f) => f.categoria).filter(Boolean))].sort(),
+    [filas],
+  );
+  const ediciones = useMemo(
+    () => [...new Set(filas.map((f) => f.edicion).filter(Boolean))].sort(),
+    [filas],
+  );
   const visibles = useMemo(() => {
     const q = sinTildes(busca.trim());
     return filas.filter(
