@@ -203,10 +203,21 @@ export function TarjetaEdicion({
       </div>
 
       <div className={`flex flex-col ${sola ? "mt-6 lg:mt-0 lg:justify-center lg:border-l lg:border-marino/10 lg:pl-8" : "mt-6 justify-end"}`}>
-        {sola && sede?.logoUrl && (
-          <div className="mx-auto mb-6 grid size-36 place-items-center overflow-hidden rounded-full border border-marino/12 bg-blanco p-4 shadow-[0_6px_20px_rgb(15_33_71/0.07)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
+        {sola && (
+          <div
+            aria-hidden={!sede?.logoUrl}
+            className={`mx-auto mb-6 grid size-36 place-items-center overflow-hidden rounded-full bg-blanco p-4 ${
+              sede?.logoUrl
+                ? "border border-marino/12 shadow-[0_6px_20px_rgb(15_33_71/0.07)]"
+                : "border-2 border-dashed border-marino/15"
+            }`}
+          >
+            {sede?.logoUrl && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
+              </>
+            )}
           </div>
         )}
         {abierta ? (
