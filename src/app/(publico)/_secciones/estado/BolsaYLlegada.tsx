@@ -1,36 +1,16 @@
-import { DIRECCION_PENDIENTE } from "@/lib/constantes";
-import { POSICIONES } from "@/lib/schemas";
-import { getBolsaPorEstado } from "@/server/queries/bolsa";
+import { DIRECCION_PENDIENTE, PREGUNTA_REFUERZOS } from "@/lib/constantes";
 import { Boton } from "@/components/Boton";
 import type { Estado } from "./DatosParada";
 
-export async function BolsaEstado({ estado }: { estado: Estado }) {
-  const publicaciones = await getBolsaPorEstado(estado.id);
+/** Invitación a enviar una solicitud de refuerzo (se revisan solo en /admin/refuerzos). */
+export function BolsaEstado() {
   return (
-    <section className="sobre-claro py-16">
-      <div className="contenedor-estado text-center">
+    <section className="sobre-claro bg-white py-16">
+      <div className="contenedor-estado mx-auto max-w-2xl text-center">
         <h2 className="t-antetitulo text-lima-oscuro">Refuerzos</h2>
-        {publicaciones.length === 0 ? (
-          <p className="mt-4 text-[17px] text-texto">Todavía no hay publicaciones. Sé el primero.</p>
-        ) : (
-          <ul className="mt-8 grid gap-4 text-left md:grid-cols-3">
-            {publicaciones.map((p) => (
-              <li key={p.id} className="rounded-xl bg-gris p-5 text-sm">
-                <p className="text-xs font-bold tracking-[2px] text-real uppercase">
-                  {p.tipo === "BUSCO_EQUIPO" ? "Jugador disponible" : "Equipo busca refuerzo"}
-                </p>
-                <p className="mt-1 text-base font-extrabold">{p.nombre}</p>
-                <p className="text-texto">
-                  {[p.categoria.nombre, POSICIONES.find((x) => x.valor === p.posicion)?.etiqueta, p.ciudad]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                {p.nota && <p className="mt-2">{p.nota}</p>}
-                <p className="mt-2 font-bold break-words">{p.contacto}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+        <p className="mt-4 text-[17px] leading-relaxed text-texto">
+          {PREGUNTA_REFUERZOS}
+        </p>
         <div className="mt-7 flex flex-wrap justify-center gap-4">
           <Boton href="/refuerzos?tipo=equipo">Soy jugador</Boton>
           <Boton href="/refuerzos?tipo=jugador" variante="contorno">Soy un equipo</Boton>
