@@ -241,9 +241,7 @@ export function TarjetaEdicion({
 
         <p className="mt-4 text-center text-xs">
           <Link href="/#bases" className="font-bold text-real underline underline-offset-2">
-            {parada.formato === "CARACAS"
-              ? "¿Cómo se juega en Caracas?"
-              : "¿Cómo se juega en las regiones?"}
+            {`¿Cómo se juega en ${estado.nombre}?`}
           </Link>
         </p>
       </div>
