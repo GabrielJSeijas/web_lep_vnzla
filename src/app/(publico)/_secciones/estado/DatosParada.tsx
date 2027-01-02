@@ -175,6 +175,22 @@ export function TarjetaEdicion({
           <EtiquetaSituacion situacion={parada.situacion} />
         </div>
 
+        {!sola && (
+          <div
+            aria-hidden={!sede?.logoUrl}
+            className={`mx-auto mt-5 grid size-24 place-items-center overflow-hidden rounded-full bg-blanco ${
+              sede?.logoUrl ? "p-1.5" : "border-2 border-dashed border-marino/15 p-3"
+            }`}
+          >
+            {sede?.logoUrl && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
+              </>
+            )}
+          </div>
+        )}
+
         <dl className="mt-5 border-t border-marino/10">
           {filas.map(([nombre, valor]) => (
             <div
@@ -203,25 +219,21 @@ export function TarjetaEdicion({
       </div>
 
       <div className={`flex flex-col ${sola ? "mt-6 lg:mt-0 lg:justify-center lg:border-l lg:border-marino/10 lg:pl-8" : "mt-6 justify-end"}`}>
-        <div
-          aria-hidden={!sede?.logoUrl}
-          className={`mx-auto grid place-items-center overflow-hidden rounded-full bg-blanco ${
-            sola ? "mb-6 size-36" : "mb-5 size-24"
-          } ${
-            sede?.logoUrl
-              ? sola
-                ? "p-2"
-                : "p-1.5"
-              : "border-2 border-dashed border-marino/15 p-4"
-          }`}
-        >
-          {sede?.logoUrl && (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
-            </>
-          )}
-        </div>
+        {sola && (
+          <div
+            aria-hidden={!sede?.logoUrl}
+            className={`mx-auto mb-6 grid size-36 place-items-center overflow-hidden rounded-full bg-blanco ${
+              sede?.logoUrl ? "p-2" : "border-2 border-dashed border-marino/15 p-4"
+            }`}
+          >
+            {sede?.logoUrl && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
+              </>
+            )}
+          </div>
+        )}
         {abierta ? (
           <>
             <Boton href={`/inscripcion?estado=${estado.slug}`} className="w-full">
