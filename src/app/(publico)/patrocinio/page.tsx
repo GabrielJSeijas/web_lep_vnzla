@@ -17,44 +17,38 @@ const BENEFICIOS = [
   { titulo: "Contenido de la liga", texto: "Videos, entrevistas y resultados" },
 ] as const;
 
-// Tres niveles en orden descendente (Platinum → Gold → Silver), sin contenido cerrado ni precios (decisión de Tony, P2).
+// Tres niveles oficiales (Gold · Platinum destacado al centro · Silver), sin descripciones ni precios hasta confirmar con Tony.
 const NIVELES = [
   {
-    nombre: "Platinum",
-    descripcion: "Presencia principal en toda la liga",
-    destacado: true,
-    letra: "P",
-    barra: "bg-gradient-to-r from-[#c3e72e] via-[#d7e3f4] to-[#c3e72e]",
-    tarjeta:
-      "border-[#0f2147] bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] text-white shadow-[0_18px_40px_rgb(15_33_71/0.22)] md:-my-3 md:py-11",
-    titulo: "text-white",
-    texto: "text-white/80",
-    marca: "text-white/[0.06]",
-    boton: "bg-[#c3e72e] text-[#0f2147] hover:bg-[#d1f244]",
-  },
-  {
     nombre: "Gold",
-    descripcion: "Presencia destacada en sede y redes",
     destacado: false,
     letra: "G",
     barra: "bg-gradient-to-r from-[#b8860b] via-[#e8b923] to-[#b8860b]",
     tarjeta:
       "border-[#e8b923]/45 bg-gradient-to-b from-[#fffdf5] to-white text-[#0f2147] shadow-[0_10px_28px_rgb(184_134_11/0.09)]",
     titulo: "text-[#0f2147]",
-    texto: "text-[#3d4c75]",
     marca: "text-[#d4a017]/[0.10]",
     boton: "bg-[#0f2147] text-white hover:bg-[#1a3e9e]",
   },
   {
+    nombre: "Platinum",
+    destacado: true,
+    letra: "P",
+    barra: "bg-gradient-to-r from-[#c3e72e] via-[#d7e3f4] to-[#c3e72e]",
+    tarjeta:
+      "border-[#0f2147] bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] text-white shadow-[0_18px_40px_rgb(15_33_71/0.22)] md:-my-4 md:py-12",
+    titulo: "text-white",
+    marca: "text-white/[0.06]",
+    boton: "bg-[#c3e72e] text-[#0f2147] hover:bg-[#d1f244]",
+  },
+  {
     nombre: "Silver",
-    descripcion: "Presencia por parada o circuito",
     destacado: false,
     letra: "S",
     barra: "bg-gradient-to-r from-[#94a3b8] via-[#cbd5e1] to-[#94a3b8]",
     tarjeta:
       "border-slate-300/80 bg-gradient-to-b from-[#f8fafc] to-white text-[#0f2147] shadow-[0_10px_28px_rgb(15_33_71/0.06)]",
     titulo: "text-[#0f2147]",
-    texto: "text-[#3d4c75]",
     marca: "text-slate-400/[0.14]",
     boton: "border border-[#0f2147]/25 bg-white text-[#0f2147] hover:border-[#0f2147] hover:bg-[#0f2147] hover:text-white",
   },
@@ -81,22 +75,6 @@ export default function PaginaPatrocinio() {
             <Boton href={`mailto:${CORREO}`}>Escribir a {CORREO}</Boton>
             <Boton href={WHATSAPP_URL} variante="secundario">Escribir por WhatsApp</Boton>
           </div>
-        </div>
-      </section>
-
-      <section className="sobre-claro bg-[#f2f4f9] py-14 sm:py-20">
-        <div className="contenedor">
-          <p className="t-antetitulo text-[#6d8700]">Tu marca como patrocinante</p>
-          <h2 className="t-seccion mt-2 text-[#16296e]">Qué ganas al patrocinar</h2>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {BENEFICIOS.map((b, i) => (
-              <li key={b.titulo} className="relative overflow-hidden rounded-2xl border-t-4 border-t-[#c3e72e] bg-blanco p-6 shadow-sm">
-                <span aria-hidden className="absolute top-2 right-4 text-6xl leading-none font-black text-[#16296e]/[0.06]">{i + 1}</span>
-                <h3 className="relative text-lg font-black text-[#16296e]">{b.titulo}</h3>
-                <p className="relative mt-2 text-[15px] leading-relaxed text-[#3d4c75]">{b.texto}</p>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -128,7 +106,7 @@ export default function PaginaPatrocinio() {
               return (
                 <li
                   key={n.nombre}
-                  className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border px-6 py-8 text-center transition hover:-translate-y-0.5 sm:px-7 ${n.tarjeta}`}
+                  className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border px-6 py-9 text-center transition hover:-translate-y-0.5 sm:px-7 ${n.tarjeta}`}
                 >
                   <span aria-hidden className={`absolute inset-x-0 top-0 h-1.5 ${n.barra}`} />
                   <span
@@ -138,22 +116,17 @@ export default function PaginaPatrocinio() {
                     {n.letra}
                   </span>
 
-                  <div className="relative flex flex-1 flex-col items-center">
-                    <div className="flex min-h-6 items-center">
-                      {n.destacado && (
-                        <span className="inline-flex rounded-full bg-[#c3e72e] px-3 py-0.5 text-[10px] font-black tracking-wider text-[#0f2147] uppercase">
-                          Máxima visibilidad
-                        </span>
-                      )}
-                    </div>
+                  <div className="relative flex flex-1 flex-col items-center justify-center">
+                    {n.destacado && (
+                      <span className="mb-3 inline-flex rounded-full bg-[#c3e72e] px-3 py-0.5 text-[10px] font-black tracking-wider text-[#0f2147] uppercase">
+                        Máxima visibilidad
+                      </span>
+                    )}
                     <h3
-                      className={`mt-2 font-display text-3xl font-black tracking-wide uppercase sm:text-4xl ${n.titulo}`}
+                      className={`font-display text-3xl font-black tracking-wide uppercase sm:text-4xl ${n.titulo}`}
                     >
                       {n.nombre}
                     </h3>
-                    <p className={`mt-2 text-sm leading-relaxed ${n.texto}`}>
-                      {n.descripcion}
-                    </p>
                   </div>
 
                   <a
@@ -165,6 +138,22 @@ export default function PaginaPatrocinio() {
                 </li>
               );
             })}
+          </ul>
+        </div>
+      </section>
+
+      <section className="sobre-claro bg-[#f2f4f9] py-14 sm:py-20">
+        <div className="contenedor">
+          <p className="t-antetitulo text-[#6d8700]">Tu marca como patrocinante</p>
+          <h2 className="t-seccion mt-2 text-[#16296e]">Qué ganas al patrocinar</h2>
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {BENEFICIOS.map((b, i) => (
+              <li key={b.titulo} className="relative overflow-hidden rounded-2xl border-t-4 border-t-[#c3e72e] bg-blanco p-6 shadow-sm">
+                <span aria-hidden className="absolute top-2 right-4 text-6xl leading-none font-black text-[#16296e]/[0.06]">{i + 1}</span>
+                <h3 className="relative text-lg font-black text-[#16296e]">{b.titulo}</h3>
+                <p className="relative mt-2 text-[15px] leading-relaxed text-[#3d4c75]">{b.texto}</p>
+              </li>
+            ))}
           </ul>
         </div>
       </section>
