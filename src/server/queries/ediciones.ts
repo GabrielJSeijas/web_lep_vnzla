@@ -31,6 +31,7 @@ export async function getEstadosConEdiciones() {
   // Orden del calendario: por la primera parada de cada estado.
   return estados
     .map((e) => ({ ...e, ediciones: e.ediciones.map(plana) }))
+    .filter((e) => e.ediciones.length > 0)
     .sort(
       (a, b) =>
         (a.ediciones[0]?.fechaInicio.getTime() ?? Infinity) -

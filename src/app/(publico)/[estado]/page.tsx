@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/[estado]">): Prom
 
 async function Contenido({ slug }: { slug: string }) {
   const estado = await getEstadoBySlug(slug);
-  if (!estado) notFound();
+  if (!estado || estado.ediciones.length === 0) notFound();
 
   return (
     <>
