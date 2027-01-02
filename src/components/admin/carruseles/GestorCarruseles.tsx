@@ -149,10 +149,6 @@ export function GestorCarruseles({ empresas }: { empresas: EmpresaCarruselFila[]
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs font-semibold text-blue-950">
-        Orden automático: jerarquía <span className="font-extrabold">Patrocinantes → Aliados → Equipos</span>, y orden alfabético dentro de cada fila.
-      </div>
-
       <section aria-label="Vista previa en portada" className="rounded-2xl bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-extrabold text-[var(--lep-navy)]">
