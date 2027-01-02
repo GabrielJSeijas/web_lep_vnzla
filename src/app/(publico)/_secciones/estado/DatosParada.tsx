@@ -202,7 +202,13 @@ export function TarjetaEdicion({
         )}
       </div>
 
-      <div className={`flex flex-col justify-end ${sola ? "mt-6 lg:mt-0 lg:border-l lg:border-marino/10 lg:pl-8" : "mt-6"}`}>
+      <div className={`flex flex-col ${sola ? "mt-6 lg:mt-0 lg:justify-center lg:border-l lg:border-marino/10 lg:pl-8" : "mt-6 justify-end"}`}>
+        {sola && sede?.logoUrl && (
+          <div className="mx-auto mb-6 grid size-36 place-items-center overflow-hidden rounded-full border border-marino/12 bg-blanco p-4 shadow-[0_6px_20px_rgb(15_33_71/0.07)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
+          </div>
+        )}
         {abierta ? (
           <>
             <Boton href={`/inscripcion?estado=${estado.slug}`} className="w-full">
@@ -255,7 +261,7 @@ export function TarjetaEdicion({
           <div className={`mt-3 flex flex-col gap-4 ${sola ? "sm:flex-row sm:items-center sm:justify-between sm:gap-8" : ""}`}>
             <div className="min-w-0">
               <div className="flex items-center gap-3">
-                {sede.logoUrl && (
+                {!sola && sede.logoUrl && (
                   <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-marino/15 bg-blanco p-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
