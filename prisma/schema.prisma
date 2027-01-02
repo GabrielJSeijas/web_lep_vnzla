@@ -183,6 +183,7 @@ model Sede {
   contacto   String?
   estacionamiento String?
   url        String?  // sitio web o Instagram de la sede
+  mapaUrl    String?  // enlace exacto de Google Maps (opcional; si falta, se busca por nombre/dirección)
 
   estado     Estado          @relation(fields: [estadoId], references: [id])
   ediciones  Edicion[]

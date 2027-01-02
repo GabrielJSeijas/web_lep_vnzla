@@ -43,6 +43,7 @@ export const PH = {
   longitud: "Ej. -64.6167",
   contactoSede: "Teléfono o correo del club",
   url: "https://www.instagram.com/nombre-del-club/",
+  mapaUrl: "https://maps.app.goo.gl/...",
   estacionamiento: "Ej. Estacionamiento propio, 40 puestos",
 
   // Panel: partidos y equipos

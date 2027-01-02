@@ -18,9 +18,12 @@ export async function getEstadosConEdiciones() {
       nombre: true,
       slug: true,
       fotoUrl: true,
+      _count: {
+        select: { ediciones: true },
+      },
       ediciones: {
         where: { temporada: TEMPORADA },
-        orderBy: { fechaInicio: "asc" },
+        orderBy: [{ fechaInicio: "asc" }, { id: "asc" }],
         select: selectEdicion,
       },
     },
@@ -46,9 +49,12 @@ export async function getEstadoBySlug(slug: string) {
       nombre: true,
       slug: true,
       fotoUrl: true,
+      _count: {
+        select: { ediciones: true },
+      },
       ediciones: {
         where: { temporada: TEMPORADA },
-        orderBy: { fechaInicio: "asc" },
+        orderBy: [{ fechaInicio: "asc" }, { id: "asc" }],
         select: {
           ...selectEdicion,
           categorias: {
@@ -73,12 +79,13 @@ export async function getEstadoBySlug(slug: string) {
 
   const paradas = await db.edicion.findMany({
     where: { temporada: TEMPORADA },
-    orderBy: { fechaInicio: "asc" },
+    orderBy: [{ fechaInicio: "asc" }, { id: "asc" }],
     select: { id: true },
   });
 
   return {
     ...estado,
+    totalEdicionesHistorico: estado._count.ediciones,
     totalParadas: paradas.length,
     ediciones: estado.ediciones.map((e) => ({
       ...plana(e),

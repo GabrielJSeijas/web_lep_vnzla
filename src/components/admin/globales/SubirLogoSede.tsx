@@ -53,7 +53,7 @@ export function SubirLogoSede({
         {pendiente ? "Subiendo…" : logoUrl ? "Cambiar logo" : "Subir logo"}
         <input
           type="file"
-          accept="image/png,image/jpeg,image/webp,application/pdf"
+          accept="image/png,image/jpeg,image/webp"
           className="sr-only"
           disabled={pendiente}
           onChange={(e) => {
