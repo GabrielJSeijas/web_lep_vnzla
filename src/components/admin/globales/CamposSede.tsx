@@ -62,7 +62,7 @@ export function CamposSede({
                 className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-white p-2 text-sm"
               />
               <span className="text-xs font-normal text-[var(--lep-text-muted)]">
-                PNG, JPG o WebP (máx. 5 MB). Se muestra en la portada, en la página del estado y en Ediciones.
+                PNG, JPG o WebP (máx. 5 MB). Si falla otro campo al guardar, verifica que el logo siga seleccionado antes de reenviar.
               </span>
             </label>
           )}
