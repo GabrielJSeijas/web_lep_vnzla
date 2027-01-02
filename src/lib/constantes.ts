@@ -93,6 +93,7 @@ export const EDICIONES_ANTERIORES: readonly EdicionPreviaPlantilla[] = [
         puestos: [
           { puesto: 1, equipo: "Agua Vip" },
           { puesto: 2, equipo: "La Parada" },
+          { puesto: 3, equipo: "SkyClean" },
         ],
       },
       {
