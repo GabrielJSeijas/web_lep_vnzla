@@ -68,15 +68,15 @@ function Interruptor({
 function FilaVista({ titulo, marcas }: { titulo: string; marcas: EmpresaCarruselFila[] }) {
   return (
     <div className="flex flex-col gap-2 border-b border-[var(--lep-border)] py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4">
-      <p className="w-56 shrink-0 text-xs font-extrabold tracking-wide text-[var(--lep-text-muted)] uppercase">
+      <p className="w-36 shrink-0 text-xs font-extrabold tracking-wide text-[var(--lep-text-muted)] uppercase sm:w-40">
         {titulo} ({marcas.length})
       </p>
       {marcas.length === 0 ? (
         <p className="text-xs text-[var(--lep-text-muted)]">Sin marcas activas</p>
       ) : (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex min-w-0 flex-1 flex-nowrap items-center gap-3 overflow-x-auto pb-1">
           {marcas.map((m) => (
-            <li key={m.id} title={nombreDe(m)}>
+            <li key={m.id} title={nombreDe(m)} className="shrink-0">
               <MiniLogoEmpresa url={logoDe(m)} nombre={nombreDe(m)} />
             </li>
           ))}
