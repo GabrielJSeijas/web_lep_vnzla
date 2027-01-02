@@ -28,7 +28,7 @@ export function CamposSede({
         <legend className="px-1 text-xs font-extrabold tracking-wide text-[var(--lep-navy)] uppercase">
           1. Identidad y ubicación
         </legend>
-        <div className="mt-2 grid gap-4 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {s && s.edicionesCount > 0 ? (
             <div className="flex flex-col gap-1 text-sm font-semibold">
               <span>Estado</span>
@@ -73,7 +73,7 @@ export function CamposSede({
         <legend className="px-1 text-xs font-extrabold tracking-wide text-[var(--lep-navy)] uppercase">
           2. Operación y enlaces
         </legend>
-        <div className="mt-2 grid gap-4 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {s?.tieneEnJuego ? (
             <div className="flex flex-col gap-1 text-sm font-semibold">
               <span>Canchas disponibles</span>
