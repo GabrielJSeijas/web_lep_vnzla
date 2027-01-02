@@ -83,15 +83,23 @@ export function SelectorParada({
       [
         {
           titulo: "En juego",
-          items: filtradas.filter((p) => p.fase === "EN_JUEGO"),
+          items: filtradas.filter((p) => p.situacion === "EN_JUEGO"),
         },
         {
-          titulo: "Pre-torneo",
-          items: filtradas.filter((p) => p.fase === "PRE_TORNEO"),
+          titulo: "Inscripciones abiertas",
+          items: filtradas.filter((p) => p.situacion === "INSCRIPCIONES_ABIERTAS"),
+        },
+        {
+          titulo: "Inscripciones cerradas",
+          items: filtradas.filter((p) => p.situacion === "INSCRIPCIONES_CERRADAS"),
+        },
+        {
+          titulo: "Próximamente",
+          items: filtradas.filter((p) => p.situacion === "PROXIMAMENTE"),
         },
         {
           titulo: "Finalizadas",
-          items: filtradas.filter((p) => p.fase === "FINALIZADA"),
+          items: filtradas.filter((p) => p.situacion === "FINALIZADA"),
         },
       ].filter((g) => g.items.length > 0),
     [filtradas],
@@ -173,7 +181,7 @@ export function SelectorParada({
         <div
           role="listbox"
           aria-label="Seleccionar parada"
-          className={`absolute z-[65] w-[264px] overflow-hidden rounded-[12px] border shadow-[0_18px_40px_rgba(9,21,48,0.28)] ${colapsada ? "left-[60px] top-3" : "left-3.5 top-[calc(100%-2px)]"
+          className={`absolute z-[70] w-[296px] overflow-hidden rounded-[12px] border shadow-[0_18px_40px_rgba(9,21,48,0.28)] ${colapsada ? "left-[60px] top-3" : "left-3.5 top-[calc(100%-2px)]"
             }`}
           style={{
             background: "var(--lep-surface, #ffffff)",
@@ -236,33 +244,33 @@ export function SelectorParada({
                           setAbierto(false);
                           onSeleccionar(item.id);
                         }}
-                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] hover:bg-[#f1f5f9]"
+                        className="flex w-full cursor-pointer flex-col gap-1.5 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] hover:bg-[#f1f5f9]"
                         style={{
                           background: activa ? "#f1f5f9" : "transparent",
                           color: "var(--lep-navy, #0f2147)",
                         }}
                       >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 truncate font-bold">
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-1.5 font-bold">
                             {activa && (
                               <IconoCheck size={13} className="shrink-0" />
                             )}
                             <span className="truncate">{item.ciudad}</span>
                           </div>
-                          <div
-                            className="truncate text-[11px]"
-                            style={{ color: "var(--lep-text-muted, #5b677c)" }}
+                          <StatusBadge
+                            tono={tonoFase(item.fase)}
+                            className="shrink-0 !px-2 !py-0 !text-[9.5px]"
                           >
-                            {item.estadoNombre}
-                            {item.temporada ? ` · ${item.numero}.ª ed. (${item.temporada})` : ""}
-                          </div>
+                            {etiquetaBadge(item)}
+                          </StatusBadge>
                         </div>
-                        <StatusBadge
-                          tono={tonoFase(item.fase)}
-                          className="!px-2 !py-0 !text-[10px]"
+                        <div
+                          className="truncate text-[11px]"
+                          style={{ color: "var(--lep-text-muted, #5b677c)" }}
                         >
-                          {etiquetaBadge(item)}
-                        </StatusBadge>
+                          {item.estadoNombre}
+                          {item.temporada ? ` · ${item.numero}.ª ed. (${item.temporada})` : ""}
+                        </div>
                       </button>
                     );
                   })}

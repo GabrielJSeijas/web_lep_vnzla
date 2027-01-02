@@ -664,7 +664,7 @@ export function AdminShell({
     >
       {/* Sidebar Desktop (>1024px) */}
       <aside
-        className="sticky top-0 hidden h-dvh shrink-0 flex-col lg:flex"
+        className="sticky top-0 z-50 hidden h-dvh shrink-0 flex-col lg:flex"
         style={{
           width: colapsada ? "64px" : "240px",
           background: "var(--lep-navy, #0f2147)",
