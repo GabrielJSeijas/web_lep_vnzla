@@ -7,7 +7,7 @@ const ANCHO_MAPA = Math.ceil(ESEQUIBO.maxX) + 4;
 /** Vista 404 oficial LEP (Opción 3: «Fuera del circuito» con mapa oficial Venezuela + Esequibo). */
 export function VistaNoEncontrada() {
   return (
-    <section className="relative isolate flex min-h-[72vh] items-center overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] text-blanco">
+    <section className="relative isolate flex min-h-[calc(100svh-80px)] items-center overflow-hidden bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] text-blanco">
       {/* Planos diagonales y malla de puntos (mismo lenguaje visual del Heroe y /[estado]) */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <svg viewBox="0 0 1440 600" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" fill="none">
