@@ -30,16 +30,13 @@ const esquemaOrdenCarrusel = z.object({
 const SECTOR_POR_DEFECTO = "Por definir";
 const TAGS_MARCAS = [TAGS.patrocinantes, TAGS.empresas, TAGS.portada] as const;
 
-function leerTipoPatrocinio(fd: FormData): "NINGUNO" | "PRINCIPAL" | "ALIADO" {
-  const raw = String(fd.get("tipoPatrocinio") ?? "");
-  if (raw === "PRINCIPAL" || raw === "ALIADO" || raw === "NINGUNO") return raw;
-  if (fd.get("principal") === "on") return "PRINCIPAL";
-  if (fd.get("aliado") === "on") return "ALIADO";
-  return "NINGUNO";
+function leerBool(fd: FormData, key: string): boolean {
+  const v = fd.get(key);
+  return v === "on" || v === "true" || v === "1";
 }
 
-function leerAlcance(fd: FormData): "CIRCUITO" | "REGIONAL" {
-  return String(fd.get("alcance") ?? fd.get("nivel") ?? "") === "REGIONAL" ? "REGIONAL" : "CIRCUITO";
+function leerAlcanceKey(fd: FormData, key: string): "CIRCUITO" | "REGIONAL" {
+  return String(fd.get(key) ?? "") === "REGIONAL" ? "REGIONAL" : "CIRCUITO";
 }
 
 function leerPaquete(raw: FormDataEntryValue | null): PaquetePatrocinio | null {
@@ -47,13 +44,23 @@ function leerPaquete(raw: FormDataEntryValue | null): PaquetePatrocinio | null {
   return esPaqueteValido(str) ? str : null;
 }
 
-/** Siguiente posición en el carrusel de patrocinantes (los nuevos van al final de su grupo). */
+/** Siguiente posición en el carrusel de patrocinantes (solo legado de columna `orden`). */
 async function siguienteOrden(tx: Pick<typeof db, "patrocinante">, niveles: NivelPatrocinio[]) {
   const ult = await tx.patrocinante.aggregate({ where: { nivel: { in: niveles } }, _max: { orden: true } });
   return (ult._max.orden ?? 0) + 1;
 }
 
 const NIVELES_PRINCIPALES_BD: NivelPatrocinio[] = ["CIRCUITO", "REGIONAL"];
+
+async function filtrarEdicionesValidas(entradas: { edicionId: number; paquete: PaquetePatrocinio | null }[]) {
+  if (entradas.length === 0) return [];
+  const validas = await db.edicion.findMany({
+    where: { id: { in: entradas.map((x) => x.edicionId) } },
+    select: { id: true },
+  });
+  const ids = new Set(validas.map((x) => x.id));
+  return entradas.filter((x) => ids.has(x.edicionId));
+}
 
 /** Sube el logo con el helper común. Devuelve la URL o un resultado de error listo para mostrar. */
 async function guardarLogo(fd: FormData): Promise<{ url: string } | { url: null; error?: Resultado }> {
@@ -68,7 +75,7 @@ async function guardarLogo(fd: FormData): Promise<{ url: string } | { url: null;
   }
 }
 
-/** Crea una empresa con logo opcional, relación comercial (patrocinante/aliado), alcance y paquetes. */
+/** Crea una empresa con logo opcional y roles comerciales independientes (Patrocinante y/o Aliado). */
 export async function crearMarca(_prev: Resultado | null, fd: FormData) {
   return accion(PANEL, async (sesion) => {
     const v = validar(esquemaMarca, formAObjeto(fd));
@@ -76,26 +83,22 @@ export async function crearMarca(_prev: Resultado | null, fd: FormData) {
     const logo = await guardarLogo(fd);
     if ("error" in logo && logo.error) return logo.error;
 
-    const tipo = leerTipoPatrocinio(fd);
-    const alcance = leerAlcance(fd);
-    const paqueteCircuito = tipo === "PRINCIPAL" && alcance === "CIRCUITO" ? leerPaquete(fd.get("paqueteCircuito")) : null;
-    const edicionesEntrada =
-      tipo !== "NINGUNO" && alcance === "REGIONAL"
-        ? parsearPatrocinioEdiciones(String(fd.get("edicionesJson") ?? "")).map((x) => ({
-            edicionId: x.edicionId,
-            paquete: tipo === "ALIADO" ? null : x.paquete,
-          }))
-        : [];
-    const equipo = fd.get("equipo") === "on";
+    const esPat = leerBool(fd, "esPatrocinante");
+    const esAli = leerBool(fd, "esAliado");
+    const alcancePat = leerAlcanceKey(fd, "alcancePatrocinante");
+    const alcanceAli = leerAlcanceKey(fd, "alcanceAliado");
+    const paquetePat = esPat && alcancePat === "CIRCUITO" ? leerPaquete(fd.get("paquetePatrocinante")) : null;
+    const paqueteAli = esAli && alcanceAli === "CIRCUITO" ? leerPaquete(fd.get("paqueteAliado")) : null;
+    const equipo = leerBool(fd, "equipo");
 
-    const edicionesValidas = edicionesEntrada.length
-      ? await db.edicion.findMany({
-          where: { id: { in: edicionesEntrada.map((x) => x.edicionId) } },
-          select: { id: true },
-        })
-      : [];
-    const idsValidos = new Set(edicionesValidas.map((x) => x.id));
-    const edicionesFinal = edicionesEntrada.filter((x) => idsValidos.has(x.edicionId));
+    const [edsPat, edsAli] = await Promise.all([
+      esPat && alcancePat === "REGIONAL"
+        ? filtrarEdicionesValidas(parsearPatrocinioEdiciones(String(fd.get("edicionesPatrocinanteJson") ?? "")))
+        : Promise.resolve([]),
+      esAli && alcanceAli === "REGIONAL"
+        ? filtrarEdicionesValidas(parsearPatrocinioEdiciones(String(fd.get("edicionesAliadoJson") ?? "")))
+        : Promise.resolve([]),
+    ]);
 
     const e = await db.$transaction(async (tx) => {
       const emp = await tx.empresa.create({
@@ -107,20 +110,37 @@ export async function crearMarca(_prev: Resultado | null, fd: FormData) {
           mostrarEnCarrusel: equipo,
         },
       });
-      if (tipo !== "NINGUNO") {
-        const nivel: NivelPatrocinio = tipo === "ALIADO" ? "ALIADO" : alcance;
-        const orden = await siguienteOrden(tx, tipo === "ALIADO" ? ["ALIADO"] : NIVELES_PRINCIPALES_BD);
+      if (esPat || esAli) {
+        const nivelLegado: NivelPatrocinio = esPat ? alcancePat : "ALIADO";
+        const orden = await siguienteOrden(tx, esPat ? NIVELES_PRINCIPALES_BD : ["ALIADO"]);
         const pat = await tx.patrocinante.create({
-          data: { empresaId: emp.id, nivel, paquete: paqueteCircuito, orden },
+          data: {
+            empresaId: emp.id,
+            nivel: nivelLegado,
+            paquete: paquetePat,
+            esPatrocinante: esPat,
+            esAliado: esAli,
+            aliadoPorParada: esAli && alcanceAli === "REGIONAL",
+            paqueteAliado: paqueteAli,
+            orden,
+          },
         });
-        if (edicionesFinal.length > 0) {
-          await tx.patrocinanteEdicion.createMany({
-            data: edicionesFinal.map((ed) => ({
-              patrocinanteId: pat.id,
-              edicionId: ed.edicionId,
-              paquete: ed.paquete,
-            })),
-          });
+        const filas = [
+          ...edsPat.map((ed) => ({
+            patrocinanteId: pat.id,
+            edicionId: ed.edicionId,
+            tipo: "PATROCINANTE" as const,
+            paquete: ed.paquete,
+          })),
+          ...edsAli.map((ed) => ({
+            patrocinanteId: pat.id,
+            edicionId: ed.edicionId,
+            tipo: "ALIADO" as const,
+            paquete: ed.paquete,
+          })),
+        ];
+        if (filas.length > 0) {
+          await tx.patrocinanteEdicion.createMany({ data: filas });
         }
       }
       await registrar(
@@ -128,7 +148,7 @@ export async function crearMarca(_prev: Resultado | null, fd: FormData) {
         "marca.crear",
         "Empresa",
         emp.id,
-        { nombre: emp.nombre, tipo, alcance: tipo === "PRINCIPAL" ? alcance : null, equipo },
+        { nombre: emp.nombre, esPatrocinante: esPat, esAliado: esAli, equipo },
         tx,
       );
       return emp;
@@ -138,36 +158,38 @@ export async function crearMarca(_prev: Resultado | null, fd: FormData) {
   });
 }
 
-/** Edita datos de empresa, relación comercial (Principal/Aliado), alcance (Circuito/Por parada) y paquetes. */
+/**
+ * Edita datos de empresa y roles comerciales independientes (Patrocinante y/o Aliado).
+ * Desactivar un rol NUNCA borra el histórico guardado en PatrocinanteEdicion.
+ */
 export async function editarMarca(empresaId: number, _prev: Resultado | null, fd: FormData) {
   return accion(PANEL, async (sesion) => {
     const v = validar(esquemaMarca, formAObjeto(fd));
     if (!v.ok) return v.resultado;
 
-    const tieneTipo = fd.has("tipoPatrocinio");
-    const tipo = leerTipoPatrocinio(fd);
-    const alcance = leerAlcance(fd);
-    const paqueteCircuito = tipo === "PRINCIPAL" && alcance === "CIRCUITO" ? leerPaquete(fd.get("paqueteCircuito")) : null;
-    const edicionesEntrada =
-      tipo !== "NINGUNO" && alcance === "REGIONAL"
-        ? parsearPatrocinioEdiciones(String(fd.get("edicionesJson") ?? "")).map((x) => ({
-            edicionId: x.edicionId,
-            paquete: tipo === "ALIADO" ? null : x.paquete,
-          }))
-        : [];
-    const edicionesValidas = edicionesEntrada.length
-      ? await db.edicion.findMany({
-          where: { id: { in: edicionesEntrada.map((x) => x.edicionId) } },
-          select: { id: true },
-        })
-      : [];
-    const idsValidos = new Set(edicionesValidas.map((x) => x.id));
-    const edicionesFinal = edicionesEntrada.filter((x) => idsValidos.has(x.edicionId));
+    const tieneRoles = fd.has("rolesForm");
+    const esPat = leerBool(fd, "esPatrocinante");
+    const esAli = leerBool(fd, "esAliado");
+    const alcancePat = leerAlcanceKey(fd, "alcancePatrocinante");
+    const alcanceAli = leerAlcanceKey(fd, "alcanceAliado");
+    const paquetePat = esPat && alcancePat === "CIRCUITO" ? leerPaquete(fd.get("paquetePatrocinante")) : null;
+    const paqueteAli = esAli && alcanceAli === "CIRCUITO" ? leerPaquete(fd.get("paqueteAliado")) : null;
+
+    const [edsPat, edsAli] = tieneRoles
+      ? await Promise.all([
+          esPat && alcancePat === "REGIONAL"
+            ? filtrarEdicionesValidas(parsearPatrocinioEdiciones(String(fd.get("edicionesPatrocinanteJson") ?? "")))
+            : Promise.resolve([]),
+          esAli && alcanceAli === "REGIONAL"
+            ? filtrarEdicionesValidas(parsearPatrocinioEdiciones(String(fd.get("edicionesAliadoJson") ?? "")))
+            : Promise.resolve([]),
+        ])
+      : [[], []];
 
     const res = await db.$transaction(async (tx) => {
       const emp = await tx.empresa.findUnique({
         where: { id: empresaId },
-        select: { patrocinante: { select: { id: true, nivel: true, usuarioId: true } } },
+        select: { patrocinante: { select: { id: true, nivel: true, paquete: true, aliadoPorParada: true, paqueteAliado: true } } },
       });
       if (!emp) return { ok: false as const, mensaje: "No encontramos esa empresa." };
 
@@ -177,71 +199,99 @@ export async function editarMarca(empresaId: number, _prev: Resultado | null, fd
           nombre: v.datos.nombre,
           marca: v.datos.marca || null,
           sector: v.datos.sector || SECTOR_POR_DEFECTO,
-          ...(v.datos.ordenEquipos !== undefined ? { ordenCarrusel: v.datos.ordenEquipos } : {}),
         },
       });
 
-      if (tieneTipo) {
-        if (tipo === "NINGUNO") {
-          if (emp.patrocinante) {
-            if (emp.patrocinante.usuarioId) {
-              return { ok: false as const, mensaje: "Esta empresa tiene un usuario de patrocinante y no puede quitarse de patrocinio." };
-            }
-            await tx.impresionMarca.deleteMany({ where: { patrocinanteId: emp.patrocinante.id } });
-            await tx.patrocinante.delete({ where: { id: emp.patrocinante.id } });
-          }
-        } else {
-          const nivel: NivelPatrocinio = tipo === "ALIADO" ? "ALIADO" : alcance;
-          const esNuevoGrupo =
-            !emp.patrocinante ||
-            (emp.patrocinante.nivel === "ALIADO") !== (tipo === "ALIADO");
-          const patId = emp.patrocinante
-            ? (
-                await tx.patrocinante.update({
-                  where: { id: emp.patrocinante.id },
-                  data: {
-                    nivel,
-                    paquete: paqueteCircuito,
-                    ...(esNuevoGrupo
-                      ? { orden: await siguienteOrden(tx, tipo === "ALIADO" ? ["ALIADO"] : NIVELES_PRINCIPALES_BD) }
-                      : v.datos.ordenPatrocinante !== undefined
-                        ? { orden: v.datos.ordenPatrocinante }
-                        : {}),
-                  },
-                  select: { id: true },
-                })
-              ).id
-            : (
-                await tx.patrocinante.create({
-                  data: {
-                    empresaId,
-                    nivel,
-                    paquete: paqueteCircuito,
-                    orden: await siguienteOrden(tx, tipo === "ALIADO" ? ["ALIADO"] : NIVELES_PRINCIPALES_BD),
-                  },
-                  select: { id: true },
-                })
-              ).id;
+      if (tieneRoles) {
+        if (emp.patrocinante) {
+          const prev = emp.patrocinante;
+          const nivelLegado: NivelPatrocinio = esPat
+            ? alcancePat
+            : esAli
+              ? "ALIADO"
+              : prev.nivel;
+          await tx.patrocinante.update({
+            where: { id: prev.id },
+            data: {
+              nivel: nivelLegado,
+              esPatrocinante: esPat,
+              esAliado: esAli,
+              ...(esPat ? { paquete: paquetePat } : {}),
+              ...(esAli ? { aliadoPorParada: alcanceAli === "REGIONAL", paqueteAliado: paqueteAli } : {}),
+            },
+          });
 
-          await tx.patrocinanteEdicion.deleteMany({ where: { patrocinanteId: patId } });
-          if (edicionesFinal.length > 0) {
-            await tx.patrocinanteEdicion.createMany({
-              data: edicionesFinal.map((ed) => ({
-                patrocinanteId: patId,
-                edicionId: ed.edicionId,
-                paquete: ed.paquete,
-              })),
-            });
+          // Actualizar solo las filas del tipo cuando el rol está activo; si se apaga, se conserva el histórico.
+          if (esPat && alcancePat === "REGIONAL") {
+            await tx.patrocinanteEdicion.deleteMany({ where: { patrocinanteId: prev.id, tipo: "PATROCINANTE" } });
+            if (edsPat.length > 0) {
+              await tx.patrocinanteEdicion.createMany({
+                data: edsPat.map((ed) => ({
+                  patrocinanteId: prev.id,
+                  edicionId: ed.edicionId,
+                  tipo: "PATROCINANTE",
+                  paquete: ed.paquete,
+                })),
+              });
+            }
+          }
+          if (esAli && alcanceAli === "REGIONAL") {
+            await tx.patrocinanteEdicion.deleteMany({ where: { patrocinanteId: prev.id, tipo: "ALIADO" } });
+            if (edsAli.length > 0) {
+              await tx.patrocinanteEdicion.createMany({
+                data: edsAli.map((ed) => ({
+                  patrocinanteId: prev.id,
+                  edicionId: ed.edicionId,
+                  tipo: "ALIADO",
+                  paquete: ed.paquete,
+                })),
+              });
+            }
+          }
+        } else if (esPat || esAli) {
+          const nivelLegado: NivelPatrocinio = esPat ? alcancePat : "ALIADO";
+          const orden = await siguienteOrden(tx, esPat ? NIVELES_PRINCIPALES_BD : ["ALIADO"]);
+          const nuevo = await tx.patrocinante.create({
+            data: {
+              empresaId,
+              nivel: nivelLegado,
+              paquete: paquetePat,
+              esPatrocinante: esPat,
+              esAliado: esAli,
+              aliadoPorParada: esAli && alcanceAli === "REGIONAL",
+              paqueteAliado: paqueteAli,
+              orden,
+            },
+            select: { id: true },
+          });
+          const filas = [
+            ...edsPat.map((ed) => ({
+              patrocinanteId: nuevo.id,
+              edicionId: ed.edicionId,
+              tipo: "PATROCINANTE" as const,
+              paquete: ed.paquete,
+            })),
+            ...edsAli.map((ed) => ({
+              patrocinanteId: nuevo.id,
+              edicionId: ed.edicionId,
+              tipo: "ALIADO" as const,
+              paquete: ed.paquete,
+            })),
+          ];
+          if (filas.length > 0) {
+            await tx.patrocinanteEdicion.createMany({ data: filas });
           }
         }
-      } else if (emp.patrocinante && v.datos.ordenPatrocinante !== undefined) {
-        await tx.patrocinante.update({
-          where: { id: emp.patrocinante.id },
-          data: { orden: v.datos.ordenPatrocinante },
-        });
       }
 
-      await registrar(sesion, "marca.editar", "Empresa", empresaId, { tipo: tieneTipo ? tipo : undefined }, tx);
+      await registrar(
+        sesion,
+        "marca.editar",
+        "Empresa",
+        empresaId,
+        tieneRoles ? { esPatrocinante: esPat, esAliado: esAli } : undefined,
+        tx,
+      );
       return { ok: true as const };
     });
 
@@ -304,34 +354,44 @@ export async function subirLogoMarca(empresaId: number, fd: FormData): Promise<R
 }
 
 /**
- * Enciende o apaga una marca en «principales» o «aliados». Son excluyentes: al encender una se apaga la otra.
- * Apagar quita al patrocinante (y sus impresiones), nunca la empresa.
+ * Enciende o apaga una marca en «Patrocinantes» o «Aliados» de forma independiente.
+ * Permite estar activa en ambos carruseles a la vez y NUNCA borra el histórico de paradas.
  */
 export async function alternarNivelMarca(empresaId: number, grupo: "principal" | "aliado"): Promise<Resultado> {
   return accion(PANEL, async (sesion) => {
-    const emp = await db.empresa.findUnique({ where: { id: empresaId }, select: { patrocinante: { select: { id: true, nivel: true } } } });
+    const emp = await db.empresa.findUnique({
+      where: { id: empresaId },
+      select: { patrocinante: { select: { id: true, esPatrocinante: true, esAliado: true } } },
+    });
     if (!emp) return { ok: false, mensaje: "No encontramos esa marca." };
     const p = emp.patrocinante;
-    const esPrincipal = p ? NIVELES_PRINCIPALES_BD.includes(p.nivel) : false;
-    const esAliado = p?.nivel === "ALIADO";
-    const estabaEncendido = grupo === "principal" ? esPrincipal : esAliado;
+    const estabaEncendido = p
+      ? grupo === "principal"
+        ? p.esPatrocinante
+        : p.esAliado
+      : false;
+    const nuevoValor = !estabaEncendido;
 
     await db.$transaction(async (tx) => {
-      if (estabaEncendido && p) {
-        await tx.impresionMarca.deleteMany({ where: { patrocinanteId: p.id } });
-        await tx.patrocinante.delete({ where: { id: p.id } });
-      } else if (p) {
-        // Estaba en el otro grupo: pasa a este, al final de la fila y limpia paquete/paradas previas.
-        const nivel: NivelPatrocinio = grupo === "principal" ? "CIRCUITO" : "ALIADO";
-        const orden = await siguienteOrden(tx, grupo === "principal" ? NIVELES_PRINCIPALES_BD : ["ALIADO"]);
-        await tx.patrocinanteEdicion.deleteMany({ where: { patrocinanteId: p.id } });
-        await tx.patrocinante.update({ where: { id: p.id }, data: { nivel, paquete: null, orden } });
+      if (p) {
+        await tx.patrocinante.update({
+          where: { id: p.id },
+          data: grupo === "principal" ? { esPatrocinante: nuevoValor } : { esAliado: nuevoValor },
+        });
       } else {
         const nivel: NivelPatrocinio = grupo === "principal" ? "CIRCUITO" : "ALIADO";
         const orden = await siguienteOrden(tx, grupo === "principal" ? NIVELES_PRINCIPALES_BD : ["ALIADO"]);
-        await tx.patrocinante.create({ data: { empresaId, nivel, orden } });
+        await tx.patrocinante.create({
+          data: {
+            empresaId,
+            nivel,
+            orden,
+            esPatrocinante: grupo === "principal",
+            esAliado: grupo === "aliado",
+          },
+        });
       }
-      await registrar(sesion, "marca.nivel", "Empresa", empresaId, { grupo, encendido: !estabaEncendido }, tx);
+      await registrar(sesion, "marca.nivel", "Empresa", empresaId, { grupo, encendido: nuevoValor }, tx);
     });
     invalidar(...TAGS_MARCAS);
     return { ok: true, mensaje: estabaEncendido ? "Quitada del carrusel." : "Agregada al carrusel." };

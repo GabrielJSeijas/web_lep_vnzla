@@ -17,11 +17,41 @@ const BENEFICIOS = [
   { titulo: "Contenido de la liga", texto: "Videos, entrevistas y resultados" },
 ] as const;
 
-// Tres niveles, sin contenido ni precio en el sitio (decisión de Tony, P2).
+// Tres niveles oficiales (Gold · Platinum destacado al centro · Silver), sin descripciones ni precios hasta confirmar con Tony.
 const NIVELES = [
-  { nombre: "Silver", barra: "bg-[#b9c2d0]" },
-  { nombre: "Gold", barra: "bg-[#e8b923]" },
-  { nombre: "Platinum", barra: "bg-[#8fa3c7]" },
+  {
+    nombre: "Gold",
+    destacado: false,
+    letra: "G",
+    barra: "bg-gradient-to-r from-[#b8860b] via-[#e8b923] to-[#b8860b]",
+    tarjeta:
+      "border-[#e8b923]/45 bg-gradient-to-b from-[#fffdf5] to-white text-[#0f2147] shadow-[0_10px_28px_rgb(184_134_11/0.09)]",
+    titulo: "text-[#0f2147]",
+    marca: "text-[#d4a017]/[0.10]",
+    boton: "bg-[#0f2147] text-white hover:bg-[#1a3e9e]",
+  },
+  {
+    nombre: "Platinum",
+    destacado: true,
+    letra: "P",
+    barra: "bg-gradient-to-r from-[#c3e72e] via-[#d7e3f4] to-[#c3e72e]",
+    tarjeta:
+      "border-[#0f2147] bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] text-white shadow-[0_18px_40px_rgb(15_33_71/0.22)] md:-my-4 md:py-12",
+    titulo: "text-white",
+    marca: "text-white/[0.06]",
+    boton: "bg-[#c3e72e] text-[#0f2147] hover:bg-[#d1f244]",
+  },
+  {
+    nombre: "Silver",
+    destacado: false,
+    letra: "S",
+    barra: "bg-gradient-to-r from-[#94a3b8] via-[#cbd5e1] to-[#94a3b8]",
+    tarjeta:
+      "border-slate-300/80 bg-gradient-to-b from-[#f8fafc] to-white text-[#0f2147] shadow-[0_10px_28px_rgb(15_33_71/0.06)]",
+    titulo: "text-[#0f2147]",
+    marca: "text-slate-400/[0.14]",
+    boton: "border border-[#0f2147]/25 bg-white text-[#0f2147] hover:border-[#0f2147] hover:bg-[#0f2147] hover:text-white",
+  },
 ] as const;
 
 export default function PaginaPatrocinio() {
@@ -48,6 +78,70 @@ export default function PaginaPatrocinio() {
         </div>
       </section>
 
+      <section className="sobre-claro relative isolate overflow-hidden bg-gradient-to-b from-white via-[#f8fafc] to-[#f1f5f9] py-16 sm:py-24">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div
+            className="absolute inset-0 opacity-60"
+            style={{
+              backgroundImage: "radial-gradient(rgba(22,41,110,0.08) 1px, transparent 1px)",
+              backgroundSize: "24px 24px",
+            }}
+          />
+          <div className="absolute -top-24 -right-24 size-[400px] rounded-full bg-[#c3e72e]/[0.14] blur-[110px]" />
+          <div className="absolute -bottom-24 -left-24 size-[400px] rounded-full bg-[#c3e72e]/[0.12] blur-[110px]" />
+        </div>
+
+        <div className="contenedor relative z-10">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="t-antetitulo text-[#6d8700]">Niveles</p>
+            <h2 className="t-seccion mt-2 text-[#16296e]">Tres niveles de patrocinio</h2>
+            <p className="mt-3 text-base text-[#3d4c75] sm:text-lg">
+              Por ciudad o en todo el circuito nacional — escríbenos y te enviamos la propuesta.
+            </p>
+          </div>
+
+          <ul className="mt-12 grid items-stretch gap-5 md:grid-cols-3 md:items-center lg:gap-6">
+            {NIVELES.map((n) => {
+              const asunto = encodeURIComponent(`Consulta de patrocinio ${n.nombre} · LEP 2027`);
+              return (
+                <li
+                  key={n.nombre}
+                  className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border px-6 py-9 text-center transition hover:-translate-y-0.5 sm:px-7 ${n.tarjeta}`}
+                >
+                  <span aria-hidden className={`absolute inset-x-0 top-0 h-1.5 ${n.barra}`} />
+                  <span
+                    aria-hidden
+                    className={`pointer-events-none absolute -right-3 -bottom-6 font-display text-[132px] leading-none font-black select-none ${n.marca}`}
+                  >
+                    {n.letra}
+                  </span>
+
+                  <div className="relative flex flex-1 flex-col items-center justify-center">
+                    {n.destacado && (
+                      <span className="mb-3 inline-flex rounded-full bg-[#c3e72e] px-3 py-0.5 text-[10px] font-black tracking-wider text-[#0f2147] uppercase">
+                        Máxima visibilidad
+                      </span>
+                    )}
+                    <h3
+                      className={`font-display text-3xl font-black tracking-wide uppercase sm:text-4xl ${n.titulo}`}
+                    >
+                      {n.nombre}
+                    </h3>
+                  </div>
+
+                  <a
+                    href={`mailto:${CORREO}?subject=${asunto}`}
+                    className={`t-boton relative mt-8 inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-[12px] font-extrabold transition ${n.boton}`}
+                  >
+                    Consultar {n.nombre} →
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
       <section className="sobre-claro bg-[#f2f4f9] py-14 sm:py-20">
         <div className="contenedor">
           <p className="t-antetitulo text-[#6d8700]">Tu marca como patrocinante</p>
@@ -61,26 +155,6 @@ export default function PaginaPatrocinio() {
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-
-      <section className="bg-blanco py-14 sm:py-20">
-        <div className="contenedor">
-          <p className="t-antetitulo text-[#6d8700]">Niveles</p>
-          <h2 className="t-seccion mt-2 text-[#16296e]">Tres niveles de patrocinio</h2>
-          <p className="mt-3 max-w-2xl text-lg text-[#3d4c75]">Por ciudad o en todo el circuito nacional</p>
-          <ul className="mt-8 grid gap-4 md:grid-cols-3">
-            {NIVELES.map((n) => (
-              <li key={n.nombre} className="overflow-hidden rounded-2xl bg-[#0f2147] text-center text-blanco shadow-md">
-                <span aria-hidden className={`block h-2 ${n.barra}`} />
-                <p className="px-6 py-10 font-display text-3xl font-black tracking-wide uppercase">{n.nombre}</p>
-              </li>
-            ))}
-          </ul>
-          {/* TODO(decisión): confirmar con Tony si Silver, Gold y Platinum reemplazan a los niveles del panel (circuito, regional y aliado). */}
-          <div className="mt-10">
-            <Boton href={`mailto:${CORREO}`} variante="marino">Contáctanos y patrocina</Boton>
-          </div>
         </div>
       </section>
 

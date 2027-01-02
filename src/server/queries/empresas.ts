@@ -12,10 +12,11 @@ export async function getEmpresasCarrusel() {
   cacheTag(TAGS.empresas, TAGS.portada);
   const empresas = await db.empresa.findMany({
     where: { mostrarEnCarrusel: true },
-    orderBy: [{ ordenCarrusel: "asc" }, { nombre: "asc" }],
     select: { id: true, nombre: true, marca: true, logoUrl: true },
   });
-  return empresas.map((e) => logo(e.id, e, e.logoUrl));
+  return empresas
+    .map((e) => logo(e.id, e, e.logoUrl))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 
 /** Empresas con equipo inscrito en la temporada: solo nombre y logo. Es lo único que el público ve de los equipos. */

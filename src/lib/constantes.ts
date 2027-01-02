@@ -48,7 +48,7 @@ export const NAVEGACION = [
   { href: "/patrocinio", texto: "Patrocina" },
   { href: "/bases", texto: "Fórmula LEP" },
   { href: "/#quienes-somos", texto: "Quiénes somos" },
-  { href: "/bolsa", texto: "Refuerzos" },
+  { href: "/refuerzos", texto: "Refuerzos" },
 ] as const;
 
 export const PREGUNTA_REFUERZOS =

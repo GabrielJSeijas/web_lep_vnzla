@@ -10,22 +10,35 @@ import { accion, invalidar } from "./base";
 const PANEL = ["ADMIN", "MESA_TECNICA"] as const;
 
 /**
- * Aprobar la publica; rechazar y despublicar la retiran (caducan al instante,
- * el registro queda). Solo las aprobadas y vigentes salen en la bolsa pública.
+ * Gestiona solicitudes de refuerzos internamente en /admin/refuerzos (no se publican en la web).
+ * Reutiliza la columna `aprobada`: `true` = atendida, `false` = pendiente.
  */
-export async function moderarBolsa(id: number, decision: "aprobar" | "rechazar" | "despublicar"): Promise<Resultado> {
+export async function moderarBolsa(
+  id: number,
+  decision: "atender" | "reabrir" | "eliminar" | "aprobar" | "rechazar" | "despublicar",
+): Promise<Resultado> {
   return accion(PANEL, async (sesion) => {
     const pub = await db.publicacionBolsa.findUnique({ where: { id }, select: { id: true } });
-    if (!pub) return { ok: false, mensaje: "No encontramos esa publicación." };
-    if (decision === "aprobar") {
+    if (!pub) return { ok: false, mensaje: "No encontramos esa solicitud." };
+
+    if (decision === "atender" || decision === "aprobar") {
       await db.publicacionBolsa.update({ where: { id }, data: { aprobada: true } });
-    } else if (decision === "rechazar" || decision === "despublicar") {
-      await db.publicacionBolsa.update({ where: { id }, data: { aprobada: false, caducaEn: new Date() } });
-    } else {
-      return { ok: false, mensaje: "Decisión no válida." };
+      await registrar(sesion, "bolsa.atender", "PublicacionBolsa", id);
+      invalidar(TAGS.bolsa);
+      return { ok: true, mensaje: "Marcada como atendida." };
     }
-    await registrar(sesion, `bolsa.${decision}`, "PublicacionBolsa", id);
-    invalidar(TAGS.bolsa);
-    return { ok: true, mensaje: decision === "aprobar" ? "Publicación aprobada." : "Publicación retirada." };
+    if (decision === "reabrir" || decision === "despublicar" || decision === "rechazar") {
+      await db.publicacionBolsa.update({ where: { id }, data: { aprobada: false } });
+      await registrar(sesion, "bolsa.reabrir", "PublicacionBolsa", id);
+      invalidar(TAGS.bolsa);
+      return { ok: true, mensaje: "Solicitud movida a Pendientes." };
+    }
+    if (decision === "eliminar") {
+      await db.publicacionBolsa.delete({ where: { id } });
+      await registrar(sesion, "bolsa.eliminar", "PublicacionBolsa", id);
+      invalidar(TAGS.bolsa);
+      return { ok: true, mensaje: "Solicitud eliminada." };
+    }
+    return { ok: false, mensaje: "Decisión no válida." };
   });
 }

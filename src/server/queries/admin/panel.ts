@@ -155,12 +155,17 @@ export async function listarMarcas() {
           id: true,
           nivel: true,
           paquete: true,
+          esPatrocinante: true,
+          esAliado: true,
+          aliadoPorParada: true,
+          paqueteAliado: true,
           logoUrl: true,
           orden: true,
           ediciones: {
             orderBy: { edicion: { fechaInicio: "asc" } },
             select: {
               edicionId: true,
+              tipo: true,
               paquete: true,
               edicion: { select: { id: true, ciudad: true, numero: true, temporada: true } },
             },

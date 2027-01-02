@@ -11,7 +11,7 @@ import { conRespaldo, esBot } from "./comun";
 
 const CONFIRMACION: Resultado = {
   ok: true,
-  mensaje: "Publicado. Caduca en 30 días o cuando cierre la parada.",
+  mensaje: "¡Recibido! Nuestro equipo revisará tu solicitud y se pondrá en contacto.",
 };
 
 /** La publicación nace sin aprobar: la mesa técnica la revisa antes de mostrarla. */

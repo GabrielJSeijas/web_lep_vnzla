@@ -61,6 +61,17 @@ export function IconoEquipos(props: IconoProps) {
   );
 }
 
+export function IconoGrupos(props: IconoProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <line x1="3" y1="9.5" x2="21" y2="9.5" />
+      <line x1="3" y1="14.75" x2="21" y2="14.75" />
+      <line x1="9.5" y1="9.5" x2="9.5" y2="20" />
+    </Svg>
+  );
+}
+
 export function IconoTorneo(props: IconoProps) {
   return (
     <Svg {...props}>
@@ -212,6 +223,16 @@ export function IconoChevronDerecha(props: IconoProps) {
   return (
     <Svg {...props}>
       <polyline points="9 18 15 12 9 6" />
+    </Svg>
+  );
+}
+
+export function IconoSalir(props: IconoProps) {
+  return (
+    <Svg {...props}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
     </Svg>
   );
 }

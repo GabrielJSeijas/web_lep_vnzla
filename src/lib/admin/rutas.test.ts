@@ -5,7 +5,7 @@ describe("enlaces cruzados del panel", () => {
   it("W-03 → W-04, W-05 y W-06", () => {
     expect(rutaPreinscripciones({ estado: "nueva" })).toBe("/admin/preinscripciones?estado=nueva");
     expect(rutaEquipos({ filtro: "pendientes" })).toBe("/admin/equipos?filtro=pendientes");
-    expect(rutaBolsa({ tab: "revisar" })).toBe("/admin/bolsa?tab=revisar");
+    expect(rutaBolsa({ tab: "revisar" })).toBe("/admin/refuerzos?tab=revisar");
   });
   it("W-04 → W-05 con equipoId", () => {
     expect(rutaEquipos({ equipoId: 12 })).toBe("/admin/equipos?equipoId=12");

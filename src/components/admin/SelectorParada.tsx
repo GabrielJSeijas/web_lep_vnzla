@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { IconoBuscar, IconoCheck, IconoChevronAbajo } from "./Iconos";
+import { etiquetaSituacion } from "@/lib/formato";
+import { IconoBuscar, IconoCheck, IconoChevronAbajo, IconoSedes } from "./Iconos";
 import { StatusBadge } from "./ui";
 
 export type FaseParada = "EN_JUEGO" | "PRE_TORNEO" | "FINALIZADA";
@@ -25,6 +26,10 @@ export function etiquetaFase(fase: FaseParada): string {
 
 export function tonoFase(fase: FaseParada): "activo" | "neutro" {
   return fase === "EN_JUEGO" ? "activo" : "neutro";
+}
+
+function etiquetaBadge(p: ParadaResumen): string {
+  return etiquetaSituacion(p.situacion as Parameters<typeof etiquetaSituacion>[0]);
 }
 
 export function SelectorParada({
@@ -78,15 +83,23 @@ export function SelectorParada({
       [
         {
           titulo: "En juego",
-          items: filtradas.filter((p) => p.fase === "EN_JUEGO"),
+          items: filtradas.filter((p) => p.situacion === "EN_JUEGO"),
         },
         {
-          titulo: "Pre-torneo",
-          items: filtradas.filter((p) => p.fase === "PRE_TORNEO"),
+          titulo: "Inscripciones abiertas",
+          items: filtradas.filter((p) => p.situacion === "INSCRIPCIONES_ABIERTAS"),
+        },
+        {
+          titulo: "Inscripciones cerradas",
+          items: filtradas.filter((p) => p.situacion === "INSCRIPCIONES_CERRADAS"),
+        },
+        {
+          titulo: "Próximamente",
+          items: filtradas.filter((p) => p.situacion === "PROXIMAMENTE"),
         },
         {
           titulo: "Finalizadas",
-          items: filtradas.filter((p) => p.fase === "FINALIZADA"),
+          items: filtradas.filter((p) => p.situacion === "FINALIZADA"),
         },
       ].filter((g) => g.items.length > 0),
     [filtradas],
@@ -122,21 +135,27 @@ export function SelectorParada({
         }}
         title={
           colapsada && paradaActiva
-            ? `${paradaActiva.ciudad} · ${etiquetaFase(paradaActiva.fase)}`
+            ? `${paradaActiva.ciudad} · ${etiquetaBadge(paradaActiva)}`
             : undefined
         }
         aria-haspopup="listbox"
         aria-expanded={abierto}
-        className={`w-full cursor-pointer rounded-[10px] border text-left transition-opacity ${enRutaGlobal ? "opacity-55 hover:opacity-85" : "opacity-100"
+        className={`relative w-full cursor-pointer rounded-[10px] border text-left transition-opacity ${enRutaGlobal ? "opacity-55 hover:opacity-85" : "opacity-100"
           } ${colapsada
-            ? "flex h-10 items-center justify-center border-white/15 bg-white/10 text-[12px] font-extrabold text-white"
+            ? "flex h-10 items-center justify-center border-white/15 bg-white/10 text-white hover:bg-white/[0.15]"
             : "border-white/15 bg-white/[0.06] px-2.5 py-2 text-white hover:bg-white/[0.1]"
           }`}
       >
         {colapsada ? (
-          <span>
-            {(paradaActiva?.ciudad ?? "P").slice(0, 2).toUpperCase()}
-          </span>
+          <>
+            <IconoSedes size={18} />
+            {paradaActiva?.situacion === "EN_JUEGO" && (
+              <span
+                aria-hidden
+                className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#c3e72e] ring-2 ring-[#0f2147]"
+              />
+            )}
+          </>
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
@@ -156,7 +175,7 @@ export function SelectorParada({
                   tono={tonoFase(paradaActiva.fase)}
                   className="!px-2 !py-0 !text-[10px]"
                 >
-                  {etiquetaFase(paradaActiva.fase)}
+                  {etiquetaBadge(paradaActiva)}
                 </StatusBadge>
               </div>
             )}
@@ -168,7 +187,7 @@ export function SelectorParada({
         <div
           role="listbox"
           aria-label="Seleccionar parada"
-          className={`absolute z-[65] w-[264px] overflow-hidden rounded-[12px] border shadow-[0_18px_40px_rgba(9,21,48,0.28)] ${colapsada ? "left-[60px] top-3" : "left-3.5 top-[calc(100%-2px)]"
+          className={`absolute z-[70] w-[296px] overflow-hidden rounded-[12px] border shadow-[0_18px_40px_rgba(9,21,48,0.28)] ${colapsada ? "left-[60px] top-3" : "left-3.5 top-[calc(100%-2px)]"
             }`}
           style={{
             background: "var(--lep-surface, #ffffff)",
@@ -231,33 +250,33 @@ export function SelectorParada({
                           setAbierto(false);
                           onSeleccionar(item.id);
                         }}
-                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] hover:bg-[#f1f5f9]"
+                        className="flex w-full cursor-pointer flex-col gap-1.5 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] hover:bg-[#f1f5f9]"
                         style={{
                           background: activa ? "#f1f5f9" : "transparent",
                           color: "var(--lep-navy, #0f2147)",
                         }}
                       >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 truncate font-bold">
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-1.5 font-bold">
                             {activa && (
                               <IconoCheck size={13} className="shrink-0" />
                             )}
                             <span className="truncate">{item.ciudad}</span>
                           </div>
-                          <div
-                            className="truncate text-[11px]"
-                            style={{ color: "var(--lep-text-muted, #5b677c)" }}
+                          <StatusBadge
+                            tono={tonoFase(item.fase)}
+                            className="shrink-0 !px-2 !py-0 !text-[9.5px]"
                           >
-                            {item.estadoNombre}
-                            {item.temporada ? ` · ${item.numero}.ª ed. (${item.temporada})` : ""}
-                          </div>
+                            {etiquetaBadge(item)}
+                          </StatusBadge>
                         </div>
-                        <StatusBadge
-                          tono={tonoFase(item.fase)}
-                          className="!px-2 !py-0 !text-[10px]"
+                        <div
+                          className="truncate text-[11px]"
+                          style={{ color: "var(--lep-text-muted, #5b677c)" }}
                         >
-                          {etiquetaFase(item.fase)}
-                        </StatusBadge>
+                          {item.estadoNombre}
+                          {item.temporada ? ` · ${item.numero}.ª ed. (${item.temporada})` : ""}
+                        </div>
                       </button>
                     );
                   })}

@@ -25,6 +25,13 @@ function unirLista(items: string[]) {
   return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
 }
 
+function enlaceContacto(valor: string): string | null {
+  const limpio = valor.trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(limpio)) return `mailto:${limpio}`;
+  if (/^[+\d][\d\s()-]{6,}$/.test(limpio)) return `tel:${limpio.replace(/[^\d+]/g, "")}`;
+  return null;
+}
+
 /** Un solo hero por estado: texto a la izquierda y mapa completo de Venezuela a la derecha. */
 export function HeroEstado({ estado }: { estado: Estado }) {
   const n = estado.ediciones.length;
@@ -315,11 +322,21 @@ export function TarjetaEdicion({
                       Estacionamiento: {sede.estacionamiento}
                     </span>
                   )}
-                  {sede.contacto && (
-                    <span className="rounded-full border border-marino/12 bg-gris px-2.5 py-0.5">
-                      {sede.contacto}
-                    </span>
-                  )}
+                  {sede.contacto && (() => {
+                    const href = enlaceContacto(sede.contacto);
+                    return href ? (
+                      <a
+                        href={href}
+                        className="rounded-full border border-marino/12 bg-gris px-2.5 py-0.5 text-real underline underline-offset-2 hover:bg-marino/5"
+                      >
+                        {sede.contacto}
+                      </a>
+                    ) : (
+                      <span className="rounded-full border border-marino/12 bg-gris px-2.5 py-0.5">
+                        {sede.contacto}
+                      </span>
+                    );
+                  })()}
                 </div>
               )}
             </div>

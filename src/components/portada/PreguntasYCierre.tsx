@@ -10,7 +10,7 @@ const PREGUNTAS: [string, ReactNode][] = [
   [
     "¿Y si no tengo el equipo completo?",
     <>
-      <Link href="/bolsa" className={enlace}>Haz clic aquí</Link> y encuentra refuerzos
+      <Link href="/refuerzos" className={enlace}>Haz clic aquí</Link> y encuentra refuerzos
     </>,
   ],
   [

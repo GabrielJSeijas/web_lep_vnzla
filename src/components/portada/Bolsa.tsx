@@ -62,7 +62,7 @@ export function FranjaBolsa() {
               </p>
             </div>
             <Link
-              href="/bolsa?tipo=jugador"
+              href="/refuerzos?tipo=jugador"
               className="group inline-flex min-h-10 w-full max-w-[210px] items-center justify-center gap-2 rounded-full bg-[#c3e72e] px-5 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_10px_24px_-10px_rgba(0,0,0,0.5)] transition hover:bg-[#d2f542] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
             >
               <span>Soy un equipo</span>
@@ -84,7 +84,7 @@ export function FranjaBolsa() {
               </p>
             </div>
             <Link
-              href="/bolsa?tipo=equipo"
+              href="/refuerzos?tipo=equipo"
               className="group inline-flex min-h-10 w-full max-w-[210px] items-center justify-center gap-2 rounded-full bg-[#c3e72e] px-5 text-xs font-black tracking-[0.12em] text-[#0f2147] uppercase shadow-[0_10px_24px_-10px_rgba(0,0,0,0.5)] transition hover:bg-[#d2f542] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3e72e]"
             >
               <span>Soy jugador</span>
