@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DIRECCION_PENDIENTE, PREGUNTA_REFUERZOS } from "@/lib/constantes";
 import { Boton } from "@/components/Boton";
 import type { Estado } from "./DatosParada";
@@ -5,15 +6,38 @@ import type { Estado } from "./DatosParada";
 /** Invitación a enviar una solicitud de refuerzo (se revisan solo en /admin/refuerzos). */
 export function BolsaEstado() {
   return (
-    <section className="sobre-claro bg-white py-16">
-      <div className="contenedor-estado mx-auto max-w-2xl text-center">
-        <h2 className="t-antetitulo text-lima-oscuro">Refuerzos</h2>
-        <p className="mt-4 text-[17px] leading-relaxed text-texto">
+    <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#95b50d] via-[#a8cc12] to-[#c3e72e] py-14 text-[#0f2147] md:py-16">
+      <svg
+        aria-hidden
+        viewBox="0 0 1440 360"
+        className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
+        preserveAspectRatio="xMidYMid slice"
+        fill="none"
+      >
+        <polygon points="980,0 1440,0 1440,360 780,360" fill="#0f2147" fillOpacity="0.07" />
+        <line x1="978" y1="0" x2="778" y2="360" stroke="#0f2147" strokeOpacity="0.14" strokeWidth="1.2" />
+      </svg>
+
+      <div className="contenedor-estado relative z-10 mx-auto max-w-3xl text-center">
+        <p className="text-[11px] font-black tracking-[0.26em] text-[#0f2147]/75 uppercase">
+          Refuerzos
+        </p>
+        <p className="mt-3 text-lg leading-relaxed font-extrabold text-[#0f2147] sm:text-xl">
           {PREGUNTA_REFUERZOS}
         </p>
-        <div className="mt-7 flex flex-wrap justify-center gap-4">
-          <Boton href="/refuerzos?tipo=equipo">Soy jugador</Boton>
-          <Boton href="/refuerzos?tipo=jugador" variante="contorno">Soy un equipo</Boton>
+        <div className="mt-7 flex flex-wrap justify-center gap-3.5">
+          <Link
+            href="/refuerzos?tipo=equipo"
+            className="t-boton inline-flex min-h-11 items-center justify-center rounded-full bg-[#0f2147] px-7 text-[13px] text-[#c3e72e] shadow-md transition hover:bg-[#1a3e9e] hover:text-white"
+          >
+            Soy jugador
+          </Link>
+          <Link
+            href="/refuerzos?tipo=jugador"
+            className="t-boton inline-flex min-h-11 items-center justify-center rounded-full border-2 border-[#0f2147] px-7 text-[13px] text-[#0f2147] transition hover:bg-[#0f2147] hover:text-white"
+          >
+            Soy un equipo
+          </Link>
         </div>
       </div>
     </section>
