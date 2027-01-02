@@ -726,6 +726,63 @@ export function AdminShell({
           />
         )}
 
+        {!mostrarAlcanceGlobal && !colapsada && paradaActiva && opcionesFase.length > 0 && (
+          <div className="relative px-3 pb-2">
+            <button
+              type="button"
+              onClick={() => setMenuFaseAbierto((v) => !v)}
+              aria-expanded={menuFaseAbierto}
+              className="flex w-full cursor-pointer items-center justify-between rounded-[8px] border border-white/[0.12] bg-white/[0.05] px-2.5 py-1.5 text-[11px] font-bold text-[#c9d6eb] transition hover:bg-white/[0.1]"
+            >
+              <span>Fase: {etiquetaFase(paradaActiva.fase)}</span>
+              <IconoChevronAbajo size={12} />
+            </button>
+            {menuFaseAbierto && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setMenuFaseAbierto(false)}
+                />
+                <div
+                  className="absolute inset-x-3 top-[calc(100%-2px)] z-50 overflow-hidden rounded-[10px] border p-1.5 shadow-[0_14px_30px_rgba(9,21,48,0.28)]"
+                  style={{
+                    background: "#ffffff",
+                    borderColor: "var(--lep-border-strong, #cbd5e1)",
+                  }}
+                >
+                  <div
+                    className="border-b px-2.5 py-1.5 text-[11px] font-semibold"
+                    style={{
+                      borderBottomColor: "var(--lep-border, #e2e8f0)",
+                      color: "var(--lep-text-muted, #5b677c)",
+                    }}
+                  >
+                    Fase actual: {etiquetaFase(paradaActiva.fase)}
+                  </div>
+                  {opcionesFase.map((opt) => (
+                    <button
+                      key={opt.hacia}
+                      type="button"
+                      onClick={() => {
+                        setMenuFaseAbierto(false);
+                        setTransicionPend(opt);
+                      }}
+                      className="mt-1 flex w-full cursor-pointer items-center rounded-[7px] px-2.5 py-2 text-left text-[12.5px] font-bold hover:bg-[#f1f5f9]"
+                      style={{
+                        color: opt.riesgo
+                          ? "var(--lep-danger, #c81e1e)"
+                          : "var(--lep-navy, #0f2147)",
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
         <nav
           aria-label="Navegación principal del panel"
           className="flex-1 overflow-y-auto px-2.5 py-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
@@ -745,15 +802,45 @@ export function AdminShell({
           )}
         </nav>
 
-        <button
-          type="button"
-          onClick={toggleColapsar}
-          className={`flex h-11 shrink-0 cursor-pointer items-center border-t border-white/[0.08] text-[12px] font-semibold text-[#94a3b8] hover:bg-white/[0.05] hover:text-white ${colapsada ? "justify-center px-2" : "gap-2 px-4"
-            }`}
-        >
-          {colapsada ? <IconoExpandir size={16} /> : <IconoColapsar size={16} />}
-          {!colapsada && <span>Colapsar menú</span>}
-        </button>
+        <div className="shrink-0 border-t border-white/[0.08]">
+          {!colapsada ? (
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-[12px] font-bold text-white">{usuario}</p>
+                <p className="truncate text-[10.5px] text-[#94a3b8]">{rolTexto}</p>
+              </div>
+              <form action={cerrarSesion}>
+                <button
+                  type="submit"
+                  className="cursor-pointer rounded-md border border-white/[0.14] bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-[#e2e8f0] transition hover:bg-white/[0.14] hover:text-white"
+                >
+                  Salir
+                </button>
+              </form>
+            </div>
+          ) : (
+            <form action={cerrarSesion} className="flex justify-center py-2">
+              <button
+                type="submit"
+                title={`Salir (${usuario})`}
+                aria-label="Salir"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-white/[0.14] bg-white/[0.06] text-[11px] font-extrabold text-[#e2e8f0] transition hover:bg-white/[0.14] hover:text-white"
+              >
+                ⏻
+              </button>
+            </form>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleColapsar}
+            className={`flex h-11 w-full cursor-pointer items-center border-t border-white/[0.08] text-[12px] font-semibold text-[#94a3b8] hover:bg-white/[0.05] hover:text-white ${colapsada ? "justify-center px-2" : "gap-2 px-4"
+              }`}
+          >
+            {colapsada ? <IconoExpandir size={16} /> : <IconoColapsar size={16} />}
+            {!colapsada && <span>Colapsar menú</span>}
+          </button>
+        </div>
       </aside>
 
       {/* Drawer móvil / tablet (<=1024px) */}
@@ -926,109 +1013,7 @@ export function AdminShell({
             </div>
           </div>
 
-          {/* Controles derecha desktop/tablet */}
-          <div className="hidden items-center gap-3 sm:flex">
-            {mostrarAlcanceGlobal ? (
-              <span
-                className="inline-flex h-7 items-center rounded-full border px-3 text-[11.5px] font-extrabold whitespace-nowrap"
-                style={{
-                  background: "#eef2f6",
-                  borderColor: "var(--lep-border-strong, #cbd5e1)",
-                  color: "var(--lep-navy, #0f2147)",
-                }}
-              >
-                Alcance: Todo el circuito
-              </span>
-            ) : (
-              paradaActiva && (
-                <div className="relative">
-                  {opcionesFase.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setMenuFaseAbierto((v) => !v)}
-                      aria-expanded={menuFaseAbierto}
-                      className="inline-flex cursor-pointer items-center gap-1"
-                    >
-                      <StatusBadge tono={tonoFase(paradaActiva.fase)}>
-                        <span className="inline-flex items-center gap-1">
-                          {etiquetaFase(paradaActiva.fase)}
-                          <IconoChevronAbajo size={12} />
-                        </span>
-                      </StatusBadge>
-                    </button>
-                  ) : (
-                    <StatusBadge tono={tonoFase(paradaActiva.fase)}>
-                      {etiquetaFase(paradaActiva.fase)}
-                    </StatusBadge>
-                  )}
-
-                  {menuFaseAbierto && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-40"
-                        onClick={() => setMenuFaseAbierto(false)}
-                      />
-                      <div
-                        className="absolute right-0 top-[calc(100%+6px)] z-50 w-[240px] overflow-hidden rounded-[10px] border p-1.5 shadow-[0_14px_30px_rgba(9,21,48,0.18)]"
-                        style={{
-                          background: "#ffffff",
-                          borderColor: "var(--lep-border-strong, #cbd5e1)",
-                        }}
-                      >
-                        <div
-                          className="border-b px-2.5 py-1.5 text-[11px] font-semibold"
-                          style={{
-                            borderBottomColor: "var(--lep-border, #e2e8f0)",
-                            color: "var(--lep-text-muted, #5b677c)",
-                          }}
-                        >
-                          Fase actual: {etiquetaFase(paradaActiva.fase)}
-                        </div>
-                        {opcionesFase.map((opt) => (
-                          <button
-                            key={opt.hacia}
-                            type="button"
-                            onClick={() => {
-                              setMenuFaseAbierto(false);
-                              setTransicionPend(opt);
-                            }}
-                            className="mt-1 flex w-full cursor-pointer items-center rounded-[7px] px-2.5 py-2 text-left text-[12.5px] font-bold hover:bg-[#f1f5f9]"
-                            style={{
-                              color: opt.riesgo
-                                ? "var(--lep-danger, #c81e1e)"
-                                : "var(--lep-navy, #0f2147)",
-                            }}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-              )
-            )}
-
-            <span
-              className="border-l pl-3 text-[12.5px] font-semibold whitespace-nowrap"
-              style={{
-                borderLeftColor: "var(--lep-border, #e2e8f0)",
-                color: "var(--lep-navy, #0f2147)",
-              }}
-            >
-              {usuario} · {rolTexto}
-            </span>
-
-            <form action={cerrarSesion}>
-              <button
-                type="submit"
-                className="cursor-pointer text-[12px] font-bold hover:underline"
-                style={{ color: "var(--lep-text-muted, #5b677c)" }}
-              >
-                Salir
-              </button>
-            </form>
-          </div>
+          {/* Controles derecha integrados en el sidebar fijo */}
 
           {/* Botón compacto móvil 390px */}
           <div className="relative sm:hidden">
