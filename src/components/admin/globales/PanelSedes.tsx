@@ -150,7 +150,9 @@ export function PanelSedes({ sedes }: { sedes: SedeVista[] }) {
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <StatusBadge tono="neutro">
-                  {s.edicionesCount} {s.edicionesCount === 1 ? "edición" : "ediciones"}
+                  {s.edicionesCount === 0
+                    ? "Sin paradas"
+                    : `${s.edicionesCount} ${s.edicionesCount === 1 ? "parada" : "paradas"}`}
                 </StatusBadge>
                 {s.estacionamiento && (
                   <StatusBadge tono="neutro">
