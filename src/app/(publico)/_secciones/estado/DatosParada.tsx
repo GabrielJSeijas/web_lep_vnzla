@@ -164,32 +164,33 @@ export function TarjetaEdicion({
     >
       <div className="flex flex-col">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-2xl leading-tight font-black tracking-tight text-marino uppercase sm:text-[26px]">
-              {titulo}
-            </h2>
-            <p className="mt-1 text-xs font-bold tracking-wide text-texto/75 uppercase">
-              {calendario.nombre}
-            </p>
+          <div className="flex items-center gap-3.5">
+            {!sola && (
+              <div
+                aria-hidden={!sede?.logoUrl}
+                className={`grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-blanco ${
+                  sede?.logoUrl ? "p-1" : "border-2 border-dashed border-marino/15 p-2"
+                }`}
+              >
+                {sede?.logoUrl && (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
+                  </>
+                )}
+              </div>
+            )}
+            <div>
+              <h2 className="font-display text-2xl leading-tight font-black tracking-tight text-marino uppercase sm:text-[26px]">
+                {titulo}
+              </h2>
+              <p className="mt-1 text-xs font-bold tracking-wide text-texto/75 uppercase">
+                {calendario.nombre}
+              </p>
+            </div>
           </div>
           <EtiquetaSituacion situacion={parada.situacion} />
         </div>
-
-        {!sola && (
-          <div
-            aria-hidden={!sede?.logoUrl}
-            className={`mx-auto mt-5 grid size-24 place-items-center overflow-hidden rounded-full bg-blanco ${
-              sede?.logoUrl ? "p-1.5" : "border-2 border-dashed border-marino/15 p-3"
-            }`}
-          >
-            {sede?.logoUrl && (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={sede.logoUrl} alt={`Logo de ${sede.nombre}`} className="size-full object-contain" />
-              </>
-            )}
-          </div>
-        )}
 
         <dl className="mt-5 border-t border-marino/10">
           {filas.map(([nombre, valor]) => (
