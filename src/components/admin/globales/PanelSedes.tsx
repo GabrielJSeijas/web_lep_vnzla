@@ -153,14 +153,9 @@ export function PanelSedes({ sedes }: { sedes: SedeVista[] }) {
                   {s.edicionesCount} {s.edicionesCount === 1 ? "edición" : "ediciones"}
                 </StatusBadge>
                 {s.estacionamiento && (
-                  <span className="inline-flex items-center rounded-full border border-[var(--lep-border)] bg-[var(--lep-surface-muted)] px-2.5 py-0.5 font-semibold text-[var(--lep-text)]">
+                  <StatusBadge tono="neutro">
                     Estacionamiento: {s.estacionamiento}
-                  </span>
-                )}
-                {s.mapaUrl && (
-                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">
-                    Maps listo
-                  </span>
+                  </StatusBadge>
                 )}
               </div>
 
