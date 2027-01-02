@@ -77,7 +77,6 @@ export default function PaginaPatrocinio() {
               </li>
             ))}
           </ul>
-          {/* TODO(decisión): confirmar con Tony si Silver, Gold y Platinum reemplazan a los niveles del panel (circuito, regional y aliado). */}
           <div className="mt-10">
             <Boton href={`mailto:${CORREO}`} variante="marino">Contáctanos y patrocina</Boton>
           </div>
