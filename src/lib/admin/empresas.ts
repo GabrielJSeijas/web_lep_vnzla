@@ -2,6 +2,7 @@
 
 export type PaquetePatrocinio = "SILVER" | "GOLD" | "PLATINUM";
 export type NivelPatrocinio = "CIRCUITO" | "REGIONAL" | "ALIADO";
+export type TipoRelacionPatrocinio = "PATROCINANTE" | "ALIADO";
 
 export const PAQUETES_PATROCINIO: readonly PaquetePatrocinio[] = [
   "SILVER",
@@ -36,8 +37,13 @@ export type PatrocinanteEdicionEntrada = {
 export type PatrocinanteResumen = {
   nivel: NivelPatrocinio;
   paquete: PaquetePatrocinio | null;
+  esPatrocinante?: boolean;
+  esAliado?: boolean;
+  aliadoPorParada?: boolean;
+  paqueteAliado?: PaquetePatrocinio | null;
   ediciones: {
     edicionId: number;
+    tipo?: TipoRelacionPatrocinio;
     paquete: PaquetePatrocinio | null;
     edicion: EdicionRef;
   }[];
@@ -82,23 +88,55 @@ export type EtiquetaAlcance = {
   paquete: PaquetePatrocinio | null;
 };
 
-/** Resume alcance y paquete(s) para mostrar de forma compacta en la tabla de /admin/empresas. */
+/** Resume alcance y paquete(s) de ambos roles (Patrocinante y/o Aliado) para /admin/empresas. */
 export function resumirAlcance(p: PatrocinanteResumen): EtiquetaAlcance[] {
-  if (p.nivel === "ALIADO") {
-    if (p.ediciones.length === 0) return [{ texto: "Circuito", paquete: null }];
-    return p.ediciones.map((pe) => ({
-      texto: etiquetaEdicionCorta(pe.edicion),
-      paquete: null,
-    }));
+  const tieneFlag = p.esPatrocinante !== undefined || p.esAliado !== undefined;
+  const activoPat = tieneFlag ? Boolean(p.esPatrocinante) : p.nivel !== "ALIADO";
+  const activoAli = tieneFlag ? Boolean(p.esAliado) : p.nivel === "ALIADO";
+  const resultado: EtiquetaAlcance[] = [];
+
+  const ambos = activoPat && activoAli;
+  const prefPat = ambos ? "Patroc.: " : "";
+  const prefAli = ambos ? "Aliado: " : "";
+
+  if (activoPat) {
+    const edsPat = p.ediciones.filter((pe) => (pe.tipo ?? (p.nivel === "ALIADO" ? "ALIADO" : "PATROCINANTE")) === "PATROCINANTE");
+    if (p.nivel === "REGIONAL") {
+      if (edsPat.length === 0) {
+        resultado.push({ texto: `${prefPat}Por parada (sin asignar)`, paquete: null });
+      } else {
+        for (const pe of edsPat) {
+          resultado.push({
+            texto: `${prefPat}${etiquetaEdicionCorta(pe.edicion)}`,
+            paquete: pe.paquete,
+          });
+        }
+      }
+    } else {
+      resultado.push({ texto: `${prefPat}Circuito`, paquete: p.paquete });
+    }
   }
-  if (p.nivel === "CIRCUITO") {
-    return [{ texto: "Circuito", paquete: p.paquete }];
+
+  if (activoAli) {
+    const edsAli = p.ediciones.filter((pe) => (pe.tipo ?? (p.nivel === "ALIADO" ? "ALIADO" : "PATROCINANTE")) === "ALIADO");
+    if (p.aliadoPorParada) {
+      if (edsAli.length === 0) {
+        resultado.push({ texto: `${prefAli}Por parada (sin asignar)`, paquete: null });
+      } else {
+        for (const pe of edsAli) {
+          resultado.push({
+            texto: `${prefAli}${etiquetaEdicionCorta(pe.edicion)}`,
+            paquete: pe.paquete,
+          });
+        }
+      }
+    } else {
+      resultado.push({
+        texto: `${prefAli}Circuito`,
+        paquete: p.paqueteAliado ?? null,
+      });
+    }
   }
-  if (p.ediciones.length === 0) {
-    return [{ texto: "Por parada (sin asignar)", paquete: null }];
-  }
-  return p.ediciones.map((pe) => ({
-    texto: etiquetaEdicionCorta(pe.edicion),
-    paquete: pe.paquete,
-  }));
+
+  return resultado;
 }

@@ -11,7 +11,7 @@ async function Contenido() {
   const marcas = await listarMarcas();
   return (
     <div className="mx-auto max-w-[1160px]">
-      <Titulo sub="Activa en qué carrusel de portada aparece cada empresa y ajusta su orden.">
+      <Titulo sub="Activa qué logos aparecen en los 3 carruseles de portada. Puedes activar un mismo logo en más de uno.">
         Carruseles
       </Titulo>
       <GestorCarruseles empresas={marcas} />

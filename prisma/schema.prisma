@@ -87,6 +87,11 @@ enum PaquetePatrocinio {
   PLATINUM
 }
 
+enum TipoRelacionPatrocinio {
+  PATROCINANTE
+  ALIADO
+}
+
 enum TipoBolsa {
   BUSCO_EQUIPO
   BUSCO_JUGADOR
@@ -489,13 +494,17 @@ model PartidoSet {
 
 // Sin campo de precio: el patrocinio no se publica con cifras.
 model Patrocinante {
-  id        Int                @id @default(autoincrement())
-  empresaId Int                @unique
-  nivel     NivelPatrocinio
-  paquete   PaquetePatrocinio?
-  logoUrl   String?
-  orden     Int                @default(0)
-  usuarioId Int?               @unique
+  id              Int                @id @default(autoincrement())
+  empresaId       Int                @unique
+  nivel           NivelPatrocinio
+  paquete         PaquetePatrocinio?
+  esPatrocinante  Boolean            @default(false)
+  esAliado        Boolean            @default(false)
+  aliadoPorParada Boolean            @default(false)
+  paqueteAliado   PaquetePatrocinio?
+  logoUrl         String?
+  orden           Int                @default(0)
+  usuarioId       Int?               @unique
 
   empresa     Empresa               @relation(fields: [empresaId], references: [id])
   usuario     Usuario?              @relation(fields: [usuarioId], references: [id])
@@ -504,15 +513,16 @@ model Patrocinante {
 }
 
 model PatrocinanteEdicion {
-  id             Int                @id @default(autoincrement())
+  id             Int                    @id @default(autoincrement())
   patrocinanteId Int
   edicionId      Int
+  tipo           TipoRelacionPatrocinio @default(PATROCINANTE)
   paquete        PaquetePatrocinio?
 
-  patrocinante   Patrocinante       @relation(fields: [patrocinanteId], references: [id], onDelete: Cascade)
-  edicion        Edicion            @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  patrocinante   Patrocinante           @relation(fields: [patrocinanteId], references: [id], onDelete: Cascade)
+  edicion        Edicion                @relation(fields: [edicionId], references: [id], onDelete: Cascade)
 
-  @@unique([patrocinanteId, edicionId])
+  @@unique([patrocinanteId, edicionId, tipo])
   @@index([edicionId])
 }
 

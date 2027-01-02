@@ -12,6 +12,7 @@ import {
   type EdicionRef,
   type NivelPatrocinio,
   type PaquetePatrocinio,
+  type TipoRelacionPatrocinio,
 } from "@/lib/admin/empresas";
 import { PH } from "@/lib/placeholders";
 import type { Resultado } from "@/lib/resultado";
@@ -36,10 +37,15 @@ export type EmpresaFila = {
     id: number;
     nivel: NivelPatrocinio;
     paquete: PaquetePatrocinio | null;
+    esPatrocinante: boolean;
+    esAliado: boolean;
+    aliadoPorParada: boolean;
+    paqueteAliado: PaquetePatrocinio | null;
     logoUrl: string | null;
     orden: number;
     ediciones: {
       edicionId: number;
+      tipo: TipoRelacionPatrocinio;
       paquete: PaquetePatrocinio | null;
       edicion: EdicionRef;
     }[];
@@ -50,12 +56,11 @@ export type EmpresaFila = {
 };
 
 type FiltroRelacion = "todas" | "patrocinantes" | "aliados" | "equipos";
-type TipoPatrocinio = "NINGUNO" | "PRINCIPAL" | "ALIADO";
 type Alcance = "CIRCUITO" | "REGIONAL";
 
 const nombreDe = (m: EmpresaFila) => m.marca || m.nombre;
-const esPrincipal = (m: EmpresaFila) => m.patrocinante != null && m.patrocinante.nivel !== "ALIADO";
-const esAliado = (m: EmpresaFila) => m.patrocinante?.nivel === "ALIADO";
+const esPatrocinanteActivo = (m: EmpresaFila) => Boolean(m.patrocinante?.esPatrocinante);
+const esAliadoActivo = (m: EmpresaFila) => Boolean(m.patrocinante?.esAliado);
 const tieneEquipos = (m: EmpresaFila) => m.equipos > 0;
 const logoDe = (m: EmpresaFila) => m.patrocinante?.logoUrl || m.logoUrl;
 
@@ -91,6 +96,170 @@ function BloqueFormulario({
   );
 }
 
+function TarjetaRol({
+  titulo,
+  subtitulo,
+  activo,
+  onToggle,
+  alcance,
+  onAlcance,
+  paqueteCircuito,
+  onPaqueteCircuito,
+  ediciones,
+  seleccionEdiciones,
+  onToggleEdicion,
+  onPaqueteEdicion,
+}: {
+  titulo: string;
+  subtitulo: string;
+  activo: boolean;
+  onToggle: () => void;
+  alcance: Alcance;
+  onAlcance: (a: Alcance) => void;
+  paqueteCircuito: PaquetePatrocinio | "";
+  onPaqueteCircuito: (p: PaquetePatrocinio | "") => void;
+  ediciones: OpcionEdicionAdmin[];
+  seleccionEdiciones: Record<number, PaquetePatrocinio | "">;
+  onToggleEdicion: (id: number) => void;
+  onPaqueteEdicion: (id: number, p: PaquetePatrocinio | "") => void;
+}) {
+  const botonAlcance = (valor: Alcance, etiqueta: string) => (
+    <button
+      key={valor}
+      type="button"
+      aria-pressed={alcance === valor}
+      onClick={() => onAlcance(valor)}
+      className={`min-h-9 rounded-lg border px-3 text-xs font-extrabold transition ${
+        alcance === valor
+          ? "border-[var(--lep-navy)] bg-[var(--lep-navy)] text-white"
+          : "border-[var(--lep-border-strong)] bg-white text-[var(--lep-navy)] hover:bg-[var(--lep-surface-muted)]"
+      }`}
+    >
+      {etiqueta}
+    </button>
+  );
+
+  return (
+    <div
+      className={`flex flex-col gap-3 rounded-xl border p-4 transition ${
+        activo
+          ? "border-[var(--lep-navy)]/30 bg-[var(--lep-surface-muted)]/50"
+          : "border-[var(--lep-border)] bg-white"
+      }`}
+    >
+      <label className="flex cursor-pointer items-start gap-2.5">
+        <input
+          type="checkbox"
+          checked={activo}
+          onChange={onToggle}
+          className="mt-0.5 size-4 accent-[var(--lep-navy)]"
+        />
+        <div>
+          <p className="text-sm font-extrabold text-[var(--lep-navy)]">{titulo}</p>
+          <p className="text-xs text-[var(--lep-text-muted)]">{subtitulo}</p>
+        </div>
+      </label>
+
+      {activo && (
+        <div className="flex flex-col gap-3 border-t border-[var(--lep-border)] pt-3">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={`Alcance de ${titulo}`}>
+            {botonAlcance("CIRCUITO", "Todo el circuito")}
+            {botonAlcance("REGIONAL", "Por parada")}
+          </div>
+
+          {alcance === "CIRCUITO" ? (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold text-[var(--lep-navy)]">
+                Nivel comercial (todo el circuito)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onPaqueteCircuito("")}
+                  className={`min-h-8 rounded-full border px-3 text-[11px] font-bold transition ${
+                    paqueteCircuito === ""
+                      ? "border-[var(--lep-navy)] bg-[var(--lep-navy)] text-white"
+                      : "border-[var(--lep-border-strong)] bg-white text-[var(--lep-text-muted)]"
+                  }`}
+                >
+                  Sin definir
+                </button>
+                {PAQUETES_PATROCINIO.map((pq) => (
+                  <button
+                    key={pq}
+                    type="button"
+                    onClick={() => onPaqueteCircuito(pq)}
+                    className={`min-h-8 rounded-full border px-3 text-[11px] font-extrabold uppercase transition ${
+                      paqueteCircuito === pq
+                        ? CLASE_PAQUETE[pq]
+                        : "border-[var(--lep-border-strong)] bg-white text-[var(--lep-navy)] hover:bg-[var(--lep-surface-muted)]"
+                    }`}
+                  >
+                    {ETIQUETA_PAQUETE[pq]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-bold text-[var(--lep-navy)]">
+                Selecciona las paradas y su nivel (pueden variar por ciudad):
+              </p>
+              {ediciones.length === 0 ? (
+                <p className="text-xs text-[var(--lep-text-muted)]">No hay ediciones creadas aún.</p>
+              ) : (
+                <ul className="divide-y divide-[var(--lep-border)] rounded-lg border border-[var(--lep-border)] bg-white">
+                  {ediciones.map((ed) => {
+                    const marcada = ed.id in seleccionEdiciones;
+                    return (
+                      <li
+                        key={ed.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                      >
+                        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[var(--lep-navy)]">
+                          <input
+                            type="checkbox"
+                            checked={marcada}
+                            onChange={() => onToggleEdicion(ed.id)}
+                            className="size-4 accent-[var(--lep-navy)]"
+                          />
+                          <span>
+                            {etiquetaEdicionCorta(ed)}{" "}
+                            <span className="font-normal text-[var(--lep-text-muted)]">
+                              · {ed.temporada}
+                            </span>
+                          </span>
+                        </label>
+                        {marcada && (
+                          <select
+                            aria-label={`Nivel ${titulo} en ${etiquetaEdicionCorta(ed)}`}
+                            value={seleccionEdiciones[ed.id] ?? ""}
+                            onChange={(e) =>
+                              onPaqueteEdicion(ed.id, e.target.value as PaquetePatrocinio | "")
+                            }
+                            className="min-h-8 rounded-lg border border-[var(--lep-border-strong)] bg-white px-2 text-xs font-bold text-[var(--lep-navy)]"
+                          >
+                            <option value="">Sin definir</option>
+                            {PAQUETES_PATROCINIO.map((pq) => (
+                              <option key={pq} value={pq}>
+                                {ETIQUETA_PAQUETE[pq]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CamposEmpresa({
   empresa,
   ediciones,
@@ -104,46 +273,61 @@ function CamposEmpresa({
   pendienteLogo?: boolean;
   onSubirLogo?: (archivo: File) => void;
 }) {
-  const tipoInicial: TipoPatrocinio = empresa
-    ? esPrincipal(empresa)
-      ? "PRINCIPAL"
-      : esAliado(empresa)
-        ? "ALIADO"
-        : "NINGUNO"
-    : "NINGUNO";
-
-  const alcanceInicial: Alcance =
-    empresa?.patrocinante?.nivel === "REGIONAL" ||
-    (empresa?.patrocinante?.nivel === "ALIADO" && empresa.patrocinante.ediciones.length > 0)
-      ? "REGIONAL"
-      : "CIRCUITO";
-
-  const [tipo, setTipo] = useState<TipoPatrocinio>(tipoInicial);
-  const [alcance, setAlcance] = useState<Alcance>(alcanceInicial);
-  const [paqueteCircuito, setPaqueteCircuito] = useState<PaquetePatrocinio | "">(
-    empresa?.patrocinante?.paquete ?? "",
+  const p = empresa?.patrocinante;
+  const [esPat, setEsPat] = useState(Boolean(p?.esPatrocinante));
+  const [esAli, setEsAli] = useState(Boolean(p?.esAliado));
+  const [alcancePat, setAlcancePat] = useState<Alcance>(
+    p?.nivel === "REGIONAL" ? "REGIONAL" : "CIRCUITO",
   );
-  const [seleccionEdiciones, setSeleccionEdiciones] = useState<Record<number, PaquetePatrocinio | "">>(() => {
+  const [alcanceAli, setAlcanceAli] = useState<Alcance>(
+    p?.aliadoPorParada ? "REGIONAL" : "CIRCUITO",
+  );
+  const [paquetePat, setPaquetePat] = useState<PaquetePatrocinio | "">(p?.paquete ?? "");
+  const [paqueteAli, setPaqueteAli] = useState<PaquetePatrocinio | "">(p?.paqueteAliado ?? "");
+
+  const [edsPat, setEdsPat] = useState<Record<number, PaquetePatrocinio | "">>(() => {
     const mapa: Record<number, PaquetePatrocinio | ""> = {};
-    for (const pe of empresa?.patrocinante?.ediciones ?? []) {
-      mapa[pe.edicionId] = pe.paquete ?? "";
+    for (const pe of p?.ediciones ?? []) {
+      if (pe.tipo === "PATROCINANTE") mapa[pe.edicionId] = pe.paquete ?? "";
     }
     return mapa;
   });
 
-  const edicionesJson = useMemo(
+  const [edsAli, setEdsAli] = useState<Record<number, PaquetePatrocinio | "">>(() => {
+    const mapa: Record<number, PaquetePatrocinio | ""> = {};
+    for (const pe of p?.ediciones ?? []) {
+      if (pe.tipo === "ALIADO") mapa[pe.edicionId] = pe.paquete ?? "";
+    }
+    return mapa;
+  });
+
+  const edicionesPatJson = useMemo(
     () =>
       JSON.stringify(
-        Object.entries(seleccionEdiciones).map(([id, pq]) => ({
+        Object.entries(edsPat).map(([id, pq]) => ({
           edicionId: Number(id),
           paquete: pq || null,
         })),
       ),
-    [seleccionEdiciones],
+    [edsPat],
   );
 
-  function toggleEdicion(id: number) {
-    setSeleccionEdiciones((prev) => {
+  const edicionesAliJson = useMemo(
+    () =>
+      JSON.stringify(
+        Object.entries(edsAli).map(([id, pq]) => ({
+          edicionId: Number(id),
+          paquete: pq || null,
+        })),
+      ),
+    [edsAli],
+  );
+
+  const toggleEnMapa = (
+    setter: React.Dispatch<React.SetStateAction<Record<number, PaquetePatrocinio | "">>>,
+    id: number,
+  ) =>
+    setter((prev) => {
       if (id in prev) {
         const copia = { ...prev };
         delete copia[id];
@@ -151,50 +335,18 @@ function CamposEmpresa({
       }
       return { ...prev, [id]: "" };
     });
-  }
-
-  function cambiarPaqueteEdicion(id: number, pq: PaquetePatrocinio | "") {
-    setSeleccionEdiciones((prev) => ({ ...prev, [id]: pq }));
-  }
-
-  const opcionTipo = (valor: TipoPatrocinio, etiqueta: string) => (
-    <button
-      key={valor}
-      type="button"
-      aria-pressed={tipo === valor}
-      onClick={() => setTipo(valor)}
-      className={`min-h-10 rounded-lg border px-3.5 text-xs font-extrabold transition ${
-        tipo === valor
-          ? "border-[var(--lep-navy)] bg-[var(--lep-navy)] text-white"
-          : "border-[var(--lep-border-strong)] bg-white text-[var(--lep-navy)] hover:bg-[var(--lep-surface-muted)]"
-      }`}
-    >
-      {etiqueta}
-    </button>
-  );
-
-  const opcionAlcance = (valor: Alcance, etiqueta: string) => (
-    <button
-      key={valor}
-      type="button"
-      aria-pressed={alcance === valor}
-      onClick={() => setAlcance(valor)}
-      className={`min-h-10 rounded-lg border px-3.5 text-xs font-extrabold transition ${
-        alcance === valor
-          ? "border-[var(--lep-navy)] bg-[var(--lep-navy)] text-white"
-          : "border-[var(--lep-border-strong)] bg-white text-[var(--lep-navy)] hover:bg-[var(--lep-surface-muted)]"
-      }`}
-    >
-      {etiqueta}
-    </button>
-  );
 
   return (
     <div className="flex flex-col gap-4">
-      <input type="hidden" name="tipoPatrocinio" value={tipo} />
-      <input type="hidden" name="alcance" value={alcance} />
-      <input type="hidden" name="paqueteCircuito" value={paqueteCircuito} />
-      <input type="hidden" name="edicionesJson" value={edicionesJson} />
+      <input type="hidden" name="rolesForm" value="1" />
+      <input type="hidden" name="esPatrocinante" value={esPat ? "1" : "0"} />
+      <input type="hidden" name="esAliado" value={esAli ? "1" : "0"} />
+      <input type="hidden" name="alcancePatrocinante" value={alcancePat} />
+      <input type="hidden" name="alcanceAliado" value={alcanceAli} />
+      <input type="hidden" name="paquetePatrocinante" value={paquetePat} />
+      <input type="hidden" name="paqueteAliado" value={paqueteAli} />
+      <input type="hidden" name="edicionesPatrocinanteJson" value={edicionesPatJson} />
+      <input type="hidden" name="edicionesAliadoJson" value={edicionesAliJson} />
 
       <BloqueFormulario
         titulo="1. Datos de la empresa"
@@ -214,14 +366,14 @@ function CamposEmpresa({
             nombre="marca"
             placeholder={PH.marca}
             defaultValue={empresa?.marca ?? ""}
-            ayuda="Nombre comercial visible en la web y el panel (equipos, tablas y vista previa)."
+            ayuda="Nombre comercial visible en la web y el panel."
           />
           <Texto
             etiqueta="Sector (opcional)"
             nombre="sector"
             placeholder={PH.sector}
             defaultValue={empresa?.sector ?? ""}
-            ayuda="Rubro de la empresa (dato interno; si se deja vacío guarda «Por definir»)."
+            ayuda="Rubro de la empresa (si queda vacío guarda «Por definir»)."
           />
           {esNueva ? (
             <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -273,17 +425,39 @@ function CamposEmpresa({
       </BloqueFormulario>
 
       <BloqueFormulario
-        titulo="2. Relación comercial con la LEP"
-        descripcion="Define si esta empresa patrocina o es aliada. La condición de «Equipo» se vincula sola cuando se inscribe o crea un equipo en una edición."
+        titulo="2. Roles comerciales (puedes activar ambos a la vez)"
+        descripcion="Una misma empresa puede ser Patrocinante, Aliado y Equipo simultáneamente. Desactivar un rol no borra el histórico de paradas."
       >
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Relación comercial">
-          {opcionTipo("NINGUNO", "Ninguna (solo empresa / equipo)")}
-          {opcionTipo("PRINCIPAL", "Patrocinante")}
-          {opcionTipo("ALIADO", "Aliado")}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <TarjetaRol
+            titulo="Patrocinante"
+            subtitulo="Patrocinio principal de todo el circuito o por parada."
+            activo={esPat}
+            onToggle={() => setEsPat((v) => !v)}
+            alcance={alcancePat}
+            onAlcance={setAlcancePat}
+            paqueteCircuito={paquetePat}
+            onPaqueteCircuito={setPaquetePat}
+            ediciones={ediciones}
+            seleccionEdiciones={edsPat}
+            onToggleEdicion={(id) => toggleEnMapa(setEdsPat, id)}
+            onPaqueteEdicion={(id, pq) => setEdsPat((prev) => ({ ...prev, [id]: pq }))}
+          />
+          <TarjetaRol
+            titulo="Aliado"
+            subtitulo="Alianza comercial de todo el circuito o por parada."
+            activo={esAli}
+            onToggle={() => setEsAli((v) => !v)}
+            alcance={alcanceAli}
+            onAlcance={setAlcanceAli}
+            paqueteCircuito={paqueteAli}
+            onPaqueteCircuito={setPaqueteAli}
+            ediciones={ediciones}
+            seleccionEdiciones={edsAli}
+            onToggleEdicion={(id) => toggleEnMapa(setEdsAli, id)}
+            onPaqueteEdicion={(id, pq) => setEdsAli((prev) => ({ ...prev, [id]: pq }))}
+          />
         </div>
-        <p className="text-xs text-[var(--lep-text-muted)]">
-          Por ahora una empresa entra en Patrocinante o en Aliado (no ambas a la vez).
-        </p>
         {esNueva && (
           <label className="mt-1 flex min-h-10 cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--lep-navy)]">
             <input type="checkbox" name="equipo" className="size-4 accent-[var(--lep-navy)]" />
@@ -291,115 +465,6 @@ function CamposEmpresa({
           </label>
         )}
       </BloqueFormulario>
-
-      {(tipo === "PRINCIPAL" || tipo === "ALIADO") && (
-        <BloqueFormulario
-          titulo={tipo === "PRINCIPAL" ? "3. Alcance y nivel comercial" : "3. Alcance del aliado"}
-          descripcion={
-            tipo === "PRINCIPAL"
-              ? "Indica si el patrocinio cubre toda la temporada nacional o solo paradas específicas, y asigna su paquete (Silver, Gold o Platinum)."
-              : "Indica si el aliado apoya toda la temporada nacional o solo paradas específicas."
-          }
-        >
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[var(--lep-navy)]">
-              {tipo === "PRINCIPAL" ? "Alcance del patrocinio" : "Alcance del aliado"}
-            </span>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Alcance">
-              {opcionAlcance("CIRCUITO", "Todo el circuito")}
-              {opcionAlcance("REGIONAL", "Por parada")}
-            </div>
-            <p className="text-xs text-[var(--lep-text-muted)]">
-              Elige «Todo el circuito» para cubrir las 8 paradas o «Por parada» para guardar el histórico exacto de cada ciudad.
-            </p>
-          </div>
-
-          {alcance === "CIRCUITO" ? (
-            tipo === "PRINCIPAL" && (
-              <label className="flex max-w-xs flex-col gap-1 text-sm font-semibold">
-                Nivel comercial (todo el circuito)
-                <select
-                  value={paqueteCircuito}
-                  onChange={(e) => setPaqueteCircuito(e.target.value as PaquetePatrocinio | "")}
-                  className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-white px-3 text-sm"
-                >
-                  <option value="">Sin definir</option>
-                  {PAQUETES_PATROCINIO.map((pq) => (
-                    <option key={pq} value={pq}>
-                      {ETIQUETA_PAQUETE[pq]}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-xs font-normal text-[var(--lep-text-muted)]">
-                  Paquete contratado para toda la temporada nacional.
-                </span>
-              </label>
-            )
-          ) : (
-            <div className="flex flex-col gap-2">
-              <p className="text-xs font-bold text-[var(--lep-navy)]">
-                {tipo === "PRINCIPAL"
-                  ? "Selecciona cada parada patrocinada y su nivel comercial:"
-                  : "Selecciona cada parada donde participa el aliado:"}
-              </p>
-              {ediciones.length === 0 ? (
-                <p className="text-xs text-[var(--lep-text-muted)]">
-                  No hay ediciones creadas aún.
-                </p>
-              ) : (
-                <ul className="divide-y divide-[var(--lep-border)] rounded-lg border border-[var(--lep-border)] bg-[var(--lep-surface-muted)]">
-                  {ediciones.map((ed) => {
-                    const activa = ed.id in seleccionEdiciones;
-                    return (
-                      <li
-                        key={ed.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5"
-                      >
-                        <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-[var(--lep-navy)]">
-                          <input
-                            type="checkbox"
-                            checked={activa}
-                            onChange={() => toggleEdicion(ed.id)}
-                            className="size-4 accent-[var(--lep-navy)]"
-                          />
-                          <span>
-                            {etiquetaEdicionCorta(ed)}{" "}
-                            <span className="text-xs font-normal text-[var(--lep-text-muted)]">
-                              · {ed.temporada}
-                            </span>
-                          </span>
-                        </label>
-                        {activa && tipo === "PRINCIPAL" && (
-                          <select
-                            aria-label={`Nivel en ${etiquetaEdicionCorta(ed)}`}
-                            value={seleccionEdiciones[ed.id] ?? ""}
-                            onChange={(e) =>
-                              cambiarPaqueteEdicion(ed.id, e.target.value as PaquetePatrocinio | "")
-                            }
-                            className="min-h-9 rounded-lg border border-[var(--lep-border-strong)] bg-white px-2.5 text-xs font-bold text-[var(--lep-navy)]"
-                          >
-                            <option value="">Sin definir</option>
-                            {PAQUETES_PATROCINIO.map((pq) => (
-                              <option key={pq} value={pq}>
-                                {ETIQUETA_PAQUETE[pq]}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {tipo === "PRINCIPAL" && (
-                <p className="text-xs text-[var(--lep-text-muted)]">
-                  Puedes asignar un nivel distinto (Silver, Gold o Platinum) para cada parada.
-                </p>
-              )}
-            </div>
-          )}
-        </BloqueFormulario>
-      )}
     </div>
   );
 }
@@ -425,8 +490,8 @@ export function GestorEmpresas({
   const cuentas = useMemo(
     () => ({
       todas: empresas.length,
-      patrocinantes: empresas.filter(esPrincipal).length,
-      aliados: empresas.filter(esAliado).length,
+      patrocinantes: empresas.filter(esPatrocinanteActivo).length,
+      aliados: empresas.filter(esAliadoActivo).length,
       equipos: empresas.filter(tieneEquipos).length,
     }),
     [empresas],
@@ -435,8 +500,8 @@ export function GestorEmpresas({
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     return empresas.filter((m) => {
-      if (filtro === "patrocinantes" && !esPrincipal(m)) return false;
-      if (filtro === "aliados" && !esAliado(m)) return false;
+      if (filtro === "patrocinantes" && !esPatrocinanteActivo(m)) return false;
+      if (filtro === "aliados" && !esAliadoActivo(m)) return false;
       if (filtro === "equipos") {
         if (!tieneEquipos(m)) return false;
         if (edicionFiltro !== "todas") {
@@ -492,7 +557,7 @@ export function GestorEmpresas({
             Directorio maestro de marcas, patrocinantes, aliados y equipos.
           </p>
           <p className="mt-0.5 text-xs" style={{ color: "var(--lep-text-muted, #5b677c)" }}>
-            Para activar qué logos salen en portada y ordenar los carruseles, ve a{" "}
+            Para activar qué logos salen en los carruseles de portada, ve a{" "}
             {enlaceCarruseles ?? (
               <span className="font-bold text-[var(--lep-navy)]">Carruseles</span>
             )}
@@ -530,7 +595,7 @@ export function GestorEmpresas({
               className="min-h-10 w-64 max-w-full rounded-lg border border-[var(--lep-border-strong)] bg-white px-3 text-sm"
             />
             <p className="mt-1 text-[11px] text-[var(--lep-text-muted)]">
-              Haz clic en una fila para editar sus datos, logo, alcance y nivel.
+              Haz clic en una fila para editar sus datos, logo, roles, alcance y nivel.
             </p>
           </div>
 
@@ -619,12 +684,12 @@ export function GestorEmpresas({
 
                         <td className="px-3 py-3.5">
                           <div className="flex flex-wrap gap-1.5">
-                            {esPrincipal(m) && (
+                            {esPatrocinanteActivo(m) && (
                               <span className="inline-flex rounded-full bg-[#0f2147] px-2.5 py-0.5 text-[11px] font-bold text-[#c3e72e]">
                                 Patrocinante
                               </span>
                             )}
-                            {esAliado(m) && (
+                            {esAliadoActivo(m) && (
                               <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-800">
                                 Aliado
                               </span>
@@ -634,7 +699,7 @@ export function GestorEmpresas({
                                 Equipo
                               </span>
                             )}
-                            {!esPrincipal(m) && !esAliado(m) && !tieneEquipos(m) && (
+                            {!esPatrocinanteActivo(m) && !esAliadoActivo(m) && !tieneEquipos(m) && (
                               <span className="text-xs text-[var(--lep-text-soft)]">—</span>
                             )}
                           </div>

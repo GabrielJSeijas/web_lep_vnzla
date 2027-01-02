@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import type { NivelPatrocinio } from "@/lib/admin/empresas";
 import type { Resultado } from "@/lib/resultado";
-import { alternarCarrusel, alternarNivelMarca, guardarOrdenCarrusel } from "@/server/actions/admin/patrocinio";
+import { alternarCarrusel, alternarNivelMarca } from "@/server/actions/admin/patrocinio";
 import { useToast } from "../ToastProvider";
 import { MiniLogoEmpresa } from "../empresas/MiniLogoEmpresa";
 
@@ -15,20 +14,18 @@ export type EmpresaCarruselFila = {
   marca: string | null;
   logoUrl: string | null;
   mostrarEnCarrusel: boolean;
-  ordenCarrusel: number;
   patrocinante: {
     id: number;
-    nivel: NivelPatrocinio;
+    esPatrocinante: boolean;
+    esAliado: boolean;
     logoUrl: string | null;
-    orden: number;
   } | null;
 };
 
 type Filtro = "todas" | "en" | "sin";
 const nombreDe = (m: EmpresaCarruselFila) => m.marca || m.nombre;
-const esPrincipal = (m: EmpresaCarruselFila) =>
-  m.patrocinante != null && m.patrocinante.nivel !== "ALIADO";
-const esAliado = (m: EmpresaCarruselFila) => m.patrocinante?.nivel === "ALIADO";
+const esPatrocinante = (m: EmpresaCarruselFila) => Boolean(m.patrocinante?.esPatrocinante);
+const esAliado = (m: EmpresaCarruselFila) => Boolean(m.patrocinante?.esAliado);
 const logoDe = (m: EmpresaCarruselFila) => m.patrocinante?.logoUrl || m.logoUrl;
 
 /** Interruptor tipo iPhone: encendido en lima, apagado en gris. */
@@ -68,80 +65,6 @@ function Interruptor({
   );
 }
 
-function InputOrden({
-  prefijo,
-  valorInicial,
-  etiqueta,
-  deshabilitado,
-  onGuardar,
-}: {
-  prefijo: string;
-  valorInicial: number;
-  etiqueta: string;
-  deshabilitado: boolean;
-  onGuardar: (n: number) => void;
-}) {
-  const base = Math.max(1, valorInicial);
-  const [valor, setValor] = useState(String(base));
-
-  function confirmar(candidato?: number) {
-    const num = candidato ?? Number(valor);
-    if (!Number.isInteger(num) || num < 1 || num > 999) {
-      setValor(String(base));
-      return;
-    }
-    if (num === valorInicial) {
-      setValor(String(num));
-      return;
-    }
-    setValor(String(num));
-    onGuardar(num);
-  }
-
-  return (
-    <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-[var(--lep-border-strong)] bg-white shadow-2xs">
-      <span className="flex h-full items-center border-r border-[var(--lep-border)] bg-[var(--lep-surface-muted)] px-2 text-[10px] font-extrabold text-[var(--lep-navy)]">
-        {prefijo}
-      </span>
-      <button
-        type="button"
-        disabled={deshabilitado || base <= 1}
-        aria-label={`Subir prioridad (${etiqueta})`}
-        onClick={() => confirmar(Math.max(1, base - 1))}
-        className="flex h-full w-6 items-center justify-center text-xs font-black text-[var(--lep-navy)] transition hover:bg-[var(--lep-surface-muted)] disabled:cursor-not-allowed disabled:opacity-30"
-      >
-        −
-      </button>
-      <input
-        type="text"
-        inputMode="numeric"
-        maxLength={3}
-        value={valor}
-        disabled={deshabilitado}
-        aria-label={etiqueta}
-        onChange={(e) => setValor(e.target.value.replace(/\D/g, ""))}
-        onBlur={() => confirmar()}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            confirmar();
-          }
-        }}
-        className="h-full w-8 bg-transparent text-center font-mono text-xs font-extrabold text-[var(--lep-navy)] focus:outline-none"
-      />
-      <button
-        type="button"
-        disabled={deshabilitado || base >= 999}
-        aria-label={`Bajar prioridad (${etiqueta})`}
-        onClick={() => confirmar(Math.min(999, base + 1))}
-        className="flex h-full w-6 items-center justify-center text-xs font-black text-[var(--lep-navy)] transition hover:bg-[var(--lep-surface-muted)] disabled:cursor-not-allowed disabled:opacity-30"
-      >
-        +
-      </button>
-    </div>
-  );
-}
-
 function FilaVista({ titulo, marcas }: { titulo: string; marcas: EmpresaCarruselFila[] }) {
   return (
     <div className="flex flex-col gap-2 border-b border-[var(--lep-border)] py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4">
@@ -170,43 +93,26 @@ export function GestorCarruseles({ empresas }: { empresas: EmpresaCarruselFila[]
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todas");
 
-  const principales = useMemo(
-    () =>
-      empresas
-        .filter(esPrincipal)
-        .sort(
-          (a, b) =>
-            a.patrocinante!.orden - b.patrocinante!.orden ||
-            nombreDe(a).localeCompare(nombreDe(b), "es"),
-        ),
+  const ordenarAlfabeticamente = (lista: EmpresaCarruselFila[]) =>
+    [...lista].sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), "es"));
+
+  const patrocinantes = useMemo(
+    () => ordenarAlfabeticamente(empresas.filter(esPatrocinante)),
     [empresas],
   );
   const aliados = useMemo(
-    () =>
-      empresas
-        .filter(esAliado)
-        .sort(
-          (a, b) =>
-            a.patrocinante!.orden - b.patrocinante!.orden ||
-            nombreDe(a).localeCompare(nombreDe(b), "es"),
-        ),
+    () => ordenarAlfabeticamente(empresas.filter(esAliado)),
     [empresas],
   );
   const equipos = useMemo(
-    () =>
-      empresas
-        .filter((m) => m.mostrarEnCarrusel)
-        .sort(
-          (a, b) =>
-            a.ordenCarrusel - b.ordenCarrusel || nombreDe(a).localeCompare(nombreDe(b), "es"),
-        ),
+    () => ordenarAlfabeticamente(empresas.filter((m) => m.mostrarEnCarrusel)),
     [empresas],
   );
 
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     return empresas.filter((m) => {
-      const enCarrusel = esPrincipal(m) || esAliado(m) || m.mostrarEnCarrusel;
+      const enCarrusel = esPatrocinante(m) || esAliado(m) || m.mostrarEnCarrusel;
       if (filtro === "en" && !enCarrusel) return false;
       if (filtro === "sin" && enCarrusel) return false;
       return !q || `${m.nombre} ${m.marca ?? ""}`.toLowerCase().includes(q);
@@ -242,18 +148,22 @@ export function GestorCarruseles({ empresas }: { empresas: EmpresaCarruselFila[]
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
+      <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs font-semibold text-blue-950">
+        Orden automático: jerarquía <span className="font-extrabold">Patrocinantes → Aliados → Equipos</span>, y orden alfabético dentro de cada fila.
+      </div>
+
       <section aria-label="Vista previa en portada" className="rounded-2xl bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-extrabold text-[var(--lep-navy)]">
             Vista previa en portada (sobre blanco)
           </h2>
           <p className="text-xs text-[var(--lep-text-muted)]">
-            Así aparecen los 3 carruseles en orden jerárquico.
+            Una misma marca puede aparecer en varios carruseles a la vez.
           </p>
         </div>
         <div className="mt-2">
-          <FilaVista titulo="Patrocinantes principales" marcas={principales} />
+          <FilaVista titulo="Patrocinantes" marcas={patrocinantes} />
           <FilaVista titulo="Aliados" marcas={aliados} />
           <FilaVista titulo="Equipos" marcas={equipos} />
         </div>
@@ -270,8 +180,8 @@ export function GestorCarruseles({ empresas }: { empresas: EmpresaCarruselFila[]
                 </span>
               </h2>
               <p className="mt-0.5 text-xs text-[var(--lep-text-muted)]">
-                Los interruptores y el orden actualizan la portada al instante. Menor número sale
-                primero (en empate, orden alfabético). Para editar datos o logos, ve a{" "}
+                Los interruptores actualizan la portada al instante y no borran el histórico de
+                paradas. Para editar datos, alcance o logos, ve a{" "}
                 <Link href="/admin/empresas" className="font-bold text-[var(--lep-navy)] underline">
                   Empresas
                 </Link>
@@ -306,22 +216,26 @@ export function GestorCarruseles({ empresas }: { empresas: EmpresaCarruselFila[]
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[660px] text-sm">
+            <table className="w-full min-w-[560px] text-sm">
               <thead>
                 <tr className="border-b border-[var(--lep-border)] bg-[var(--lep-surface-muted)] text-left text-xs font-extrabold tracking-wide text-[var(--lep-text-muted)] uppercase">
-                  <th className="px-5 py-3">Marca</th>
-                  <th className="px-3 py-3 text-center">Principal</th>
-                  <th className="px-3 py-3 text-center">Aliado</th>
-                  <th className="px-3 py-3 text-center">Equipo</th>
-                  <th className="px-5 py-3 text-right">Orden</th>
+                  <th className="px-5 py-3">Empresa</th>
+                  <th className="px-3 py-3 text-center">Patrocinantes</th>
+                  <th className="px-3 py-3 text-center">Aliados</th>
+                  <th className="px-5 py-3 text-center">Equipos</th>
                 </tr>
               </thead>
               <tbody>
                 {visibles.map((m) => {
                   const nombre = nombreDe(m);
-                  const activoP = esPrincipal(m);
+                  const activoP = esPatrocinante(m);
                   const activoA = esAliado(m);
                   const activoE = m.mostrarEnCarrusel;
+                  const roles = [
+                    activoP ? "Patrocinante" : null,
+                    activoA ? "Aliado" : null,
+                    activoE ? "Equipo" : null,
+                  ].filter(Boolean);
                   return (
                     <tr
                       key={m.id}
@@ -330,13 +244,20 @@ export function GestorCarruseles({ empresas }: { empresas: EmpresaCarruselFila[]
                       <td className="px-5 py-2.5">
                         <div className="flex items-center gap-3">
                           <MiniLogoEmpresa url={logoDe(m)} nombre={nombre} grande />
-                          <span className="font-extrabold text-[var(--lep-navy)]">{nombre}</span>
+                          <div className="min-w-0">
+                            <p className="font-extrabold text-[var(--lep-navy)]">{nombre}</p>
+                            {roles.length > 0 && (
+                              <p className="text-[11px] text-[var(--lep-text-muted)]">
+                                {roles.join(" · ")}
+                              </p>
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td className="px-3 py-2.5 text-center">
                         <Interruptor
                           activo={activoP}
-                          etiqueta={`${nombre} en principales`}
+                          etiqueta={`${nombre} en patrocinantes`}
                           deshabilitado={pendiente}
                           onCambiar={() => correr(() => alternarNivelMarca(m.id, "principal"))}
                         />
@@ -349,47 +270,13 @@ export function GestorCarruseles({ empresas }: { empresas: EmpresaCarruselFila[]
                           onCambiar={() => correr(() => alternarNivelMarca(m.id, "aliado"))}
                         />
                       </td>
-                      <td className="px-3 py-2.5 text-center">
+                      <td className="px-5 py-2.5 text-center">
                         <Interruptor
                           activo={activoE}
                           etiqueta={`${nombre} en equipos`}
                           deshabilitado={pendiente}
                           onCambiar={() => correr(() => alternarCarrusel(m.id))}
                         />
-                      </td>
-                      <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                        {!activoP && !activoA && !activoE ? (
-                          <span className="text-xs text-[var(--lep-text-soft)]">—</span>
-                        ) : (
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            {(activoP || activoA) && (
-                              <InputOrden
-                                key={`p-${m.id}-${m.patrocinante!.orden}`}
-                                prefijo={activoP ? "P" : "A"}
-                                valorInicial={m.patrocinante!.orden}
-                                etiqueta={`Orden de ${nombre} en ${activoP ? "principales" : "aliados"}`}
-                                deshabilitado={pendiente}
-                                onGuardar={(n) =>
-                                  correr(() =>
-                                    guardarOrdenCarrusel(m.id, { ordenPatrocinante: n }),
-                                  )
-                                }
-                              />
-                            )}
-                            {activoE && (
-                              <InputOrden
-                                key={`e-${m.id}-${m.ordenCarrusel}`}
-                                prefijo="E"
-                                valorInicial={m.ordenCarrusel}
-                                etiqueta={`Orden de ${nombre} en equipos`}
-                                deshabilitado={pendiente}
-                                onGuardar={(n) =>
-                                  correr(() => guardarOrdenCarrusel(m.id, { ordenEquipos: n }))
-                                }
-                              />
-                            )}
-                          </div>
-                        )}
                       </td>
                     </tr>
                   );
