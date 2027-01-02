@@ -59,12 +59,18 @@ export async function guardarSede(id: number, _prev: Resultado | null, fd: FormD
       return { ok: false, mensaje: "No encontramos esa sede." };
     }
     if (existente && existente.estadoId !== d.estadoId) {
-      return {
-        ok: false,
-        mensaje: "El estado de una sede no se puede cambiar una vez creada. Si abrieron en otro estado, crea una sede nueva.",
-      };
+      const usos = await db.edicion.count({ where: { sedeId: id } });
+      if (usos > 0) {
+        return {
+          ok: false,
+          mensaje: "Esta sede tiene paradas asignadas. Reasígnalas en Ediciones para cambiar el estado.",
+        };
+      }
     }
-    const slug = existente ? existente.slug : await slugUnico(d.estadoId, d.slug || d.nombre, id);
+    const slug =
+      existente && existente.estadoId === d.estadoId
+        ? existente.slug
+        : await slugUnico(d.estadoId, d.slug || d.nombre, id);
 
     const archivoLogo = fd.get("logo");
     let logoUrl: string | undefined;

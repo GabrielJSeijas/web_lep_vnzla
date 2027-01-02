@@ -29,7 +29,7 @@ export function CamposSede({
           1. Identidad y ubicación
         </legend>
         <div className="mt-2 grid gap-4 sm:grid-cols-2">
-          {s ? (
+          {s && s.edicionesCount > 0 ? (
             <div className="flex flex-col gap-1 text-sm font-semibold">
               <span>Estado</span>
               <input type="hidden" name="estadoId" value={String(s.estadoId)} />
@@ -37,7 +37,7 @@ export function CamposSede({
                 {s.estadoNombre}
               </div>
               <span className="text-xs font-normal text-[var(--lep-text-muted)]">
-                Fijo una vez creada. Si tienen otro club en otro estado, crea una sede nueva.
+                Tiene {s.edicionesCount} {s.edicionesCount === 1 ? "parada asignada" : "paradas asignadas"}. Reasígnalas en Ediciones para cambiar el estado.
               </span>
             </div>
           ) : (
@@ -46,7 +46,7 @@ export function CamposSede({
               nombre="estadoId"
               vacio="Elige el estado"
               opciones={opcionesEstado}
-              defaultValue=""
+              defaultValue={s ? String(s.estadoId) : ""}
             />
           )}
           <Texto etiqueta="Nombre del club" nombre="nombre" placeholder={PH.club} defaultValue={s?.nombre} />
