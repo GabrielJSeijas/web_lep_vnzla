@@ -1,6 +1,10 @@
-export const WHATSAPP_URL =
-  "https://wa.me/584227092066?text=" +
-  encodeURIComponent("Hola, quiero información de la LEP");
+export const WHATSAPP_NUMERO = "584227092066";
+
+export function whatsappConMensaje(mensaje: string) {
+  return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`;
+}
+
+export const WHATSAPP_URL = whatsappConMensaje("Hola, quiero información de la LEP");
 
 export const CORREO = "atencion@lepve.com";
 export const TELEFONO = "0422-7092066";

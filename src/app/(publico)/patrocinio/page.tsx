@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Boton } from "@/components/Boton";
 import { MarcasJuntas } from "@/components/portada/MarcasJuntas";
-import { CORREO, WHATSAPP_URL } from "@/lib/contacto";
+import { CORREO, WHATSAPP_URL, whatsappConMensaje } from "@/lib/contacto";
 
 export const metadata: Metadata = {
   title: "Patrocina la liga",
@@ -17,8 +17,20 @@ const BENEFICIOS = [
   { titulo: "Contenido de la liga", texto: "Videos, entrevistas y resultados" },
 ] as const;
 
-// Tres niveles oficiales (Gold · Platinum destacado al centro · Silver), sin descripciones ni precios hasta confirmar con Tony.
+// Tres niveles oficiales en orden descendente (Platinum → Gold → Silver), sin descripciones ni precios hasta confirmar con Tony.
 const NIVELES = [
+  {
+    nombre: "Platinum",
+    destacado: true,
+    letra: "P",
+    barra: "bg-gradient-to-r from-[#c3e72e] via-[#d7e3f4] to-[#c3e72e]",
+    tarjeta:
+      "border-[#0f2147] bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] text-white shadow-[0_18px_40px_rgb(15_33_71/0.22)]",
+    titulo: "text-white",
+    marca: "text-white/[0.06]",
+    boton: "bg-[#c3e72e] text-[#0f2147] hover:bg-[#d1f244]",
+    enlaceCorreo: "text-white/85 decoration-white/40 hover:text-white",
+  },
   {
     nombre: "Gold",
     destacado: false,
@@ -29,17 +41,7 @@ const NIVELES = [
     titulo: "text-[#0f2147]",
     marca: "text-[#d4a017]/[0.10]",
     boton: "bg-[#0f2147] text-white hover:bg-[#1a3e9e]",
-  },
-  {
-    nombre: "Platinum",
-    destacado: true,
-    letra: "P",
-    barra: "bg-gradient-to-r from-[#c3e72e] via-[#d7e3f4] to-[#c3e72e]",
-    tarjeta:
-      "border-[#0f2147] bg-gradient-to-br from-[#071026] via-[#132668] to-[#1a3e9e] text-white shadow-[0_18px_40px_rgb(15_33_71/0.22)] md:-my-4 md:py-12",
-    titulo: "text-white",
-    marca: "text-white/[0.06]",
-    boton: "bg-[#c3e72e] text-[#0f2147] hover:bg-[#d1f244]",
+    enlaceCorreo: "text-[#0f2147]/80 decoration-[#0f2147]/35 hover:text-[#0f2147]",
   },
   {
     nombre: "Silver",
@@ -51,6 +53,7 @@ const NIVELES = [
     titulo: "text-[#0f2147]",
     marca: "text-slate-400/[0.14]",
     boton: "border border-[#0f2147]/25 bg-white text-[#0f2147] hover:border-[#0f2147] hover:bg-[#0f2147] hover:text-white",
+    enlaceCorreo: "text-[#0f2147]/80 decoration-[#0f2147]/35 hover:text-[#0f2147]",
   },
 ] as const;
 
@@ -100,9 +103,15 @@ export default function PaginaPatrocinio() {
             </p>
           </div>
 
-          <ul className="mt-12 grid items-stretch gap-5 md:grid-cols-3 md:items-center lg:gap-6">
+          <ul className="mt-12 grid items-stretch gap-5 md:grid-cols-3 lg:gap-6">
             {NIVELES.map((n) => {
               const asunto = encodeURIComponent(`Consulta de patrocinio ${n.nombre} · LEP 2027`);
+              const cuerpo = encodeURIComponent(
+                `Hola, quiero información sobre el nivel de patrocinio ${n.nombre} para la temporada 2027 de la LEP.`,
+              );
+              const urlWhatsApp = whatsappConMensaje(
+                `Hola, quiero información sobre el nivel de patrocinio ${n.nombre} · LEP 2027`,
+              );
               return (
                 <li
                   key={n.nombre}
@@ -129,12 +138,22 @@ export default function PaginaPatrocinio() {
                     </h3>
                   </div>
 
-                  <a
-                    href={`mailto:${CORREO}?subject=${asunto}`}
-                    className={`t-boton relative mt-8 inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-[12px] font-extrabold transition ${n.boton}`}
-                  >
-                    Consultar {n.nombre} →
-                  </a>
+                  <div className="relative mt-8 flex flex-col items-center gap-3">
+                    <a
+                      href={urlWhatsApp}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`t-boton inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-[12px] font-extrabold transition ${n.boton}`}
+                    >
+                      Escribir por WhatsApp →
+                    </a>
+                    <a
+                      href={`mailto:${CORREO}?subject=${asunto}&body=${cuerpo}`}
+                      className={`text-xs font-bold underline underline-offset-4 transition ${n.enlaceCorreo}`}
+                    >
+                      Enviar correo ({CORREO})
+                    </a>
+                  </div>
                 </li>
               );
             })}
