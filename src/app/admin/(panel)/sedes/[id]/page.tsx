@@ -14,8 +14,9 @@ import { listarEstados } from "@/server/queries/admin/panel";
 
 export const metadata = { title: "Editar sede" };
 
-async function Contenido({ idParam }: { idParam: string }) {
+async function Contenido({ params }: { params: Promise<{ id: string }> }) {
   await requirePanel(["ADMIN"]);
+  const { id: idParam } = await params;
   const id = Number(idParam);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
@@ -70,11 +71,10 @@ async function Contenido({ idParam }: { idParam: string }) {
   );
 }
 
-export default async function EditarSede({ params }: PageProps<"/admin/sedes/[id]">) {
-  const { id } = await params;
+export default function EditarSede({ params }: PageProps<"/admin/sedes/[id]">) {
   return (
     <Suspense fallback={<SkeletonMatriz />}>
-      <Contenido idParam={id} />
+      <Contenido params={params} />
     </Suspense>
   );
 }
