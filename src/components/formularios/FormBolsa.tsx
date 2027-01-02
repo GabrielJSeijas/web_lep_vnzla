@@ -21,7 +21,7 @@ const PESTANAS = {
   },
   BUSCO_JUGADOR: {
     titulo: "Soy un equipo",
-    bajada: "",
+    bajada: "Elige la categoría y la edición. Te ayudamos a conseguir refuerzo.",
     nombre: "Empresa",
   },
 } as const;
@@ -44,7 +44,7 @@ function Formulario({ tipo, ediciones, categorias }: { tipo: Tipo; ediciones: Op
   );
 
   if (estado === "listo") {
-    return <Exito titulo="Publicado. Caduca en 30 días o cuando cierre la parada." />;
+    return <Exito titulo="¡Recibido! Nuestro equipo revisará tu solicitud y se pondrá en contacto." />;
   }
 
   return (
@@ -69,7 +69,7 @@ function Formulario({ tipo, ediciones, categorias }: { tipo: Tipo; ediciones: Op
         placeholder={PH.nota}
         error={errores.nota}
       />
-      <Aceptacion etiqueta="Acepto que mi teléfono y mi correo se publiquen para que me escriban" nombre="aceptaPublicar" error={errores.aceptaPublicar} />
+      <Aceptacion etiqueta="Acepto que el equipo de la LEP use mis datos para contactarme y coordinar refuerzos" nombre="aceptaPublicar" error={errores.aceptaPublicar} />
       {estado === "fallo" && <ErrorServidor />}
       <Boton type="submit" disabled={estado === "enviando"} className="w-full">
         Publicar

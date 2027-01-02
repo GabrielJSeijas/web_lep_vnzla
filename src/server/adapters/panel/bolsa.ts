@@ -10,21 +10,18 @@ export type PublicacionVista = {
   posicion: string | null;
   nota: string | null;
   contacto: string;
-  pestana: "revisar" | "publicadas" | "caducadas";
+  pestana: "pendientes" | "atendidas";
   enviada: string;
-  caduca: string;
 };
 
 /**
- * Publicaciones de la bolsa, clasificadas en pestañas.
- * Si se indica `edicionId`, filtra por esa edición con fallback seguro a `estadoId`
- * para filas históricas que todavía tengan `edicionId = null`.
+ * Solicitudes de refuerzos enviadas desde /refuerzos.
+ * Solo se gestionan en /admin/refuerzos (no se publican en la web).
  */
 export async function publicacionesBolsa(filtro?: {
   edicionId?: number;
   estadoId?: number;
 }): Promise<PublicacionVista[]> {
-  const ahora = new Date();
   const where = filtro?.edicionId
     ? {
         OR: [
@@ -51,8 +48,7 @@ export async function publicacionesBolsa(filtro?: {
     posicion: b.posicion,
     nota: b.nota,
     contacto: b.contacto,
-    pestana: b.caducaEn <= ahora ? "caducadas" : b.aprobada ? "publicadas" : "revisar",
+    pestana: b.aprobada ? "atendidas" : "pendientes",
     enviada: b.creadaEn.toISOString(),
-    caduca: b.caducaEn.toISOString(),
   }));
 }

@@ -13,9 +13,8 @@ const fecha = (iso: string) =>
   new Intl.DateTimeFormat("es-VE", { dateStyle: "medium", timeZone: "America/Caracas" }).format(new Date(iso));
 
 const VACIOS: Record<Tab, string> = {
-  revisar: "No hay publicaciones por revisar.",
-  publicadas: "No hay publicaciones visibles ahora.",
-  caducadas: "No hay publicaciones caducadas.",
+  pendientes: "No hay solicitudes pendientes.",
+  atendidas: "No hay solicitudes atendidas todavía.",
 };
 
 export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: PublicacionVista[]; tabInicial: Tab; paradaKey: string }) {
@@ -25,7 +24,10 @@ export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: Publicacio
   const [busca, setBusca] = useState("");
 
   const cuentas = useMemo(
-    () => ({ revisar: filas.filter((f) => f.pestana === "revisar").length, publicadas: filas.filter((f) => f.pestana === "publicadas").length, caducadas: filas.filter((f) => f.pestana === "caducadas").length }),
+    () => ({
+      pendientes: filas.filter((f) => f.pestana === "pendientes").length,
+      atendidas: filas.filter((f) => f.pestana === "atendidas").length,
+    }),
     [filas],
   );
   const categorias = useMemo(() => [...new Set(filas.map((f) => f.categoria))].sort(), [filas]);
@@ -49,15 +51,15 @@ export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: Publicacio
 
   return (
     <div key={paradaKey} className="mx-auto max-w-[980px]">
-      <div role="tablist" aria-label="Estado de la publicación" className="mb-4 flex flex-wrap gap-2">
-        {(["revisar", "publicadas", "caducadas"] as const).map((t) => (
+      <div role="tablist" aria-label="Estado de la solicitud" className="mb-4 flex flex-wrap gap-2">
+        {(["pendientes", "atendidas"] as const).map((t) => (
           <Pildora key={t} activa={tab === t} onClick={() => elegirTab(t)}>
-            {t === "revisar" ? "Por revisar" : t === "publicadas" ? "Publicadas" : "Caducadas"} {cuentas[t]}
+            {t === "pendientes" ? "Pendientes" : "Atendidas"} {cuentas[t]}
           </Pildora>
         ))}
       </div>
       <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_180px_180px]">
-        <Buscador valor={busca} onCambio={setBusca} placeholder="Buscar por nombre, ciudad o nota" etiqueta="Buscar en la bolsa" />
+        <Buscador valor={busca} onCambio={setBusca} placeholder="Buscar por nombre, ciudad o nota" etiqueta="Buscar solicitudes" />
         <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)} className="min-h-11 rounded-lg border border-[var(--lep-border-strong)] bg-[var(--lep-surface)] px-3 text-sm text-[var(--lep-navy)] lg:min-h-10">
           <option value="todos">Todos los tipos</option>
           <option value="BUSCO_EQUIPO">Busca equipo</option>
@@ -70,48 +72,67 @@ export function PanelBolsa({ filas, tabInicial, paradaKey }: { filas: Publicacio
       </div>
 
       {visibles.length === 0 ? (
-        <EmptyState titulo={VACIOS[tab]} descripcion={busca || tipo !== "todos" || categoria !== "todas" ? "Prueba con otros filtros." : "Cuando llegue una nueva, aparecerá aquí."} />
+        <EmptyState
+          titulo={VACIOS[tab]}
+          descripcion={busca || tipo !== "todos" || categoria !== "todas" ? "Prueba con otros filtros." : "Cuando llegue una solicitud desde /refuerzos, aparecerá aquí."}
+        />
       ) : (
-        <ul className="grid gap-3" aria-label="Publicaciones">
+        <ul className="grid gap-3" aria-label="Solicitudes de refuerzo">
           {visibles.map((b) => (
             <li key={b.id} className="flex flex-col gap-3 rounded-2xl border border-[var(--lep-border)] bg-[var(--lep-surface)] p-4 md:flex-row md:items-start md:justify-between">
               <div className="flex min-w-0 flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge tono={b.tipo === "BUSCO_EQUIPO" ? "neutro" : "borrador"}>{b.tipo === "BUSCO_EQUIPO" ? "Busca equipo" : "Busca jugador"}</StatusBadge>
+                  <StatusBadge tono={b.tipo === "BUSCO_EQUIPO" ? "neutro" : "borrador"}>
+                    {b.tipo === "BUSCO_EQUIPO" ? "Busca equipo" : "Busca jugador"}
+                  </StatusBadge>
                   <CategoryChip>{b.categoria}</CategoryChip>
                   {b.posicion && <span className="text-xs font-bold text-[var(--lep-text-muted)]">{b.posicion}</span>}
                 </div>
-                <p className="text-base font-extrabold text-[var(--lep-navy)]">{b.nombre} <span className="text-sm font-semibold text-[var(--lep-text-muted)]">· {b.ubicacion}</span></p>
+                <p className="text-base font-extrabold text-[var(--lep-navy)]">
+                  {b.nombre} <span className="text-sm font-semibold text-[var(--lep-text-muted)]">· {b.ubicacion}</span>
+                </p>
                 {b.nota && <p className="text-sm">{b.nota}</p>}
-                <p className="flex flex-wrap items-center gap-2 text-sm"><b>Contacto público:</b> {b.contacto}
+                <p className="flex flex-wrap items-center gap-2 text-sm">
+                  <b>Contacto:</b> {b.contacto}
                   <CopiarTexto texto={b.contacto} mensaje="Contacto copiado." className="!min-h-9 !px-3">Copiar</CopiarTexto>
                 </p>
-                <p className="text-xs text-[var(--lep-text-muted)]">Enviada el {fecha(b.enviada)} · {tab === "caducadas" ? "Caducó" : "Caduca"} el {fecha(b.caduca)}</p>
+                <p className="text-xs text-[var(--lep-text-muted)]">Enviada el {fecha(b.enviada)}</p>
               </div>
-              {tab !== "caducadas" && (
-                <div className="flex w-full flex-col gap-2 md:w-48">
-                  {tab === "revisar" ? (
-                    <>
-                      <AccionDirecta
-                        estilo="lima" className="w-full" okMensaje="Publicación aprobada."
-                        accion={() => moderarBolsa(b.id, "aprobar")}
-                        confirmar={{ titulo: "Publicar en la bolsa", descripcion: `${b.nombre} (${b.categoria}) será visible para todos hasta el ${fecha(b.caduca)}. Se publica el contacto: ${b.contacto}.`, textoConfirmar: "Publicar" }}
-                      >Publicar</AccionDirecta>
-                      <AccionDirecta
-                        estilo="peligro" className="w-full" okMensaje="Publicación retirada."
-                        accion={() => moderarBolsa(b.id, "rechazar")}
-                        confirmar={{ titulo: "Rechazar publicación", descripcion: `La publicación de ${b.nombre} no se mostrará y pasará a Caducadas.`, textoConfirmar: "Rechazar", riesgo: true }}
-                      >Rechazar…</AccionDirecta>
-                    </>
-                  ) : (
-                    <AccionDirecta
-                      estilo="peligro" className="w-full" okMensaje="Publicación retirada."
-                      accion={() => moderarBolsa(b.id, "despublicar")}
-                      confirmar={{ titulo: "Despublicar", descripcion: `${b.nombre} dejará de verse en la bolsa pública. Estaba publicada hasta el ${fecha(b.caduca)}.`, textoConfirmar: "Despublicar", riesgo: true }}
-                    >Despublicar…</AccionDirecta>
-                  )}
-                </div>
-              )}
+              <div className="flex w-full flex-col gap-2 md:w-48">
+                {tab === "pendientes" ? (
+                  <AccionDirecta
+                    estilo="lima"
+                    className="w-full"
+                    okMensaje="Marcada como atendida."
+                    accion={() => moderarBolsa(b.id, "atender")}
+                  >
+                    Marcar atendida
+                  </AccionDirecta>
+                ) : (
+                  <AccionDirecta
+                    estilo="contorno"
+                    className="w-full"
+                    okMensaje="Solicitud movida a Pendientes."
+                    accion={() => moderarBolsa(b.id, "reabrir")}
+                  >
+                    Reabrir
+                  </AccionDirecta>
+                )}
+                <AccionDirecta
+                  estilo="peligro"
+                  className="w-full"
+                  okMensaje="Solicitud eliminada."
+                  accion={() => moderarBolsa(b.id, "eliminar")}
+                  confirmar={{
+                    titulo: "Eliminar solicitud",
+                    descripcion: `Se borrará permanentemente la solicitud de ${b.nombre}.`,
+                    textoConfirmar: "Eliminar",
+                    riesgo: true,
+                  }}
+                >
+                  Eliminar…
+                </AccionDirecta>
+              </div>
             </li>
           ))}
         </ul>

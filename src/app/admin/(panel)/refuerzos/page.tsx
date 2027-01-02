@@ -10,11 +10,11 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/admin/ref
   await requirePanel();
   const q = await searchParams;
   const t = Array.isArray(q.tab) ? q.tab[0] : q.tab;
-  const tab = t === "publicadas" || t === "caducadas" ? t : "revisar";
+  const tab = t === "atendidas" || t === "publicadas" ? "atendidas" : "pendientes";
   const filas = await publicacionesBolsa();
   return (
     <>
-      <Titulo sub="Nada se publica hasta que lo apruebas. Las publicaciones caducan solas.">
+      <Titulo sub="Solicitudes enviadas desde /refuerzos. No se publican en la web: gestiónalas aquí y contacta directo.">
         Refuerzo de jugadores
       </Titulo>
       <PanelBolsa filas={filas} tabInicial={tab} paradaKey="global" />
