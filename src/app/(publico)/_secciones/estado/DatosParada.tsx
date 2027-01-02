@@ -206,10 +206,10 @@ export function TarjetaEdicion({
         {sola && (
           <div
             aria-hidden={!sede?.logoUrl}
-            className={`mx-auto mb-6 grid size-36 place-items-center overflow-hidden rounded-full bg-blanco p-4 ${
+            className={`mx-auto mb-6 grid size-36 place-items-center overflow-hidden rounded-full bg-blanco ${
               sede?.logoUrl
-                ? "border border-marino/12 shadow-[0_6px_20px_rgb(15_33_71/0.07)]"
-                : "border-2 border-dashed border-marino/15"
+                ? "p-2"
+                : "border-2 border-dashed border-marino/15 p-4"
             }`}
           >
             {sede?.logoUrl && (
