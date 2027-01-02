@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { etiquetaSituacion } from "@/lib/formato";
 import { IconoBuscar, IconoCheck, IconoChevronAbajo } from "./Iconos";
 import { StatusBadge } from "./ui";
 
@@ -25,6 +26,10 @@ export function etiquetaFase(fase: FaseParada): string {
 
 export function tonoFase(fase: FaseParada): "activo" | "neutro" {
   return fase === "EN_JUEGO" ? "activo" : "neutro";
+}
+
+function etiquetaBadge(p: ParadaResumen): string {
+  return etiquetaSituacion(p.situacion as Parameters<typeof etiquetaSituacion>[0]);
 }
 
 export function SelectorParada({
@@ -156,7 +161,7 @@ export function SelectorParada({
                   tono={tonoFase(paradaActiva.fase)}
                   className="!px-2 !py-0 !text-[10px]"
                 >
-                  {etiquetaFase(paradaActiva.fase)}
+                  {etiquetaBadge(paradaActiva)}
                 </StatusBadge>
               </div>
             )}
@@ -256,7 +261,7 @@ export function SelectorParada({
                           tono={tonoFase(item.fase)}
                           className="!px-2 !py-0 !text-[10px]"
                         >
-                          {etiquetaFase(item.fase)}
+                          {etiquetaBadge(item)}
                         </StatusBadge>
                       </button>
                     );
