@@ -2,14 +2,13 @@ import { Suspense } from "react";
 import { SkeletonMatriz, Titulo } from "@/components/admin/ui";
 import { PanelSedes, type SedeVista } from "@/components/admin/globales/PanelSedes";
 import { requirePanel } from "@/server/auth/guardas";
-import { listarEstados, listarSedes } from "@/server/queries/admin/panel";
+import { listarSedes } from "@/server/queries/admin/panel";
 
 export const metadata = { title: "Sedes" };
 
 async function Contenido() {
   await requirePanel(["ADMIN"]);
-  const [sedesRaw, estados] = await Promise.all([listarSedes(), listarEstados()]);
-  const opcionesEstado = estados.map((e) => ({ valor: String(e.id), etiqueta: e.nombre }));
+  const sedesRaw = await listarSedes();
 
   const sedes: SedeVista[] = sedesRaw.map((s) => ({
     id: s.id,
@@ -32,7 +31,7 @@ async function Contenido() {
       <Titulo sub="Clubes donde se juegan las paradas. Asignar una sede a una edición (en Ediciones) quita «Sede por confirmar».">
         Sedes
       </Titulo>
-      <PanelSedes sedes={sedes} opcionesEstado={opcionesEstado} />
+      <PanelSedes sedes={sedes} />
     </>
   );
 }
