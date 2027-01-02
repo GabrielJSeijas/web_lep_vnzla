@@ -2,9 +2,10 @@
 // WhatsApp, correo ni contacto. El test lee el código fuente de cada archivo
 // de src/server/queries/ (excepto admin/) y revisa los `select`.
 //
-// Excepción documentada: `contacto` de PublicacionBolsa es público POR DISEÑO
-// (la persona marca «Acepto que mi contacto se publique»), así que solo se
-// permite en bolsa.ts, y ahí solo dentro de su select de publicacionBolsa.
+// Excepciones documentadas:
+// - `contacto` de PublicacionBolsa en bolsa.ts (consulta heredada).
+// - `sede.contacto` en compartido.ts: teléfono/correo público del club mostrado
+//   en «Cómo llegar» dentro de /[estado] (no es un dato privado de personas).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -46,8 +47,16 @@ describe("consultas públicas", () => {
       .replace(/\/\/.*$/gm, "");
 
     for (const privado of PRIVADOS) {
-      const excepcion = archivo === "bolsa.ts" && privado === "contacto";
-      it(`${archivo}: ${excepcion ? "solo publica `contacto` de la bolsa (excepción documentada)" : `no pide «${privado}»`}`, () => {
+      const excepcionBolsa = archivo === "bolsa.ts" && privado === "contacto";
+      const excepcionSede = archivo === "compartido.ts" && privado === "contacto";
+      const excepcion = excepcionBolsa || excepcionSede;
+      it(`${archivo}: ${
+        excepcionBolsa
+          ? "solo publica `contacto` de la bolsa (excepción documentada)"
+          : excepcionSede
+            ? "solo publica `sede.contacto` en «Cómo llegar» (excepción documentada)"
+            : `no pide «${privado}»`
+      }`, () => {
         if (excepcion) {
           // Debe aparecer una sola vez, y los demás privados no.
           expect(codigo.match(/\bcontacto\b/g)).toHaveLength(1);
