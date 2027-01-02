@@ -59,7 +59,7 @@ export function rutaBolsa(
     edicion?: string | number;
   } = {},
 ): string {
-  return conQuery("/admin/bolsa", opts);
+  return conQuery("/admin/refuerzos", opts);
 }
 
 export function rutaArmarTorneo(edicionId?: string | number): string {

@@ -126,7 +126,7 @@ function vistaActualDesdeRuta(pathname: string): string {
   if (pathname.startsWith("/admin/fase2/eliminatorias")) return "Eliminatorias";
   if (pathname.startsWith("/admin/resultados")) return "Grupos / Tablas de posiciones";
   if (pathname.startsWith("/admin/fase2")) return "Grupos";
-  if (pathname.startsWith("/admin/bolsa")) return "Refuerzo de jugadores";
+  if (pathname.startsWith("/admin/refuerzos") || pathname.startsWith("/admin/bolsa")) return "Refuerzo de jugadores";
   if (pathname.startsWith("/admin/historial")) return "Historial de auditoría";
   if (pathname.startsWith("/admin/ediciones")) return "Ediciones";
   if (pathname.startsWith("/admin/sedes")) return "Sedes";
@@ -303,10 +303,10 @@ export function AdminShell({
       {
         id: "bolsa",
         label: "Refuerzos",
-        href: "/admin/bolsa",
+        href: "/admin/refuerzos",
         icono: IconoBolsa,
         badge: badges.bolsaPorRevisar,
-        activo: (p) => p.startsWith("/admin/bolsa"),
+        activo: (p) => p.startsWith("/admin/refuerzos") || p.startsWith("/admin/bolsa"),
       },
     ],
     [badges.preinscripcionesNuevas, badges.bolsaPorRevisar, rol],

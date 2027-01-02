@@ -32,8 +32,8 @@ export async function BolsaEstado({ estado }: { estado: Estado }) {
           </ul>
         )}
         <div className="mt-7 flex flex-wrap justify-center gap-4">
-          <Boton href="/bolsa?tipo=equipo">Soy jugador</Boton>
-          <Boton href="/bolsa?tipo=jugador" variante="contorno">Soy un equipo</Boton>
+          <Boton href="/refuerzos?tipo=equipo">Soy jugador</Boton>
+          <Boton href="/refuerzos?tipo=jugador" variante="contorno">Soy un equipo</Boton>
         </div>
       </div>
     </section>
