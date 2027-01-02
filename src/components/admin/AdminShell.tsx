@@ -221,6 +221,8 @@ export function AdminShell({
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
   const [transicionPend, setTransicionPend] = useState<TransicionFaseOpt | null>(null);
   const [cambiandoFase, setCambiandoFase] = useState(false);
+  const [confirmarSalida, setConfirmarSalida] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
 
   const esRutaDensa =
     pathname.startsWith("/admin/fase2/horarios") ||
@@ -810,26 +812,26 @@ export function AdminShell({
                 <p className="truncate text-[12px] font-bold text-white">{usuario}</p>
                 <p className="truncate text-[10.5px] text-[#94a3b8]">{rolTexto}</p>
               </div>
-              <form action={cerrarSesion}>
-                <button
-                  type="submit"
-                  className="cursor-pointer rounded-md border border-white/[0.14] bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-[#e2e8f0] transition hover:bg-white/[0.14] hover:text-white"
-                >
-                  Salir
-                </button>
-              </form>
+              <button
+                type="button"
+                onClick={() => setConfirmarSalida(true)}
+                className="cursor-pointer rounded-md border border-white/[0.14] bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-[#e2e8f0] transition hover:bg-white/[0.14] hover:text-white"
+              >
+                Salir
+              </button>
             </div>
           ) : (
-            <form action={cerrarSesion} className="flex justify-center py-2">
+            <div className="flex justify-center py-2">
               <button
-                type="submit"
+                type="button"
+                onClick={() => setConfirmarSalida(true)}
                 title={`Salir (${usuario})`}
                 aria-label="Salir"
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-white/[0.14] bg-white/[0.06] text-[#e2e8f0] transition hover:bg-white/[0.14] hover:text-white"
               >
                 <IconoSalir size={16} />
               </button>
-            </form>
+            </div>
           )}
 
           <button
@@ -1161,6 +1163,19 @@ export function AdminShell({
         cargando={cambiandoFase}
         onCancelar={() => setTransicionPend(null)}
         onConfirmar={(motivo) => void confirmarTransicion(motivo)}
+      />
+      <ConfirmDialog
+        abierto={confirmarSalida}
+        variante="simple"
+        titulo="Cerrar sesión"
+        descripcion={`¿Estás seguro de que quieres salir del panel ${rol === "ADMIN" ? "administrador" : "de mesa técnica"}?`}
+        textoConfirmar="Salir del panel"
+        cargando={saliendo}
+        onCancelar={() => setConfirmarSalida(false)}
+        onConfirmar={() => {
+          setSaliendo(true);
+          void cerrarSesion();
+        }}
       />
     </div>
   );
