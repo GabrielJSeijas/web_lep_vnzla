@@ -29,13 +29,26 @@ export function CamposSede({
           1. Identidad y ubicación
         </legend>
         <div className="mt-2 grid gap-4 sm:grid-cols-2">
-          <Lista
-            etiqueta="Estado"
-            nombre="estadoId"
-            vacio="Elige el estado"
-            opciones={opcionesEstado}
-            defaultValue={s ? String(s.estadoId) : ""}
-          />
+          {s ? (
+            <div className="flex flex-col gap-1 text-sm font-semibold">
+              <span>Estado</span>
+              <input type="hidden" name="estadoId" value={String(s.estadoId)} />
+              <div className="flex min-h-11 items-center rounded-lg border border-[var(--lep-border)] bg-[var(--lep-surface-muted)] px-3 text-sm font-semibold text-[var(--lep-text)]">
+                {s.estadoNombre}
+              </div>
+              <span className="text-xs font-normal text-[var(--lep-text-muted)]">
+                Fijo una vez creada. Si tienen otro club en otro estado, crea una sede nueva.
+              </span>
+            </div>
+          ) : (
+            <Lista
+              etiqueta="Estado"
+              nombre="estadoId"
+              vacio="Elige el estado"
+              opciones={opcionesEstado}
+              defaultValue=""
+            />
+          )}
           <Texto etiqueta="Nombre del club" nombre="nombre" placeholder={PH.club} defaultValue={s?.nombre} />
           <Texto etiqueta="Ciudad" nombre="ciudad" placeholder={PH.ciudad} defaultValue={s?.ciudad} />
           <Texto etiqueta="Dirección" nombre="direccion" placeholder={PH.direccion} defaultValue={s?.direccion ?? ""} />

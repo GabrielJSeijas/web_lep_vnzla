@@ -55,10 +55,16 @@ export async function guardarSede(id: number, _prev: Resultado | null, fd: FormD
     const d = v.datos;
 
     const existente = id ? await db.sede.findUnique({ where: { id }, select: { slug: true, estadoId: true } }) : null;
-    const slug =
-      id && existente && existente.estadoId === d.estadoId
-        ? existente.slug
-        : await slugUnico(d.estadoId, d.slug || d.nombre, id);
+    if (id && !existente) {
+      return { ok: false, mensaje: "No encontramos esa sede." };
+    }
+    if (existente && existente.estadoId !== d.estadoId) {
+      return {
+        ok: false,
+        mensaje: "El estado de una sede no se puede cambiar una vez creada. Si abrieron en otro estado, crea una sede nueva.",
+      };
+    }
+    const slug = existente ? existente.slug : await slugUnico(d.estadoId, d.slug || d.nombre, id);
 
     const archivoLogo = fd.get("logo");
     let logoUrl: string | undefined;
